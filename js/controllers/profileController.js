@@ -245,21 +245,58 @@
         if (ed) editSubRecord({ ...s, item });
         else deleteSubRecord(s.list, item, s.label(item), s.singular.toLowerCase());
       });
-      const fileInput = $('[data-resume-file]', body);
-      fileInput.addEventListener('change', () => {
-        const file = fileInput.files[0];
+      // Drag-and-drop / choose-file upload with a progress card.
+      const zone = $('[data-dropzone]', body), slot = $('[data-upload-slot]', body), fileInput = $('[data-resume-file]', body);
+      let reader = null, raf = 0;
+      const restore = () => { slot.innerHTML = r.file ? V().profile.fileCard(r.file) : ''; };
+      const upload = file => {
         if (!file) return;
-        if (!/\.(pdf|docx?|rtf|txt)$/i.test(file.name)) return toast('Please choose a PDF, DOC, DOCX, RTF, or TXT file.', 'error');
+        if (!/\.(pdf|docx?|rtf|txt)$/i.test(file.name)) return toast('Please choose a PDF, DOCX, DOC, RTF, or TXT file.', 'error');
         if (file.size > 2 * 1024 * 1024) return toast('That file is larger than 2 MB, which is too large for browser storage in this prototype.', 'error', 5000);
-        const fr = new FileReader();
-        fr.onload = () => {
-          const prev = Emp.setResumeFile(emp, { name: file.name, size: file.size, type: file.type, data: fr.result, uploadedAt: Date.now() });
-          if (!save()) { Emp.setResumeFile(emp, prev); return; }
-          toast('Resume file uploaded.');
-          refresh();
+        if (reader) reader.abort();
+        slot.innerHTML = V().profile.fileCard({ name: file.name, size: file.size }, true);
+        const bar = $('[data-fc-bar]', slot), pct = $('[data-fc-pct]', slot), track = $('[role=progressbar]', slot);
+        // The bar eases toward the real read progress and takes at least ~0.8 s, so the step is visible.
+        const started = performance.now();
+        let target = 0, shown = 0, result = null;
+        const tick = now => {
+          const cap = Math.min(100, ((now - started) / 800) * 100);
+          shown += (Math.min(target, cap) - shown) * 0.18;
+          if (Math.min(target, cap) - shown < 0.5) shown = Math.min(target, cap);
+          bar.style.width = shown + '%';
+          pct.textContent = Math.round(shown) + '%';
+          track.setAttribute('aria-valuenow', Math.round(shown));
+          if (shown >= 100 && result !== null) return finish();
+          raf = requestAnimationFrame(tick);
         };
-        fr.onerror = () => toast('The file could not be read.', 'error');
-        fr.readAsDataURL(file);
+        const finish = () => {
+          slot.querySelector('.file-card').classList.add('done');
+          $('[data-fc-meta]', slot).textContent = 'Upload complete';
+          setTimeout(() => {
+            const prev = Emp.setResumeFile(emp, { name: file.name, size: file.size, type: file.type, data: result, uploadedAt: Date.now() });
+            if (!save()) { Emp.setResumeFile(emp, prev); restore(); return; }
+            toast('Resume file uploaded.');
+            refresh();
+          }, 350);
+        };
+        reader = new FileReader();
+        reader.onprogress = e => { if (e.lengthComputable) target = Math.min(95, (e.loaded / e.total) * 95); };
+        reader.onload = () => { result = reader.result; target = 100; reader = null; };
+        reader.onerror = () => { cancelAnimationFrame(raf); reader = null; restore(); toast('The file could not be read.', 'error'); };
+        reader.onabort = () => { cancelAnimationFrame(raf); };
+        raf = requestAnimationFrame(tick);
+        reader.readAsDataURL(file);
+      };
+      fileInput.addEventListener('change', () => { upload(fileInput.files[0]); fileInput.value = ''; });
+      let depth = 0;
+      zone.addEventListener('dragenter', e => { e.preventDefault(); depth++; zone.classList.add('drag'); });
+      zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+      zone.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; zone.classList.remove('drag'); } });
+      zone.addEventListener('drop', e => { e.preventDefault(); depth = 0; zone.classList.remove('drag'); upload(e.dataTransfer.files[0]); });
+      slot.addEventListener('click', e => {
+        if (!e.target.closest('[data-act="cancelupload"]')) return;
+        if (reader) reader.abort();
+        reader = null; cancelAnimationFrame(raf); restore(); toast('Upload cancelled.', 'info');
       });
     },
 

@@ -189,8 +189,40 @@
       <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowActions(it.id)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  /* ---------- Resume ---------- */
-  function resume(emp) {
+  /* ---------- Resume file upload ---------- */
+  const FILE_KINDS = { pdf: ['PDF', 'pdf'], doc: ['DOC', 'word'], docx: ['DOCX', 'word'], rtf: ['RTF', 'text'], txt: ['TXT', 'text'] };
+  const fileBadge = name => {
+    const ext = (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1]?.toLowerCase() || '';
+    const [label, kind] = FILE_KINDS[ext] || [ext.toUpperCase().slice(0, 4) || 'FILE', 'text'];
+    return `<span class="fc-badge fc-${kind}" aria-hidden="true">${icon('file')}<span>${esc(label)}</span></span>`;
+  };
+  /** Uploaded (or uploading) file card. state: { name, size, progress?, uploadedAt? } */
+  function fileCard(f, uploading) {
+    const meta = uploading ? `${fmtBytes(f.size || 0)} · Uploading…` : `${fmtBytes(f.size || 0)}${f.uploadedAt ? ' · Uploaded ' + esc(new Date(f.uploadedAt).toLocaleDateString()) : ''}`;
+    const act = (a, ic, label, cls = '') => `<button type="button" class="icon-btn tip${cls}" data-act="${a}" aria-label="${label}" data-tip="${label}">${icon(ic)}</button>`;
+    return `<div class="file-card${uploading ? ' uploading' : ''}">
+      ${fileBadge(f.name)}
+      <div class="fc-info">
+        ${uploading ? `<strong class="fc-name">${esc(f.name)}</strong>` : `<button type="button" class="fc-name link-btn strong" data-act="viewfile" title="Preview ${esc(f.name)}">${esc(f.name)}</button>`}
+        <span class="fc-meta" data-fc-meta>${meta}</span>
+      </div>
+      <div class="fc-actions">${uploading ? act('cancelupload', 'x', 'Cancel upload') : act('viewfile', 'eye', 'Preview') + act('dlfile', 'download', 'Download') + act('rmfile', 'trash', 'Remove file', ' danger')}</div>
+      ${uploading ? `<div class="fc-progress"><div class="fc-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fc-bar" data-fc-bar></div></div><span class="fc-pct" data-fc-pct>0%</span></div>` : ''}
+    </div>`;
+  }
+  /** Drag-and-drop zone plus the current file. */
+  function uploader(file) {
+    return `<label class="dropzone" data-dropzone>
+        <input type="file" accept=".pdf,.doc,.docx,.rtf,.txt" data-resume-file class="visually-hidden-input">
+        <span class="dz-art" aria-hidden="true"><svg viewBox="0 0 48 58" class="dz-doc"><path d="M4 0h28l16 16v38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z"/><path class="dz-fold" d="M32 0v12a4 4 0 0 0 4 4h12Z"/></svg><span class="dz-badge">${icon('upload')}</span></span>
+        <span class="dz-text">Drag and drop a file here or <span class="dz-link">choose file</span></span>
+        <span class="dz-hint">${file ? 'Uploading a new file replaces the current one' : 'Your resume will appear below once uploaded'}</span>
+      </label>
+      <div class="dz-meta"><span>Supported formats: PDF, DOCX, DOC, RTF, TXT</span><span>Maximum size: 2 MB</span></div>
+      <div data-upload-slot>${file ? fileCard(file) : ''}</div>`;
+  }
+
+  /* ---------- Resume ---------- */  function resume(emp) {
     const r = emp.resume;
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);
     return `
@@ -205,18 +237,12 @@
       </section>
 
       <section class="card">
-        <div class="section-head"><div><h2>Resume file</h2><p class="muted small">Upload an existing resume (PDF, DOC, DOCX, RTF or TXT, up to 2 MB). Stored in this browser.</p></div>
-          <label class="btn btn-secondary file-btn">${icon('upload')}<span>${r.file ? 'Replace file' : 'Upload resume'}</span><input type="file" accept=".pdf,.doc,.docx,.rtf,.txt" data-resume-file class="visually-hidden-input"></label></div>
-        ${r.file ? `<div class="file-row">${icon('file', 'file-ico')}<div class="file-info"><strong>${esc(r.file.name)}</strong><span class="muted small">${fmtBytes(r.file.size || 0)}${r.file.uploadedAt ? ' · uploaded ' + esc(new Date(r.file.uploadedAt).toLocaleDateString()) : ''}</span></div>
-          <div class="row-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="viewfile">${icon('eye')}<span>Preview</span></button>
-          <button type="button" class="btn btn-ghost btn-sm" data-act="dlfile">${icon('download')}<span>Download</span></button>
-          <button type="button" class="btn btn-ghost btn-sm danger" data-act="rmfile">${icon('trash')}<span>Remove</span></button></div></div>`
-        : '<p class="muted small">No resume file uploaded.</p>'}
+        <div class="section-head"><div><h2>Resume file</h2><p class="muted small">Upload the employee’s existing resume. It is stored in this browser.</p></div></div>
+        ${uploader(r.file)}
       </section>
-
       <section class="card">
         <div class="section-head"><div><h2>Educational Background</h2></div>
-          <button type="button" class="btn btn-primary btn-sm" data-act="add-edu">${icon('plus')}<span>Add education</span></button></div>
+          <button type="button" class="icon-btn icon-add tip" data-act="add-edu" aria-label="Add education" data-tip="Add education">${icon('plus')}</button></div>
         ${r.education.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>School / Institution</th><th>Degree / Qualification</th><th>Field of Study</th><th>Year Completed</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>${[...r.education].sort(byDateDesc('year')).map(x => `<tr><td data-label="School"><strong>${esc(x.school)}</strong></td><td data-label="Degree">${esc(x.degree)}</td><td data-label="Field of study">${esc(x.field) || '—'}</td><td data-label="Year completed">${esc(x.year) || '—'}</td>
             <td class="col-actions">${rowActions('edu:' + x.id)}</td></tr>`).join('')}</tbody></table></div>`
@@ -225,7 +251,7 @@
 
       <section class="card">
         <div class="section-head"><div><h2>Previous Employment Record</h2></div>
-          <button type="button" class="btn btn-primary btn-sm" data-act="add-job">${icon('plus')}<span>Add employment</span></button></div>
+          <button type="button" class="icon-btn icon-add tip" data-act="add-job" aria-label="Add employment" data-tip="Add employment">${icon('plus')}</button></div>
         ${r.employment.length ? `<div class="job-list">${r.employment.map(x => `<article class="job">
             <div class="job-head"><div><h3>${esc(x.position)}</h3><p class="muted">${esc(x.company)}${x.period ? ' · ' + esc(x.period) : ''}</p></div>${rowActions('job:' + x.id)}</div>
             ${x.responsibilities ? `<h4 class="h4">Job responsibilities</h4><p class="pre">${esc(x.responsibilities)}</p>` : ''}
@@ -235,7 +261,7 @@
 
       <section class="card">
         <div class="section-head"><div><h2>Relevant Skills</h2><p class="muted small">Select a skill to edit it.</p></div>
-          <button type="button" class="btn btn-primary btn-sm" data-act="add-skill">${icon('plus')}<span>Add skill</span></button></div>
+          <button type="button" class="icon-btn icon-add tip" data-act="add-skill" aria-label="Add skill" data-tip="Add skill">${icon('plus')}</button></div>
         <div class="skill-groups">${SKILL_TYPES.map(t => `<div class="skill-group"><h3 class="h3">${t === 'Other Competency' ? 'Other competencies' : t + ' skills'}</h3>
           <div class="skill-chips">${skillsBy(t).map(s => `<span class="skill-chip"><button type="button" class="skill-name" data-edit="skill:${esc(s.id)}" title="Edit skill">${esc(s.name)}${s.level ? `<span class="skill-level">${esc(s.level)}</span>` : ''}</button><button type="button" class="skill-x" data-del="skill:${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${icon('x')}</button></span>`).join('') || '<span class="muted small">None listed</span>'}</div></div>`).join('')}</div>
       </section>`;
@@ -315,5 +341,5 @@
       </section>`;
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, recordSection, recordRows, resume, projects, projectRows, others, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, fileCard, recordSection, recordRows, resume, projects, projectRows, others, report };
 })(window.App);
