@@ -6,7 +6,7 @@
   const { icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList } = App.views.components;
 
   const TABS = [
-    ['overview', 'Overview'], ['info', 'Information'], ['resume', 'Resume'], ['training', 'Training Records'],
+    ['overview', 'Overview'], ['resume', 'Resume'], ['training', 'Training Records'],
     ['conferences', 'Conferences'], ['certifications', 'Certifications'], ['organizations', 'Organizations'],
     ['projects', 'Special Projects'], ['others', 'Others']
   ];
@@ -105,7 +105,7 @@
 
   /* ---------- Overview ---------- */
   const SECTION_CARDS = [
-    ['info', 'Information', 'user'], ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'],
+    ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'],
     ['certifications', 'Certifications', 'award'], ['conferences', 'Conferences', 'mic'], ['organizations', 'Organizations', 'building'],
     ['projects', 'Special projects', 'star'], ['others', 'Others', 'folder']
   ];
@@ -113,11 +113,10 @@
   function overview(emp, sum, categories, timelineFilter, counts) {
     const r = emp.resume;
     const subs = {
-      info: 'Contact and personal details',
       resume: `${plural(r.education.length, 'school')} · ${plural(r.skills.length, 'skill')}`
     };
     const file = r.file
-      ? `<button type="button" class="link-btn file-link" data-act="openfile" title="${/\.pdf$/i.test(r.file.name) ? 'View' : 'Download'} ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
+      ? `<button type="button" class="link-btn file-link" data-act="openfile" title="Preview ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
       : 'None uploaded';
     return `
       <nav class="section-cards" aria-label="Profile sections">
@@ -159,23 +158,6 @@
     }).join('')}</ol>`;
   }
 
-  /* ---------- Information ---------- */
-  function info(emp) {
-    const rows = [
-      ['Full name', emp.name], ['Current position', emp.position], ['Date hired', emp.dateHired ? fmtDate(emp.dateHired) : ''],
-      ['Email address', emp.email], ['Contact number', emp.phone], ['Address', emp.address], ['Emergency contact', emp.emergency]
-    ];
-    return `<section class="card">
-      <div class="section-head"><div><h2>Employee Information</h2><p class="muted small">Personal and employment details.</p></div>
-        <button type="button" class="btn btn-primary" data-action="edit">${icon('edit')}<span>Edit Profile</span></button></div>
-      <div class="info-layout">
-        <div class="info-photo">${avatar(emp, 'xxl')}<button type="button" class="btn btn-ghost btn-sm" data-action="edit">Change picture</button></div>
-        <dl class="info-grid">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not provided</span>'}</dd></div>`).join('')}
-          <div class="full"><dt>Professional summary</dt><dd class="pre">${emp.resume.summary ? esc(emp.resume.summary) : '<span class="muted">Not provided</span>'}</dd></div>
-          <div class="full"><dt>Other relevant information</dt><dd class="pre">${emp.notes ? esc(emp.notes) : '<span class="muted">None</span>'}</dd></div></dl>
-      </div></section>`;
-  }
-
   /* ---------- Record sections ---------- */
   function cellHTML(col, item) {
     if (col.render) return col.render(item);
@@ -189,7 +171,8 @@
       <div class="section-head"><div><h2>${def.title}</h2>${def.intro ? `<p class="muted small">${def.intro}</p>` : ''}</div>
         <div class="section-actions">
           ${key === 'trainings' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="history">${icon('history')}<span>Attendance history</span></button>` : ''}
-          <button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add ${def.singular}</span></button></div></div>
+          ${key === 'certifications' ? '' : `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add ${def.singular}</span></button>`}</div></div>
+      ${key === 'certifications' ? `<button type="button" class="fab" data-action="add" aria-label="Add certification"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add certification</span></button>` : ''}
       <div class="toolbar">
         ${searchBox('data-filter="q"', 'Search ' + def.title.toLowerCase(), st.q)}
         ${def.catFilter ? `<select data-filter="cat" aria-label="Filter by training category">${optionList(cats, st.cat, 'All categories')}</select>` : ''}
@@ -225,7 +208,7 @@
         <div class="section-head"><div><h2>Resume file</h2><p class="muted small">Upload an existing resume (PDF, DOC, DOCX, RTF or TXT, up to 2 MB). Stored in this browser.</p></div>
           <label class="btn btn-secondary file-btn">${icon('upload')}<span>${r.file ? 'Replace file' : 'Upload resume'}</span><input type="file" accept=".pdf,.doc,.docx,.rtf,.txt" data-resume-file class="visually-hidden-input"></label></div>
         ${r.file ? `<div class="file-row">${icon('file', 'file-ico')}<div class="file-info"><strong>${esc(r.file.name)}</strong><span class="muted small">${fmtBytes(r.file.size || 0)}${r.file.uploadedAt ? ' · uploaded ' + esc(new Date(r.file.uploadedAt).toLocaleDateString()) : ''}</span></div>
-          <div class="row-actions">${/\.pdf$/i.test(r.file.name) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="viewfile">${icon('eye')}<span>Open</span></button>` : ''}
+          <div class="row-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="viewfile">${icon('eye')}<span>Preview</span></button>
           <button type="button" class="btn btn-ghost btn-sm" data-act="dlfile">${icon('download')}<span>Download</span></button>
           <button type="button" class="btn btn-ghost btn-sm danger" data-act="rmfile">${icon('trash')}<span>Remove</span></button></div></div>`
         : '<p class="muted small">No resume file uploaded.</p>'}
@@ -332,5 +315,5 @@
       </section>`;
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, info, recordSection, recordRows, resume, projects, projectRows, others, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, recordSection, recordRows, resume, projects, projectRows, others, report };
 })(window.App);

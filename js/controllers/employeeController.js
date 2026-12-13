@@ -15,8 +15,7 @@
         { key: 'email', label: 'Email address', type: 'email', placeholder: 'name@company.com' },
         { key: 'phone', label: 'Contact number', type: 'tel', placeholder: '+63 9XX XXX XXXX' },
         { key: 'address', label: 'Address', full: true },
-        { key: 'emergency', label: 'Emergency contact', full: true, placeholder: 'Name, relationship, contact number' },
-        { key: 'notes', label: 'Other relevant information', type: 'textarea', full: true }
+        { key: 'emergency', label: 'Emergency contact', full: true, placeholder: 'Name, relationship, contact number' }
       ];
     },
 

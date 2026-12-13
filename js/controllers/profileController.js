@@ -129,10 +129,6 @@
       draw();
     },
 
-    info(body, emp) {
-      body.innerHTML = V().profile.info(emp);
-      $$('[data-action="edit"]', body).forEach(b => b.addEventListener('click', () => C().employee.openForm(emp)));
-    },
 
     /** Training records, conferences, certifications and organizations. */
     records(body, emp, key) {
@@ -160,6 +156,9 @@
         });
       };
       $('[data-action="add"]', body).addEventListener('click', () => open());
+      // The floating Add button sits directly in the page so it stays fixed while the page animates in.
+      const fab = $('.fab', body);
+      if (fab) C().router.view().appendChild(fab);
       rows.addEventListener('click', ev => {
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(list().find(x => x.id === ed.dataset.edit));
@@ -225,7 +224,7 @@
             try {
               const blob = await (await fetch(r.file.data)).blob();
               if (a === 'dlfile') return V().print.download(r.file.name, blob);
-              V().pdfDocs.view(blob, { title: `Resume — ${emp.name}`, filename: r.file.name });
+              return previewUploaded(emp);
             } catch (e) { toast('The stored file could not be opened.', 'error'); }
             return;
           }
@@ -325,37 +324,47 @@
   const summaryPdf = emp => V().pdfDocs.employee(emp, M().employee.devSummary(emp), M().report.skillsByType(emp));
   const summaryName = emp => `resume-summary-${fileSafe(emp.name)}.pdf`;
 
-  /** View the uploaded PDF resume; without one, show a generated PDF summary instead. */
-  async function viewResume(emp) {
-    const f = emp.resume.file;
-    try {
-      if (isPdf(f)) return V().pdfDocs.view(await fileBlob(f), { title: `Resume — ${emp.name}`, filename: f.name });
-      const blob = await summaryPdf(emp);
-      V().pdfDocs.view(blob, { title: `Resume summary — ${emp.name}`, filename: summaryName(emp) });
-      if (f) toast(`${f.name} can’t be shown in the browser, so a PDF summary is shown instead. Use Download to get the original file.`, 'info', 6000);
-    } catch (e) { toast('The resume could not be opened.', 'error'); }
-  }
-  /** The uploaded resume file: PDFs open in the viewer, other formats download. */
-  async function openResumeFile(emp) {
-    const f = emp.resume.file;
+  const noPreview = (name, msg) => `<div class="doc-empty">${V().components.icon('file')}<h3>${esc(name)}</h3><p>${msg}</p></div>`;
+
+  /** Preview the uploaded resume inside the app. Nothing is downloaded unless the user clicks Download. */
+  async function previewUploaded(emp) {
+    const f = emp.resume.file, D = V().docPreview;
     if (!f) return;
+    const title = `Resume — ${emp.name}`;
     try {
       const blob = await fileBlob(f);
-      if (isPdf(f)) V().pdfDocs.view(blob, { title: `Resume — ${emp.name}`, filename: f.name });
-      else V().pdfDocs.save(blob, f.name);
+      const dl = { label: 'Download file', icon: 'download', primary: true, run: () => V().pdfDocs.save(blob, f.name) };
+      if (isPdf(f)) {
+        if (D.canShowPdf()) return V().pdfDocs.view(blob, { title, filename: f.name });
+        return D.page({ title, html: noPreview(f.name, 'This browser is set to download PDF files instead of displaying them, so the PDF can’t be previewed here. Use “Generated resume” for an in-app preview, or download the file.'), actions: [dl] });
+      }
+      const html = await D.fileToHtml(blob, f.name).catch(() => null);
+      if (html) return D.page({ title, html, note: `Preview of ${esc(f.name)}. Fonts, layout and images are simplified; download the file to see the original.`, actions: [dl] });
+      D.page({ title, html: noPreview(f.name, `Older Word .${esc(D.extOf(f.name))} files can’t be previewed in the browser. Save it as PDF or DOCX and upload it again to preview it here, or download the file.`), actions: [dl] });
     } catch (e) { toast('The stored file could not be opened.', 'error'); }
   }
-  /** Choices behind "View resume": the uploaded file or the generated summary. */
+  /** Preview the generated resume summary (PDF viewer when available, otherwise as a page). */
+  async function previewGenerated(emp) {
+    const D = V().docPreview, title = `Resume summary — ${emp.name}`;
+    try {
+      const blob = await summaryPdf(emp);
+      if (D.canShowPdf()) return V().pdfDocs.view(blob, { title, filename: summaryName(emp) });
+      D.page({
+        title, html: V().profile.report(emp, M().employee.devSummary(emp), M().report.skillsByType(emp)),
+        actions: [{ label: 'Download PDF', icon: 'download', primary: true, run: () => V().pdfDocs.save(blob, summaryName(emp)) }]
+      });
+    } catch (e) { toast('The resume summary could not be created.', 'error'); }
+  }
+  const viewResume = emp => (emp.resume.file ? previewUploaded(emp) : previewGenerated(emp));
+  const openResumeFile = previewUploaded;
+  /** Choices behind "View resume": the uploaded file or the generated summary (both preview only). */
   function resumeItems(emp) {
     const f = emp.resume.file;
-    const uploaded = !f ? { label: 'Uploaded resume', sub: 'No file uploaded yet', icon: 'resume', disabled: true, run() {} }
-      : isPdf(f) ? { label: 'Uploaded resume', sub: f.name, icon: 'resume', run: () => openResumeFile(emp) }
-        : { label: 'Uploaded resume', sub: `${f.name} · downloads (can’t be shown in the browser)`, icon: 'resume', run: () => openResumeFile(emp) };
-    return [uploaded, {
-      label: 'Generated resume', sub: 'PDF summary built from this profile', icon: 'file',
-      run: () => summaryPdf(emp).then(b => V().pdfDocs.view(b, { title: `Resume summary — ${emp.name}`, filename: summaryName(emp) }))
-        .catch(() => toast('The resume summary could not be created.', 'error'))
-    }];
+    return [
+      f ? { label: 'Uploaded resume', sub: f.name, icon: 'resume', run: () => previewUploaded(emp) }
+        : { label: 'Uploaded resume', sub: 'No file uploaded yet', icon: 'resume', disabled: true, run() {} },
+      { label: 'Generated resume', sub: 'Summary built from this profile', icon: 'file', run: () => previewGenerated(emp) }
+    ];
   }
   function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id }); }
   function downloadItems(emp) {

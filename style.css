@@ -1130,3 +1130,31 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
 .menu-sub { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-item[aria-disabled] { cursor: not-allowed; opacity: .5; }
 .menu-item[aria-disabled]:hover { background: none; }
+
+/* ==========================================================================
+   In-app document preview (Word/RTF/text resumes, generated resume)
+   ========================================================================== */
+.doc-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 18px; background: var(--accent-soft); color: var(--accent-strong); font-size: .84rem; border-bottom: 1px solid #dbeafe; }
+.doc-note .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.doc-stage { background: #eef2f7; padding: 24px; max-height: min(72vh, 860px); overflow: auto; }
+.doc-page {
+  max-width: 780px; margin: 0 auto; background: #fff; border-radius: 6px; padding: 48px 56px; min-height: 60vh;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 10px 30px rgba(15, 23, 42, .08); color: var(--ink); line-height: 1.6; font-size: .95rem;
+}
+.doc-page h1 { font-size: 1.7rem; margin: 0 0 6px; }
+.doc-page h2 { font-size: 1.2rem; margin: 22px 0 6px; }
+.doc-page h3, .doc-page h4 { font-size: 1rem; margin: 16px 0 4px; }
+.doc-page p { margin: 0 0 8px; }
+.doc-page .doc-gap { height: 6px; margin: 0; }
+.doc-page ul { margin: 0 0 10px; padding-left: 22px; }
+.doc-page table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: .88rem; }
+.doc-page td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+.doc-page .card { box-shadow: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; margin: 0; }
+.modal-xl .modal-body:has(.doc-stage) { background: #eef2f7; }
+.doc-empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+.doc-empty .ico { width: 44px; height: 44px; color: var(--accent); margin-bottom: 10px; }
+.doc-empty h3 { color: var(--ink); margin: 0 0 8px; word-break: break-word; }
+.doc-empty p { max-width: 460px; margin: 0 auto; }
+@media (max-width: 700px) { .doc-stage { padding: 10px; } .doc-page { padding: 24px 18px; } }
+.doc-page .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doc-page .stat-card { min-height: 0; }
