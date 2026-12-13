@@ -9,9 +9,7 @@
   function page(vm) {
     const s = vm.s;
     return pageHeader('Training Records', 'Manage training courses, registrations, and attendance. Attendance automatically updates each employee’s training history.',
-      `<button type="button" class="btn btn-ghost" data-action="categories">${icon('tag')}<span>Categories</span></button>
-       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export Records</span></button>
-       <button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add Training Course</span></button>`) +
+      `<button type="button" class="btn btn-ghost" data-action="categories">${icon('tag')}<span>Categories</span></button>`) +
       `<div class="stat-grid stat-grid-4">
         <div class="stat-card"><span class="stat-label">Training courses</span><span class="stat-value">${vm.total}</span></div>
         <div class="stat-card"><span class="stat-label">Upcoming</span><span class="stat-value">${vm.upcoming}</span></div>
@@ -22,6 +20,7 @@
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search courses, providers, venues', s.q)}
           ${filterButton('courseFilters', vm.filtersOpen, vm.activeFilters)}
+          <button type="button" class="icon-btn outline tip toolbar-icon" data-action="export" aria-label="Export records" aria-haspopup="menu" data-tip="Export records">${icon('download')}</button>
         </div>
         ${filterPanel('courseFilters', vm.filtersOpen, `
           <label class="pf-field"><span>Category</span><select data-filter="cat">${optionList(vm.cats, s.cat, 'All categories')}</select></label>
@@ -34,7 +33,8 @@
             { value: 'title', label: 'Title (A–Z)' }, { value: 'rate', label: 'Attendance rate' }], s.sort)}</select></label>
           <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
         <div data-region="rows"></div>
-      </section>`;
+      </section>
+      <button type="button" class="fab" data-action="add" aria-label="Add training course"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add training course</span></button>`;
   }
 
   /** rows: [{ c, st }] */

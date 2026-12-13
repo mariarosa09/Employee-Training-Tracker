@@ -11,6 +11,24 @@
 
   const activeCount = s => ['cat', 'status', 'year', 'from', 'to'].filter(k => s[k]).length;
 
+  /** Export the courses currently shown (search and filters applied) as CSV or PDF. */
+  function exportCourses(s, kind) {
+    const list = M().course.list(s);
+    if (!list.length) return toast('No training courses to export.', 'warn');
+    const parts = [];
+    if (s.q) parts.push(`Search: “${s.q}”`);
+    [['cat', 'Category'], ['status', 'Status'], ['year', 'Year'], ['from', 'From'], ['to', 'To']].forEach(([k, l]) => { if (s[k]) parts.push(`${l}: ${/^\d{4}-\d{2}-\d{2}$/.test(s[k]) ? fmtDate(s[k]) : s[k]}`); });
+    const ex = M().report.buildExport({ type: 'courses', list });
+    if (kind === 'csv') return V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+    // The PDF keeps the columns that fit on a landscape page.
+    const keep = ['Training Course', 'Training Category', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %'];
+    const idx = keep.map(h => ex.headers.indexOf(h));
+    V().pdfDocs.save(V().pdfDocs.table({
+      title: 'Training Records', sub: parts.length ? 'Filters — ' + parts.join(' · ') : 'All training courses',
+      headers: keep, rows: ex.rows.map(r => idx.map(i => r[i])), landscape: true
+    }), ex.filename.replace(/\.csv$/, '.pdf'));
+  }
+
   const TrainingController = {
     show() {
       const Course = M().course;
@@ -37,7 +55,7 @@
       $$('select[data-filter], input[type=date][data-filter]', root).forEach(el => el.addEventListener('change', e => { s[el.dataset.filter] = e.target.value; draw(); }));
       $('[data-action="clear"]', root).addEventListener('click', () => { Object.assign(s, { q: '', cat: '', status: '', year: '', from: '', to: '' }); TrainingController.show(); });
       $('[data-action="add"]', root).addEventListener('click', () => TrainingController.openForm());
-      $('[data-action="export"]', root).addEventListener('click', () => C().exporter.open());
+      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportCourses(s, 'csv'), () => exportCourses(s, 'pdf')));
       $('[data-action="categories"]', root).addEventListener('click', () => TrainingController.openCategories());
       rows.addEventListener('click', ev => {
         const ed = ev.target.closest('[data-edit]'); if (ed) return TrainingController.openForm(Course.byId(ed.dataset.edit));

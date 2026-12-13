@@ -139,13 +139,27 @@
       });
       const list = $('[data-list]', m.el);
       const shown = () => Att.registrantCandidates({ q, pos });
-      const count = () => { $('[data-count]', m.el).textContent = `${sel.size} of ${Emp.all().length} employees selected`; };
+      const box = $('.reg-box', m.el);
+      const count = () => {
+        const sh = shown();
+        $('[data-count]', m.el).textContent = `${sel.size} of ${Emp.all().length} selected`;
+        CV.registrantHead(box, sh.length, sh.filter(e => sel.has(e.id)).length);
+      };
       const draw = () => { list.innerHTML = CV.registrantItems(shown(), sel); count(); };
       $('[data-q]', m.el).addEventListener('input', e => { q = e.target.value; draw(); });
       $('[data-pos]', m.el).addEventListener('change', e => { pos = e.target.value; draw(); });
-      list.addEventListener('change', e => { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); count(); });
-      $('[data-all]', m.el).addEventListener('click', () => { shown().forEach(e => sel.add(e.id)); draw(); });
-      $('[data-none]', m.el).addEventListener('click', () => { shown().forEach(e => sel.delete(e.id)); draw(); });
+      list.addEventListener('change', e => {
+        if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value);
+        e.target.closest('.reg-item').classList.toggle('on', e.target.checked);
+        count();
+      });
+      // One control: selects every shown employee, or clears them when all are already selected.
+      $('[data-toggleall]', m.el).addEventListener('change', () => {
+        const sh = shown();
+        const all = sh.length && sh.every(e => sel.has(e.id));
+        sh.forEach(e => (all ? sel.delete(e.id) : sel.add(e.id)));
+        draw();
+      });
       $('[data-save]', m.el).addEventListener('click', async () => {
         const marked = Att.removedWithMarks(c, sel);
         if (marked.length) {

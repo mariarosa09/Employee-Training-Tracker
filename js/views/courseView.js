@@ -114,11 +114,29 @@
   /* ---------- Registrants dialog ---------- */
   const registrantsBody = (c, positions) => `<p class="muted">Choose the employees registered for <strong>${esc(c.title)}</strong>. Only registered employees appear on the attendance list.</p>
     <div class="toolbar">${searchBox('data-q', 'Search employees by name or position')}<select data-pos aria-label="Filter by position">${optionList(positions, '', 'All positions')}</select></div>
-    <div class="reg-tools"><button type="button" class="btn btn-sm btn-ghost" data-all>Select all shown</button><button type="button" class="btn btn-sm btn-ghost" data-none>Clear all shown</button><span class="muted small" data-count></span></div>
-    <div class="reg-list" data-list></div>`;
-  const registrantItems = (emps, sel) => emps.map(e => `<label class="reg-item"><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id) ? 'checked' : ''}>${avatar(e, 'sm')}
-    <span class="reg-text"><strong>${esc(e.name)}</strong><span class="muted small">${esc(e.position) || 'No position set'}</span></span></label>`).join('') ||
-    '<p class="muted small">No employees match.</p>';
+    <div class="reg-box">
+      <div class="reg-head">
+        <label class="reg-all"><input type="checkbox" data-toggleall><span class="reg-col-name">Name</span></label>
+        <span class="reg-col-pos">Position</span>
+        <span class="reg-count" data-count aria-live="polite"></span>
+      </div>
+      <div class="reg-list" data-list></div>
+    </div>`;
+  /** Header checkbox state for the shown employees: none, some (mixed) or all selected. */
+  function registrantHead(box, shownCount, shownSelected) {
+    const cb = box.querySelector('[data-toggleall]');
+    const all = shownCount > 0 && shownSelected === shownCount;
+    cb.checked = all;
+    cb.indeterminate = shownSelected > 0 && !all;
+    cb.disabled = !shownCount;
+    const action = all ? 'Clear all shown' : 'Select all shown';
+    cb.setAttribute('aria-label', `${action} (${shownCount})`);
+    cb.closest('.reg-all').title = action;
+    box.querySelector('.reg-head').classList.toggle('has-sel', shownSelected > 0);
+  }
+  const registrantItems = (emps, sel) => emps.map(e => `<label class="reg-item${sel.has(e.id) ? ' on' : ''}"><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id) ? 'checked' : ''} aria-label="${esc(e.name)}">
+    <span class="reg-person">${avatar(e, 'sm')}<strong>${esc(e.name)}</strong></span><span class="reg-pos muted small">${esc(e.position) || 'No position set'}</span></label>`).join('') ||
+    '<p class="muted small reg-empty">No employees match.</p>';
 
-  App.views.course = { notFound, page, summary, bulk, rows, saveBar, saveConfirm, registrantsBody, registrantItems };
+  App.views.course = { notFound, page, summary, bulk, rows, saveBar, saveConfirm, registrantsBody, registrantItems, registrantHead };
 })(window.App);

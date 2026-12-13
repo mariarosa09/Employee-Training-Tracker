@@ -117,7 +117,7 @@
       const H = Att().historyHeaders;
 
       if (o.type === 'courses') {
-        const list = db().courses.filter(c => (!o.cat || c.category === o.cat) && yearOk(c.date) && (!o.cstatus || c.status === o.cstatus)).sort(byDateDesc('date'));
+        const list = o.list ? o.list.slice() : db().courses.filter(c => (!o.cat || c.category === o.cat) && yearOk(c.date) && (!o.cstatus || c.status === o.cstatus)).sort(byDateDesc('date'));
         return {
           title: 'Training Course Records', filterText, filename: `training-courses-${todayISO()}.csv`,
           headers: ['Training Course', 'Training Category', 'Description', 'Provider / Organizer', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Excused', 'Not Marked', 'Attendance %', 'Notes'],
@@ -143,14 +143,14 @@
             if (!yearOk(t.date)) return;
             const status = t.courseId ? t.attendance : 'Recorded (manual entry)';
             if (o.status && status !== o.status) return;
-            rows.push([e.name, e.position, t.title, t.category, t.date, status, t.courseId ? 'Training course attendance' : 'Manual entry', t.notes]);
+            rows.push([e.name, e.position, t.title, t.category, t.date, status, t.notes]);
           });
         });
         const one = o.empId && emps[0];
         return {
           title: one ? `Training History — ${one.name}` : 'Employee Training Histories', filterText,
           filename: one ? `training-history-${fileSafe(one.name)}-${todayISO()}.csv` : `employee-training-histories-${todayISO()}.csv`,
-          headers: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Source', 'Notes'], rows
+          headers: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Notes'], rows
         };
       }
       // consolidated attendance

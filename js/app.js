@@ -11,6 +11,7 @@
   App.views.select.start();
   App.views.combo.start();
   App.views.datepicker.start();
+  App.views.timepicker.start();
   router.buildNav();
   // A file dropped outside an upload area must not make the browser navigate away to it.
   ['dragover', 'drop'].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }));

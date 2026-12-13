@@ -23,8 +23,7 @@
         { key: 'title', label: 'Training Course', strong: true },
         { key: 'date', label: 'Date/Year Completed', fmt: 'date' },
         { key: 'category', label: 'Training Category' },
-        { key: 'notes', label: 'Notes', cls: 'col-notes' },
-        { key: '_src', label: 'Source', render: t => t.courseId ? `<a class="src-link" href="#/course/${esc(t.courseId)}">${statusBadge(t.attendance)} <span class="small">Linked course</span></a>` : badge('Manual entry', 'neutral') }
+        { key: 'notes', label: 'Notes', cls: 'col-notes' }
       ]
     },
     conferences: {
