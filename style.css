@@ -1127,3 +1127,6 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
   .menu-pop, .dp-pop, .section-cards .sec-card { animation: none; }
   .sec-card:hover { transform: none; }
 }
+.menu-sub { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item[aria-disabled] { cursor: not-allowed; opacity: .5; }
+.menu-item[aria-disabled]:hover { background: none; }

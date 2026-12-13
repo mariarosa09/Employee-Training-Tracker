@@ -91,7 +91,7 @@
             ${emp.dateHired ? `<span class="meta-item">${icon('calendar')}Hired ${esc(fmtDate(emp.dateHired))}</span>` : ''}</div>
         </div>
         <div class="profile-actions">
-          <button type="button" class="btn btn-primary" data-action="resume">${icon('resume')}<span>View resume</span></button>
+          <button type="button" class="btn btn-primary" data-action="resume">${icon('resume')}<span>View resume</span>${icon('chevronDown', 'btn-chev')}</button>
           <button type="button" class="btn btn-secondary" data-action="download">${icon('download')}<span>Download</span>${icon('chevronDown', 'btn-chev')}</button>
           <span class="act-sep" aria-hidden="true"></span>
           ${iconBtn('edit', 'edit', 'Edit profile')}

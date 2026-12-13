@@ -345,6 +345,18 @@
       else V().pdfDocs.save(blob, f.name);
     } catch (e) { toast('The stored file could not be opened.', 'error'); }
   }
+  /** Choices behind "View resume": the uploaded file or the generated summary. */
+  function resumeItems(emp) {
+    const f = emp.resume.file;
+    const uploaded = !f ? { label: 'Uploaded resume', sub: 'No file uploaded yet', icon: 'resume', disabled: true, run() {} }
+      : isPdf(f) ? { label: 'Uploaded resume', sub: f.name, icon: 'resume', run: () => openResumeFile(emp) }
+        : { label: 'Uploaded resume', sub: `${f.name} · downloads (can’t be shown in the browser)`, icon: 'resume', run: () => openResumeFile(emp) };
+    return [uploaded, {
+      label: 'Generated resume', sub: 'PDF summary built from this profile', icon: 'file',
+      run: () => summaryPdf(emp).then(b => V().pdfDocs.view(b, { title: `Resume summary — ${emp.name}`, filename: summaryName(emp) }))
+        .catch(() => toast('The resume summary could not be created.', 'error'))
+    }];
+  }
   function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id }); }
   function downloadItems(emp) {
     const f = emp.resume.file;
@@ -371,7 +383,7 @@
       if (!P.TABS.some(t => t[0] === tab)) tab = 'overview';
       root.innerHTML = P.page(emp, tab);
       const head = $('.profile-head', root);
-      $('[data-action="resume"]', head).addEventListener('click', () => viewResume(emp));
+      V().menu.attach($('[data-action="resume"]', head), () => resumeItems(emp));
       V().menu.attach($('[data-action="download"]', head), () => downloadItems(emp));
       $('[data-action="edit"]', head).addEventListener('click', () => C().employee.openForm(emp));
       $('[data-action="delete"]', head).addEventListener('click', () => C().employee.remove(emp));
