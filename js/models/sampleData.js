@@ -159,7 +159,7 @@
         id: E(n), empId: 'EMP-' + String(n).padStart(4, '0'), name, position, department, status, dateHired,
         email: `${first}.${last}@example.com`, phone: `+63 917 000 ${String(n).padStart(4, '0')}`,
         address: 'Sample address — fictional', emergency: '', notes: 'Fictional sample record for demonstration.',
-        isSample: true, createdAt: 1700000000000 + n,
+        isSample: true, createdAt: 1700000000000 + n, photo: App.models.samplePortraits.forNumber(n),
         resume: {
           summary: d.summary, objective: d.objective, background: d.background,
           education: d.edu.map((x, i) => ({ id: r('edu', i), school: x[0], degree: x[1], field: x[2], year: x[3] })),
@@ -196,7 +196,7 @@
       reg.forEach((n, i) => { const s = map[(marks || '')[i]]; if (s) attendance[cid][E(n)] = s; });
       return normCourse({ id: cid, title, category, description, provider, date, start, end, venue, status, notes, registered: reg.map(E), isSample: true, createdAt: 1700000000000 + +id });
     });
-    return { version: 1, employees, courses, attendance, categories: [...DEFAULT_CATEGORIES], prefs: {} };
+    return { version: 1, employees, courses, attendance, categories: [...DEFAULT_CATEGORIES], prefs: { samplePortraits: true } };
   }
 
   App.models.sampleData = { build };

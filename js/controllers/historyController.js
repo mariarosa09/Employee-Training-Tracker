@@ -18,6 +18,8 @@
     return parts.length ? 'Filters — ' + parts.join(' · ') : 'All records';
   }
 
+  const activeCount = s => ['courseQ', 'status', 'cat', 'year', 'pos'].filter(k => s[k]).length;
+
   const HistoryController = {
     show() {
       const Att = M().attendance, Emp = M().employee, Course = M().course, H = V().history;
@@ -29,11 +31,14 @@
       root.innerHTML = H.page({
         s, cats: uniqSorted(all.map(r => r.course.category)),
         years: uniqSorted(all.map(r => yearOf(r.course.date))).reverse(),
-        positions: Emp.positions()
+        positions: Emp.positions(),
+        filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
       const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root);
+      const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const current = () => Att.sort(Att.filter(all, s), s);
       const draw = () => {
+        filters.refresh();
         const rows = current();
         focusEl.innerHTML = H.focusChips(s.empId && Emp.byId(s.empId), s.courseId && Course.byId(s.courseId));
         sumEl.innerHTML = H.summary(rows.length, all.length, ATT_STATUSES.map(st => [st, rows.filter(r => r.status === st).length]), rows.filter(r => ATTENDED.includes(r.status)).length);

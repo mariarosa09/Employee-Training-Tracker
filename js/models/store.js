@@ -43,7 +43,11 @@
       let raw = null;
       try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOK = false; }
       if (raw) {
-        try { this.replace(this.normalize(JSON.parse(raw))); return; } catch (e) {
+        try {
+          this.replace(this.normalize(JSON.parse(raw)));
+          if (App.models.samplePortraits.applyTo(this.db)) this.save();
+          return;
+        } catch (e) {
           try { localStorage.setItem(STORAGE_KEY + '.unreadable-backup', raw); } catch (_) { /* ignore */ }
           this.startupNotice = 'Saved data could not be read, so sample data was loaded. A copy of the unreadable data was kept in browser storage.';
         }

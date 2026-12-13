@@ -3,7 +3,7 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, pct, slug, fmtDate } = App.core.utils;
-  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton } = App.views.components;
+  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton, filterButton, filterPanel } = App.views.components;
 
   /** vm: { s, cats, years, positions } */
   function page(vm) {
@@ -12,15 +12,17 @@
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
        <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export CSV</span></button>`) +
       `<section class="card">
-        <div class="filters-grid">
+        <div class="toolbar">
           ${searchBox('data-f="q"', 'Search employee name', s.q)}
-          ${searchBox('data-f="courseQ"', 'Search training course', s.courseQ)}
-          <select data-f="status" aria-label="Attendance status">${optionList(ATT_STATUSES, s.status, 'All attendance statuses')}</select>
-          <select data-f="cat" aria-label="Training category">${optionList(vm.cats, s.cat, 'All categories')}</select>
-          <select data-f="year" aria-label="Year">${optionList(vm.years, s.year, 'All years')}</select>
-          <select data-f="pos" aria-label="Position">${optionList(vm.positions, s.pos, 'All positions')}</select>
-          <button type="button" class="link-btn" data-action="reset">Reset filters</button>
+          ${filterButton('historyFilters', vm.filtersOpen, vm.activeFilters)}
         </div>
+        ${filterPanel('historyFilters', vm.filtersOpen, `
+          <label class="pf-field pf-wide"><span>Training course</span>${searchBox('data-f="courseQ"', 'Search training course', s.courseQ)}</label>
+          <label class="pf-field"><span>Attendance status</span><select data-f="status">${optionList(ATT_STATUSES, s.status, 'All attendance statuses')}</select></label>
+          <label class="pf-field"><span>Category</span><select data-f="cat">${optionList(vm.cats, s.cat, 'All categories')}</select></label>
+          <label class="pf-field"><span>Year</span><select data-f="year">${optionList(vm.years, s.year, 'All years')}</select></label>
+          <label class="pf-field"><span>Position</span><select data-f="pos">${optionList(vm.positions, s.pos, 'All positions')}</select></label>
+          <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="reset">Reset filters</button></div>`)}
         <div class="focus-chips" data-region="focus"></div>
         <div class="history-summary" data-region="summary" aria-live="polite"></div>
         <div data-region="rows"></div>

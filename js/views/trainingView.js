@@ -3,7 +3,7 @@
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
   const { esc, plural, fmtDate, timeRange } = App.core.utils;
-  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons } = App.views.components;
+  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel } = App.views.components;
 
   /** vm: { s, total, upcoming, completed, totals:{attended,registered}, rate, cats, years } */
   function page(vm) {
@@ -19,18 +19,20 @@
         <div class="stat-card"><span class="stat-label">Overall attendance rate</span><span class="stat-value">${vm.rate}%</span><span class="muted small">${vm.totals.attended} attended of ${vm.totals.registered} registrations</span></div>
       </div>
       <section class="card">
-        <div class="toolbar toolbar-wrap">
+        <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search courses, providers, venues', s.q)}
-          <select data-filter="cat" aria-label="Filter by category">${optionList(vm.cats, s.cat, 'All categories')}</select>
-          <select data-filter="status" aria-label="Filter by status">${optionList(COURSE_STATUSES, s.status, 'All statuses')}</select>
-          <select data-filter="year" aria-label="Filter by year">${optionList(vm.years, s.year, 'All years')}</select>
-          <label class="inline-label">From <input type="date" data-filter="from" value="${esc(s.from)}"></label>
-          <label class="inline-label">To <input type="date" data-filter="to" value="${esc(s.to)}"></label>
-          <select data-filter="sort" aria-label="Sort courses">${optionList([
-            { value: 'date-desc', label: 'Sort: Date (newest)' }, { value: 'date-asc', label: 'Sort: Date (oldest)' },
-            { value: 'title', label: 'Sort: Title (A–Z)' }, { value: 'rate', label: 'Sort: Attendance rate' }], s.sort)}</select>
-          <button type="button" class="link-btn" data-action="clear">Clear filters</button>
+          ${filterButton('courseFilters', vm.filtersOpen, vm.activeFilters)}
         </div>
+        ${filterPanel('courseFilters', vm.filtersOpen, `
+          <label class="pf-field"><span>Category</span><select data-filter="cat">${optionList(vm.cats, s.cat, 'All categories')}</select></label>
+          <label class="pf-field"><span>Status</span><select data-filter="status">${optionList(COURSE_STATUSES, s.status, 'All statuses')}</select></label>
+          <label class="pf-field"><span>Year</span><select data-filter="year">${optionList(vm.years, s.year, 'All years')}</select></label>
+          <label class="pf-field"><span>From</span><input type="date" data-filter="from" value="${esc(s.from)}"></label>
+          <label class="pf-field"><span>To</span><input type="date" data-filter="to" value="${esc(s.to)}"></label>
+          <label class="pf-field"><span>Sort by</span><select data-filter="sort">${optionList([
+            { value: 'date-desc', label: 'Date (newest)' }, { value: 'date-asc', label: 'Date (oldest)' },
+            { value: 'title', label: 'Title (A–Z)' }, { value: 'rate', label: 'Attendance rate' }], s.sort)}</select></label>
+          <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
         <div data-region="rows"></div>
       </section>`;
   }
@@ -50,7 +52,7 @@
           <td data-label="Registered" class="num">${st.registered}</td>
           <td data-label="Attended" class="num">${st.attended}</td>
           <td data-label="Attendance"><div class="mini-progress" title="${st.rate}% attended"><div style="width:${st.rate}%"></div></div><span class="small">${st.marked ? st.rate + '%' : '<span class="muted">Not taken</span>'}</span></td>
-          <td class="col-actions"><div class="row-actions"><a class="icon-btn" href="#/course/${esc(c.id)}" title="View details &amp; attendance" aria-label="View ${esc(c.title)}">${icon('eye')}</a>${rowActionButtons(c.id, c.title)}</div></td>
+          <td class="col-actions"><div class="row-actions">${rowActionButtons(c.id, c.title)}</div></td>
         </tr>`).join('')}</tbody></table></div>`;
   }
 

@@ -38,7 +38,7 @@
     $$('[data-close]', wrap).forEach(b => b.addEventListener('click', () => m.close()));
     modalStack.push(m);
     setTimeout(() => {
-      const f = wrap.querySelector('[autofocus], .modal-body input:not([type=hidden]):not([type=file]):not([type=checkbox]), .modal-body select, .modal-body textarea, [data-ok], .modal-foot .btn-primary');
+      const f = wrap.querySelector('[autofocus], .modal-body input:not([type=hidden]):not([type=file]):not([type=checkbox]), .modal-body .cselect-btn, .modal-body textarea, [data-ok], .modal-foot .btn-primary');
       if (f) f.focus();
     }, 30);
     return m;
@@ -235,7 +235,7 @@
       errEl.hidden = false;
       if (e.key) {
         const w = formEl.querySelector(`[data-field="${e.key}"]`);
-        if (w) { w.classList.add('invalid'); const c = w.querySelector('input:not([type=hidden]),select,textarea'); if (c) c.focus(); }
+        if (w) { w.classList.add('invalid'); const c = w.querySelector('input:not([type=hidden]),.cselect-btn,select,textarea'); if (c) c.focus(); }
       }
     };
     let busy = false;

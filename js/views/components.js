@@ -30,7 +30,11 @@
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-    tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
+    tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
+    database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
   };
   const icon = (name, cls = '') =>
     `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -76,6 +80,16 @@
     return shown < total ? `<div class="more-wrap"><button type="button" class="btn btn-ghost" data-more>Show more (${total - shown} remaining)</button></div>` : '';
   }
 
+  /** "Filters" toggle button; the count badge shows how many filters are active. */
+  function filterButton(panelId, open, count) {
+    return `<button type="button" class="btn btn-secondary filter-btn${open ? ' on' : ''}" data-filter-toggle aria-expanded="${open}" aria-controls="${panelId}">
+      ${icon('filter')}<span>Filters</span><span class="filter-count" data-filter-count ${count ? '' : 'hidden'}>${count}</span>${icon('chevronDown', 'filter-chev')}</button>`;
+  }
+  /** Collapsible panel holding the filter controls (animated open/close). */
+  function filterPanel(panelId, open, inner) {
+    return `<div class="filter-panel${open ? ' open' : ''}" id="${panelId}" ${open ? '' : 'inert'}><div class="filter-panel-inner"><div class="filter-panel-body">${inner}</div></div></div>`;
+  }
+
   /** Brief status message in the corner. */
   function toast(msg, type = 'success', ms = 3400) {
     const t = document.createElement('div');
@@ -89,6 +103,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, toast
+    backLink, rowActions, rowActionButtons, barList, moreButton, toast, filterButton, filterPanel
   };
 })(window.App);

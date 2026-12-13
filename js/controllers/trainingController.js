@@ -9,6 +9,8 @@
   const C = () => App.controllers;
   const toast = (...a) => V().components.toast(...a);
 
+  const activeCount = s => ['cat', 'status', 'year', 'from', 'to'].filter(k => s[k]).length;
+
   const TrainingController = {
     show() {
       const Course = M().course;
@@ -21,10 +23,15 @@
         upcoming: all.filter(c => c.status === 'Upcoming').length,
         completed: all.filter(c => c.status === 'Completed').length,
         totals, rate: pct(totals.attended, totals.registered),
-        cats: Course.allCategoryNames(), years: Course.years()
+        cats: Course.allCategoryNames(), years: Course.years(),
+        filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
       const rows = $('[data-region="rows"]', root);
-      const draw = () => { rows.innerHTML = V().training.rows(Course.list(s).map(c => ({ c, st: Course.stats(c) })), all.length); };
+      const filters = C().filterPanel.wire(root, s, () => activeCount(s));
+      const draw = () => {
+        rows.innerHTML = V().training.rows(Course.list(s).map(c => ({ c, st: Course.stats(c) })), all.length);
+        filters.refresh();
+      };
 
       $('[data-filter="q"]', root).addEventListener('input', debounce(e => { s.q = e.target.value; draw(); }, 80));
       $$('select[data-filter], input[type=date][data-filter]', root).forEach(el => el.addEventListener('change', e => { s[el.dataset.filter] = e.target.value; draw(); }));

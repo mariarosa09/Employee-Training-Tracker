@@ -5,15 +5,15 @@
   const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, moreButton } = App.views.components;
 
   const NAV = [['home', 'Home', 'users', 'Home'], ['training', 'Training Records', 'book', 'Training'], ['history', 'Attendance History', 'history', 'Attendance'], ['reports', 'Reports', 'chart', 'Reports']];
-  const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}">${icon(i)}<span>${short ? s : l}</span></a>`).join('');
+  const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}" data-label="${l}">${icon(i)}<span class="side-label">${short ? s : l}</span></a>`).join('');
 
   /**
    * Page shell. vm: { total, positionCount, sampleCount, positions, q, pos, viewMode }
    */
   function page(vm) {
     return pageHeader('Employee Directory',
-      `${plural(vm.total, 'employee')} · ${plural(vm.positionCount, 'position')}${vm.sampleCount ? ` · ${sampleTag(true)} ${vm.sampleCount} fictional sample records` : ''}`,
-      `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add Employee</span></button>`) +
+      `${plural(vm.total, 'employee')} · ${plural(vm.positionCount, 'position')}${vm.sampleCount ? ` · ${sampleTag(true)} ${vm.sampleCount} fictional sample records` : ''}`) +
+      `<button type="button" class="fab" data-action="add" aria-label="Add employee"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add employee</span></button>` +
       `<section class="card toolbar-card">
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search by name or position', vm.q)}
@@ -38,28 +38,24 @@
    * verified mark, short bio, stats, and a pill button).
    * item: { emp, summary } where summary = Employee.devSummary(emp)
    */
-  function profileCard({ emp, summary }) {
-    const certified = summary.certifications > 0;
+  function profileCard({ emp, summary }, i = 0) {
     const bio = emp.resume.summary;
     const media = emp.photo
       ? `<img class="pcard-photo" src="${esc(emp.photo)}" alt="" loading="lazy">`
       : `<div class="pcard-initials" style="--pc:${colorFor(emp.id)}" aria-hidden="true">${esc(initials(emp.name))}</div>`;
-    return `<article class="pcard" data-open="${esc(emp.id)}" tabindex="0" aria-label="${esc(emp.name)}${emp.position ? ', ' + esc(emp.position) : ''}. Open profile.">
+    return `<article class="pcard" data-open="${esc(emp.id)}" tabindex="0" style="--i:${Math.min(i, 14)}" aria-label="${esc(emp.name)}${emp.position ? ', ' + esc(emp.position) : ''}. Open profile.">
       <div class="pcard-media">${media}</div>
       <div class="pcard-top">
         <span>${sampleTag(emp.isSample)}</span>
         <div class="pcard-actions">${rowActionButtons(emp.id, emp.name)}</div>
       </div>
       <div class="pcard-body">
-        <h3 class="pcard-name"><span class="pcard-name-text">${esc(emp.name)}</span>${certified ? `<span class="pcard-verified" title="Certified: ${plural(summary.certifications, 'certification')}" role="img" aria-label="Certified">${icon('check')}</span>` : ''}</h3>
+        <h3 class="pcard-name"><span class="pcard-name-text">${esc(emp.name)}</span></h3>
         <p class="pcard-pos">${icon('briefcase')}<span>${esc(emp.position) || 'No position set'}</span></p>
         <p class="pcard-bio">${bio ? esc(bio) : '<span class="pcard-bio-empty">No professional summary yet.</span>'}</p>
-        <div class="pcard-foot">
-          <div class="pcard-stats">
-            <span class="pcard-stat" title="${plural(summary.trainings, 'training record')}">${icon('book')}<span>${summary.trainings}</span><span class="sr-only"> training records</span></span>
-            <span class="pcard-stat" title="${plural(summary.certifications, 'certification')}">${icon('award')}<span>${summary.certifications}</span><span class="sr-only"> certifications</span></span>
-          </div>
-          <button type="button" class="pcard-btn" data-open="${esc(emp.id)}">View profile ${icon('arrow')}</button>
+        <div class="pcard-stats">
+          <span class="pcard-stat" title="${plural(summary.trainings, 'training record')}">${icon('book')}<span>${summary.trainings}</span><span class="pcard-stat-label">trainings</span></span>
+          <span class="pcard-stat" title="${plural(summary.certifications, 'certification')}">${icon('award')}<span>${summary.certifications}</span><span class="pcard-stat-label">certifications</span></span>
         </div>
       </div>
     </article>`;
@@ -80,7 +76,7 @@
   function results(vm) {
     if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`);
     if (!vm.matched) return emptyState('No matching employees', 'Try a different name or position, or clear the filter.');
-    const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map(profileCard).join('')}</div>`;
+    const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
     return body + moreButton(vm.items.length, vm.matched);
   }
 

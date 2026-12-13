@@ -36,7 +36,7 @@
       root.querySelectorAll('[data-viewmode]').forEach(b => b.addEventListener('click', () => {
         Store.prefs().homeView = b.dataset.viewmode; Store.save(); HomeController.show();
       }));
-      root.querySelector('.page-head [data-action="add"]').addEventListener('click', () => C.employee.openForm());
+      root.querySelector('.fab').addEventListener('click', () => C.employee.openForm());
       lineEl.addEventListener('click', ev => {
         if (ev.target.closest('[data-action="clear"]')) { Object.assign(s, { q: '', pos: '', limit: PAGE_SIZE }); HomeController.show(); }
       });
@@ -53,6 +53,9 @@
         const card = ev.target.closest('.pcard');
         if (card && ev.target === card && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(card.dataset.open); }
       });
+      // Staggered entrance for the first render only (not while typing in the search box)
+      resultsEl.classList.add('stagger');
+      setTimeout(() => resultsEl.classList.remove('stagger'), 1100);
       draw();
     }
   };

@@ -8,6 +8,7 @@
 
   Store.onSaveError = msg => toast(msg, 'error', 6000);
   Store.load();
+  App.views.select.start();
   router.buildNav();
   window.addEventListener('hashchange', router.route);
   window.addEventListener('beforeunload', e => {
