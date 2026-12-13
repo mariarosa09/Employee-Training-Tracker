@@ -1,0 +1,164 @@
+/* Controller: course detail — attendance checklist, drafts, saving, registrants. */
+(function (App) {
+  'use strict';
+  const { $, esc, plural, uniqSorted, fmtDate, timeRange, debounce } = App.core.utils;
+
+  const M = () => App.models;
+  const V = () => App.views;
+  const C = () => App.controllers;
+  const toast = (...a) => V().components.toast(...a);
+
+  const CourseController = {
+    show(id) {
+      const Course = M().course, Att = M().attendance, Emp = M().employee;
+      const State = C().state, ui = State.ui, CV = V().course;
+      const root = C().router.view();
+      const c = Course.byId(id);
+      if (!c) { root.innerHTML = CV.notFound(); return; }
+      const draft = State.getDraft(c);
+      const af = ui.attFilters[c.id] || (ui.attFilters[c.id] = { q: '', pos: '', status: '' });
+      const selected = new Set();
+      const positions = uniqSorted(c.registered.map(i => Emp.byId(i)).filter(Boolean).map(e => e.position));
+      if (af.pos && !positions.includes(af.pos)) af.pos = '';
+      root.innerHTML = CV.page({ c, af, positions });
+      const region = n => $(`[data-region="${n}"]`, root);
+      const summaryEl = region('summary'), bulkEl = region('bulk'), rowsEl = region('rows'), barEl = region('savebar');
+
+      const filtered = () => Att.checklist(c, af, draft.map);
+      const drawSummary = () => { summaryEl.innerHTML = CV.summary(Course.stats(c, draft.map), State.draftChanges(c).length > 0); };
+      const drawBulk = () => {
+        const rows = filtered();
+        bulkEl.innerHTML = CV.bulk(rows.length, selected.size, rows.length > 0 && rows.every(e => selected.has(e.id)));
+      };
+      const drawRows = () => {
+        const saved = Att.marksFor(c.id);
+        rowsEl.innerHTML = CV.rows(filtered().map(e => {
+          const cur = draft.map[e.id] || '';
+          return { e, cur, changed: cur !== (saved[e.id] || ''), selected: selected.has(e.id) };
+        }), c.registered.length);
+      };
+      const drawSaveBar = () => {
+        const n = State.draftChanges(c).length;
+        barEl.hidden = !n;
+        barEl.innerHTML = CV.saveBar(n);
+      };
+      const redraw = () => { drawSummary(); drawBulk(); drawRows(); drawSaveBar(); };
+      const mark = (ids, status) => {
+        ids.forEach(i => { if (status) draft.map[i] = status; else delete draft.map[i]; });
+        redraw();
+      };
+
+      $('[data-filter="q"]', root).addEventListener('input', debounce(e => { af.q = e.target.value; drawBulk(); drawRows(); }, 80));
+      root.querySelectorAll('select[data-filter]').forEach(sel => sel.addEventListener('change', e => { af[sel.dataset.filter] = e.target.value; drawBulk(); drawRows(); }));
+      const head = $('.course-head', root);
+      $('[data-action="edit"]', head).addEventListener('click', () => C().training.openForm(c));
+      $('[data-action="delete"]', head).addEventListener('click', () => C().training.remove(c));
+      $('[data-action="history"]', head).addEventListener('click', () => { State.resetHistoryFilters(); ui.history.courseId = c.id; C().router.go('#/history'); });
+      $('[data-action="export"]', head).addEventListener('click', () => {
+        if (State.draftChanges(c).length) toast('Exporting saved attendance only — save your changes first to include them.', 'warn', 4500);
+        const ex = M().report.buildExport({ type: 'course', courseId: c.id });
+        V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+      });
+      $('[data-action="print"]', head).addEventListener('click', () => {
+        const ex = M().report.buildExport({ type: 'course', courseId: c.id });
+        const st = Course.stats(c);
+        V().print.print(`Attendance List — ${c.title}`, `<p class="print-meta">${esc([c.category, fmtDate(c.date), timeRange(c), c.venue, c.provider].filter(Boolean).join(' · '))}</p>
+          <p class="print-meta">Registered ${st.registered} · Present ${st.Present} · Late ${st.Late} · Absent ${st.Absent} · Excused ${st.Excused} · Not marked ${st.unmarked} · Attendance rate ${st.rate}%</p>` +
+          V().print.table(ex.headers, ex.rows));
+      });
+      root.querySelectorAll('[data-action="registrants"]').forEach(b => b.addEventListener('click', () => CourseController.openRegistrants(c)));
+
+      rowsEl.addEventListener('click', ev => {
+        if (ev.target.closest('[data-action="registrants"]')) return CourseController.openRegistrants(c);
+        const b = ev.target.closest('[data-mark]');
+        if (!b) return;
+        const cur = draft.map[b.dataset.emp];
+        mark([b.dataset.emp], cur === b.dataset.mark ? '' : b.dataset.mark); // clicking the active status clears it
+      });
+      rowsEl.addEventListener('change', ev => {
+        const cb = ev.target.closest('[data-sel]');
+        if (!cb) return;
+        if (cb.checked) selected.add(cb.dataset.sel); else selected.delete(cb.dataset.sel);
+        drawBulk();
+      });
+      bulkEl.addEventListener('change', ev => {
+        if (!ev.target.matches('[data-selall]')) return;
+        filtered().forEach(e => (ev.target.checked ? selected.add(e.id) : selected.delete(e.id)));
+        drawBulk(); drawRows();
+      });
+      bulkEl.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-bulk]');
+        if (b) {
+          const n = selected.size;
+          mark([...selected], b.dataset.bulk); selected.clear(); drawBulk(); drawRows();
+          return toast(`${plural(n, 'employee')} marked ${b.dataset.bulk}. Remember to save.`, 'info');
+        }
+        if (ev.target.closest('[data-allpresent]')) {
+          const ids = filtered().filter(e => !draft.map[e.id]).map(e => e.id);
+          if (!ids.length) return toast('Everyone shown already has an attendance status.', 'info');
+          mark(ids, 'Present');
+          toast(`${plural(ids.length, 'employee')} marked Present. Remember to save.`, 'info');
+        }
+      });
+      barEl.addEventListener('click', async ev => {
+        if (ev.target.closest('[data-discard]')) {
+          if (await V().modal.confirm({ title: 'Discard changes?', danger: true, confirmLabel: 'Discard', message: '<p>Discard all unsaved attendance changes for this course?</p>' })) {
+            State.dropDraft(c.id); C().router.route(); toast('Unsaved changes discarded.', 'info');
+          }
+          return;
+        }
+        if (!ev.target.closest('[data-save]')) return;
+        const ch = State.draftChanges(c);
+        const impact = Att.changeImpact(ch);
+        const ok = await V().modal.confirm({ title: 'Save attendance?', confirmLabel: 'Save attendance', message: CV.saveConfirm(c, ch.length, impact) });
+        if (!ok) return;
+        Att.saveCourseMarks(c, draft.map);
+        if (!M().store.save()) return;
+        State.dropDraft(c.id);
+        const n = impact.toAttended + impact.fromAttended;
+        toast(`Attendance saved. ${n ? plural(n, 'employee training history', 'employee training histories') + ' updated.' : ''}`);
+        C().router.route();
+      });
+      redraw();
+    },
+
+    openRegistrants(c) {
+      const Att = M().attendance, Emp = M().employee, CV = V().course, State = C().state;
+      const sel = new Set(c.registered);
+      let q = '', pos = '';
+      const m = V().modal.open({
+        title: 'Manage Registrants', size: 'lg', body: CV.registrantsBody(c, Emp.positions()),
+        footer: '<button type="button" class="btn btn-ghost" data-close>Cancel</button><button type="button" class="btn btn-primary" data-save>Save registrants</button>'
+      });
+      const list = $('[data-list]', m.el);
+      const shown = () => Att.registrantCandidates({ q, pos });
+      const count = () => { $('[data-count]', m.el).textContent = `${sel.size} of ${Emp.all().length} employees selected`; };
+      const draw = () => { list.innerHTML = CV.registrantItems(shown(), sel); count(); };
+      $('[data-q]', m.el).addEventListener('input', e => { q = e.target.value; draw(); });
+      $('[data-pos]', m.el).addEventListener('change', e => { pos = e.target.value; draw(); });
+      list.addEventListener('change', e => { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); count(); });
+      $('[data-all]', m.el).addEventListener('click', () => { shown().forEach(e => sel.add(e.id)); draw(); });
+      $('[data-none]', m.el).addEventListener('click', () => { shown().forEach(e => sel.delete(e.id)); draw(); });
+      $('[data-save]', m.el).addEventListener('click', async () => {
+        const marked = Att.removedWithMarks(c, sel);
+        if (marked.length) {
+          const ok = await V().modal.confirm({
+            title: 'Remove marked employees?', danger: true, confirmLabel: 'Remove and save',
+            message: `<p>${plural(marked.length, 'employee')} you unselected already ${marked.length === 1 ? 'has' : 'have'} an attendance mark. Removing them clears that mark and removes this course from their training records if they attended.</p>`
+          });
+          if (!ok) return;
+        }
+        const removed = Att.setRegistrants(c, sel);
+        const d = State.ui.drafts[c.id];
+        if (d) removed.forEach(id => { delete d.map[id]; });
+        M().store.save();
+        m.close();
+        toast(`Registrants saved: ${plural(c.registered.length, 'employee')} registered.`);
+        C().router.route();
+      });
+      draw();
+    }
+  };
+
+  App.controllers.course = CourseController;
+})(window.App);

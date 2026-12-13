@@ -1,0 +1,164 @@
+/* Model: Report — statistics, report data and export datasets (no HTML). */
+(function (App) {
+  'use strict';
+  const { ATT_STATUSES, ATTENDED, SKILL_TYPES } = App.core.constants;
+  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime } = App.core.utils;
+  const db = () => App.models.store.db;
+  const Emp = () => App.models.employee;
+  const Course = () => App.models.course;
+  const Att = () => App.models.attendance;
+
+  const Report = {
+    /* ---------- Training report ---------- */
+    training(year) {
+      const data = db();
+      const courses = data.courses.filter(c => !year || yearOf(c.date) === year);
+      const per = courses.map(c => ({ c, st: Course().stats(c) }));
+      const totals = { Present: 0, Absent: 0, Late: 0, Excused: 0, registered: 0 };
+      per.forEach(({ st }) => { ATT_STATUSES.forEach(k => { totals[k] += st[k]; }); totals.registered += st.registered; });
+      const marked = ATT_STATUSES.reduce((a, k) => a + totals[k], 0);
+      const attended = totals.Present + totals.Late;
+      const byPosition = (() => {
+        const map = {};
+        data.employees.forEach(e => { const k = e.position || 'Unassigned'; (map[k] || (map[k] = { attended: 0, emps: new Set(), headcount: 0 })).headcount++; });
+        per.forEach(({ c }) => {
+          const att = data.attendance[c.id] || {};
+          c.registered.forEach(id => {
+            if (!ATTENDED.includes(att[id])) return;
+            const e = Emp().byId(id); if (!e) return;
+            const g = map[e.position || 'Unassigned']; g.attended++; g.emps.add(id);
+          });
+        });
+        return Object.entries(map).map(([label, g]) => ({ label, value: g.attended, participants: g.emps.size, headcount: g.headcount }))
+          .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+      })();
+      const catMap = {};
+      data.employees.forEach(e => e.trainings.forEach(t => { if (year && yearOf(t.date) !== year) return; const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1; }));
+      const yearMap = {};
+      data.courses.forEach(c => {
+        const y = yearOf(c.date); if (!y) return;
+        const st = Course().stats(c);
+        const o = yearMap[y] || (yearMap[y] = { courses: 0, Present: 0, Late: 0, Absent: 0, Excused: 0 });
+        o.courses++; ATT_STATUSES.forEach(k => { o[k] += st[k]; });
+      });
+      return {
+        courses, totals, marked, attended, rate: pct(attended, totals.registered),
+        conducted: courses.filter(c => c.status === 'Completed' || c.status === 'Ongoing').length,
+        most: per.filter(x => x.st.attended).sort((a, b) => b.st.attended - a.st.attended || b.st.rate - a.st.rate).slice(0, 8),
+        byPos: byPosition,
+        byCat: Object.entries(catMap).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
+        byYear: Object.entries(yearMap).sort((a, b) => a[0].localeCompare(b[0]))
+      };
+    },
+    /** Sectioned rows (CSV-style) for the training report. */
+    trainingSections(d, year) {
+      const out = [];
+      out.push(['Training Report', year ? `Year: ${year}` : 'All years', `Generated ${new Date().toLocaleString()}`], []);
+      out.push(['Summary'], ['Metric', 'Value'],
+        ['Training courses (in scope)', d.courses.length], ['Training courses conducted (Completed or Ongoing)', d.conducted],
+        ['Total registrations', d.totals.registered], ['Total employee attendance records (marked)', d.marked],
+        ['Attended (Present + Late)', d.attended], ['Present', d.totals.Present], ['Late', d.totals.Late], ['Absent', d.totals.Absent], ['Excused', d.totals.Excused],
+        ['Overall attendance rate', d.rate + '%'], []);
+      out.push(['Most attended training courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'],
+        ...d.most.map(({ c, st }) => [c.title, c.category, c.date, st.registered, st.attended, st.rate + '%']), []);
+      out.push(['Training participation by position'], ['Position', 'Attendance records (Present + Late)', 'Employees who participated', 'Headcount', 'Participation %'],
+        ...d.byPos.map(g => [g.label, g.value, g.participants, g.headcount, pct(g.participants, g.headcount) + '%']), []);
+      out.push(['Training records by category'], ['Training Category', 'Employee training records'], ...d.byCat.map(g => [g.label, g.value]), []);
+      out.push(['Training attendance trends by year'], ['Year', 'Courses', 'Present', 'Late', 'Absent', 'Excused', 'Attendance % of marked'],
+        ...d.byYear.map(([y, o]) => { const m = o.Present + o.Late + o.Absent + o.Excused; return [y, o.courses, o.Present, o.Late, o.Absent, o.Excused, pct(o.Present + o.Late, m) + '%']; }));
+      return out;
+    },
+
+    /* ---------- Employee reports ---------- */
+    employeeSummaryHeaders: ['Employee Name', 'Position', 'Training Courses', 'Certifications', 'Conferences', 'Organizations', 'Special Projects', 'Most Recent Training', 'Most Recent Training Date'],
+    employeeSummaryRows(pos) {
+      return Emp().sorted().filter(e => !pos || e.position === pos).map(e => {
+        const s = Emp().devSummary(e);
+        return { e, s, cells: [e.name, e.position, s.trainings, s.certifications, s.conferences, s.organizations, s.projects, s.latest ? s.latest.title : '', s.latest ? s.latest.date : ''] };
+      });
+    },
+    employeeSections(e) {
+      const s = Emp().devSummary(e), r = e.resume;
+      return [
+        ['Employee Report', e.name, `Generated ${new Date().toLocaleString()}`], [],
+        ['Employee information'], ['Field', 'Value'],
+        ['Employee Name', e.name], ['Position', e.position],
+        ['Date Hired', e.dateHired], ['Email', e.email], ['Contact Number', e.phone], [],
+        ['Professional development summary'], ['Metric', 'Value'],
+        ['Training courses attended', s.trainings], ['Certifications', s.certifications], ['Conferences attended', s.conferences],
+        ['Organizations', s.organizations], ['Special projects', s.projects], ['Most recent training', s.latest ? `${s.latest.title} (${s.latest.date})` : ''], [],
+        ['Training history'], ['Training Course', 'Date/Year Completed', 'Training Category', 'Attendance Status', 'Notes'],
+        ...[...e.trainings].sort(byDateDesc('date')).map(t => [t.title, t.date, t.category, t.courseId ? t.attendance : 'Manual entry', t.notes]), [],
+        ['Certifications'], ['Certification', 'Date/Year Completed', 'Provider', 'Notes'], ...e.certifications.map(c => [c.name, c.date, c.provider, c.notes]), [],
+        ['Conferences attended'], ['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], ...e.conferences.map(c => [c.title, c.date, c.category, c.notes]), [],
+        ['Organizations'], ['Organization', 'Date Joined', 'Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
+        ['Special projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Status', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.contributions]), [],
+        ['Resume — summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
+        ['Resume — education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.year]), [],
+        ['Resume — previous employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
+        ['Resume — skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
+      ];
+    },
+    skillsByType(e) {
+      return SKILL_TYPES.map(t => ({ type: t, list: e.resume.skills.filter(x => (x.type || 'Other Competency') === t) }));
+    },
+
+    /* ---------- Exports ---------- */
+    exportYears() {
+      return uniqSorted([...db().courses.map(c => yearOf(c.date)), ...db().employees.flatMap(e => e.trainings.map(t => yearOf(t.date)))]).reverse();
+    },
+    /** Build an export dataset: { title, filterText, filename, headers, rows }. */
+    buildExport(o) {
+      const yearOk = d => !o.year || yearOf(d) === o.year;
+      const empOk = e => !o.pos || e.position === o.pos;
+      const parts = [];
+      [['cat', 'Category'], ['year', 'Year'], ['pos', 'Position'], ['status', 'Attendance status'], ['cstatus', 'Course status']].forEach(([k, l]) => { if (o[k]) parts.push(`${l}: ${o[k]}`); });
+      const filterText = parts.length ? 'Filters — ' + parts.join(' · ') : 'No filters applied (all records)';
+      const H = Att().historyHeaders;
+
+      if (o.type === 'courses') {
+        const list = db().courses.filter(c => (!o.cat || c.category === o.cat) && yearOk(c.date) && (!o.cstatus || c.status === o.cstatus)).sort(byDateDesc('date'));
+        return {
+          title: 'Training Course Records', filterText, filename: `training-courses-${todayISO()}.csv`,
+          headers: ['Training Course', 'Training Category', 'Description', 'Provider / Organizer', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Excused', 'Not Marked', 'Attendance %', 'Notes'],
+          rows: list.map(c => { const st = Course().stats(c); return [c.title, c.category, c.description, c.provider, c.date, fmtTime(c.start), fmtTime(c.end), c.venue, c.status, st.registered, st.Present, st.Late, st.Absent, st.Excused, st.unmarked, st.rate + '%', c.notes]; })
+        };
+      }
+      if (o.type === 'course') {
+        const c = Course().byId(o.courseId);
+        if (!c) return { title: 'Course attendance list', filterText, headers: H, rows: [], filename: 'attendance.csv' };
+        const att = db().attendance[c.id] || {};
+        const rows = c.registered.map(id => Emp().byId(id)).filter(Boolean).filter(empOk)
+          .filter(e => !o.status || (o.status === 'Not marked' ? !att[e.id] : att[e.id] === o.status))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(e => { const rec = e.trainings.find(t => t.courseId === c.id); return [e.name, e.position, c.title, c.category, c.date, att[e.id] || 'Not marked', rec ? rec.notes : '']; });
+        return { title: `Attendance List — ${c.title}`, filterText, headers: H, rows, filename: `attendance-${fileSafe(c.title)}-${c.date || todayISO()}.csv` };
+      }
+      if (o.type === 'histories') {
+        const emps = o.empId ? [Emp().byId(o.empId)].filter(Boolean) : Emp().all();
+        const rows = [];
+        emps.filter(empOk).sort((a, b) => a.name.localeCompare(b.name)).forEach(e => {
+          [...e.trainings].sort(byDateDesc('date')).forEach(t => {
+            if (o.cat && t.category !== o.cat) return;
+            if (!yearOk(t.date)) return;
+            const status = t.courseId ? t.attendance : 'Recorded (manual entry)';
+            if (o.status && status !== o.status) return;
+            rows.push([e.name, e.position, t.title, t.category, t.date, status, t.courseId ? 'Training course attendance' : 'Manual entry', t.notes]);
+          });
+        });
+        const one = o.empId && emps[0];
+        return {
+          title: one ? `Training History — ${one.name}` : 'Employee Training Histories', filterText,
+          filename: one ? `training-history-${fileSafe(one.name)}-${todayISO()}.csv` : `employee-training-histories-${todayISO()}.csv`,
+          headers: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Source', 'Notes'], rows
+        };
+      }
+      // consolidated attendance
+      const rows = Att().filter(Att().rows(), { status: o.status, cat: o.cat, year: o.year, pos: o.pos })
+        .sort((a, b) => dateKey(b.course.date).localeCompare(dateKey(a.course.date)) || a.emp.name.localeCompare(b.emp.name));
+      return { title: 'Consolidated Employee Attendance Records', filterText, headers: H, rows: rows.map(Att().historyRow), filename: `consolidated-attendance-${todayISO()}.csv` };
+    }
+  };
+
+  App.models.report = Report;
+})(window.App);

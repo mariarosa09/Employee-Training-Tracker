@@ -1,0 +1,94 @@
+/* Core utilities — small pure helpers shared by models, views and controllers. */
+(function (App) {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const uid = (p = 'id') => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const str = v => (v == null ? '' : String(v));
+  const norm = v => str(v).toLowerCase().trim();
+  const esc = v => str(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const plural = (n, word, pl) => `${n} ${n === 1 ? word : (pl || word + 's')}`;
+  const uniqSorted = arr => [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  const yearOf = d => (str(d).match(/^(\d{4})/) || [])[1] || '';
+  // Sortable key for "YYYY", "YYYY-MM" or "YYYY-MM-DD". Empty for missing dates.
+  const dateKey = d => (/^\d{4}/.test(str(d)) ? (str(d) + '-00-00').slice(0, 10) : '');
+
+  function validDateOrYear(s) {
+    if (!s) return true;
+    if (/^\d{4}$/.test(s)) return true;
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return true;
+    if (/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s)) {
+      // Reject impossible dates such as 2025-02-30
+      const [y, m, d] = s.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    }
+    return false;
+  }
+  function fmtDate(d) {
+    const s = str(d);
+    if (!s) return '—';
+    if (/^\d{4}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}$/.test(s)) {
+      const dt = new Date(s + '-01T00:00:00');
+      return isNaN(dt) ? s : dt.toLocaleDateString(undefined, { year: 'numeric', month: 'short' });
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const dt = new Date(s + 'T00:00:00');
+      return isNaN(dt) ? s : dt.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    return s;
+  }
+  function fmtTime(t) {
+    if (!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    if (isNaN(h)) return t;
+    return `${(h % 12) || 12}:${String(m || 0).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
+  const timeRange = c => [fmtTime(c.start), fmtTime(c.end)].filter(Boolean).join(' – ');
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(2) + ' MB';
+  }
+  function debounce(fn, ms = 120) {
+    let t;
+    return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  }
+  const byDateDesc = key => (a, b) => dateKey(b[key]).localeCompare(dateKey(a[key]));
+  const byText = key => (a, b) => str(a[key]).localeCompare(str(b[key]));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  /* CSV helpers */
+  function csvCell(v) {
+    let s = str(v);
+    if (/^[=+@\t\r]/.test(s) || /^-[^\d]/.test(s)) s = "'" + s; // guard against spreadsheet formula injection
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  const toCSV = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const fileSafe = s => str(s).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50) || 'export';
+
+  /* Avatar colour + initials (deterministic per employee) */
+  // Modern SaaS palette; white initials are 5:1+ on every colour (WCAG AA).
+  const AVATAR_COLORS = ['#2563eb', '#0f766e', '#7c3aed', '#c2410c', '#be185d', '#15803d', '#4f46e5', '#0369a1'];
+  function hashStr(s) { let h = 0; for (const c of str(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+  const colorFor = id => AVATAR_COLORS[hashStr(id) % AVATAR_COLORS.length];
+  function initials(name) {
+    return str(name).split(/\s+/).filter(Boolean).filter((w, i, a) => i === 0 || i === a.length - 1)
+      .map(w => w[0].toUpperCase()).join('') || '?';
+  }
+
+  App.core.utils = {
+    $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
+    validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
+    csvCell, toCSV, fileSafe, colorFor, initials
+  };
+})(window.App);

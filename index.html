@@ -52,6 +52,37 @@
   <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
   <div id="printRoot" class="print-root"></div>
 
-  <script src="script.js"></script>
+  <!-- MVC: core → models → views → controllers → app (plain scripts, so the app also works from file://) -->
+  <script src="js/core/constants.js"></script>
+  <script src="js/core/utils.js"></script>
+  <script src="js/models/store.js"></script>
+  <script src="js/models/sampleData.js"></script>
+  <script src="js/models/employeeModel.js"></script>
+  <script src="js/models/courseModel.js"></script>
+  <script src="js/models/attendanceModel.js"></script>
+  <script src="js/models/reportModel.js"></script>
+  <script src="js/views/components.js"></script>
+  <script src="js/views/modal.js"></script>
+  <script src="js/views/print.js"></script>
+  <script src="js/views/homeView.js"></script>
+  <script src="js/views/profileView.js"></script>
+  <script src="js/views/trainingView.js"></script>
+  <script src="js/views/courseView.js"></script>
+  <script src="js/views/historyView.js"></script>
+  <script src="js/views/reportsView.js"></script>
+  <script src="js/views/exportView.js"></script>
+  <script src="js/views/dataView.js"></script>
+  <script src="js/controllers/state.js"></script>
+  <script src="js/controllers/router.js"></script>
+  <script src="js/controllers/employeeController.js"></script>
+  <script src="js/controllers/homeController.js"></script>
+  <script src="js/controllers/profileController.js"></script>
+  <script src="js/controllers/trainingController.js"></script>
+  <script src="js/controllers/courseController.js"></script>
+  <script src="js/controllers/historyController.js"></script>
+  <script src="js/controllers/reportsController.js"></script>
+  <script src="js/controllers/exportController.js"></script>
+  <script src="js/controllers/dataController.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

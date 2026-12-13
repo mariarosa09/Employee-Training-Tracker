@@ -1,0 +1,347 @@
+/* Controller: employee profile page and all of its tabs. */
+(function (App) {
+  'use strict';
+  const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
+  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted } = App.core.utils;
+
+  const M = () => App.models;
+  const V = () => App.views;
+  const C = () => App.controllers;
+  const save = () => M().store.save();
+  const toast = (...a) => V().components.toast(...a);
+  const refresh = () => C().router.route();
+
+  /* ---------- Generic sub-record add / edit / delete ---------- */
+  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories }) {
+    V().modal.form({
+      title: (item ? 'Edit ' : 'Add ') + singular, fields, values: item || {}, intro, size,
+      submitLabel: item ? 'Save Changes' : 'Add ' + singular,
+      resolveCategory: withCategories ? n => M().course.ensureCategory(n) : undefined,
+      onSubmit(d) {
+        if (dupCheck) { const msg = dupCheck(d, item); if (msg) return msg; }
+        if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
+        save();
+        toast(`${singular} ${item ? 'updated' : 'added'}.`);
+        refresh();
+      }
+    });
+  }
+  async function deleteSubRecord(list, item, label, singular = 'record') {
+    if (!item) return;
+    const ok = await V().modal.confirm({ title: `Delete ${singular}?`, danger: true, confirmLabel: 'Delete', message: `<p>Delete <strong>${esc(label)}</strong>? This cannot be undone.</p>` });
+    if (!ok) return;
+    M().employee.removeRecord(list, item);
+    save();
+    toast(`${singular[0].toUpperCase() + singular.slice(1)} deleted.`);
+    refresh();
+  }
+
+  /* ---------- Training records (manual or linked to a course) ---------- */
+  function openTrainingRecordForm(emp, rec) {
+    const Course = M().course, Att = M().attendance;
+    const fields = [
+      { key: 'courseId', label: 'Link to a training course', type: 'select', full: true,
+        options: [{ value: '', label: '— Not linked (external or earlier training) —' }, ...Course.newestFirst().map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
+        help: 'Linking records this employee’s attendance in that course. The course and this record then stay in sync.' },
+      { key: 'attendance', label: 'Attendance status', type: 'select', options: ATTENDED, showIf: d => !!d.courseId },
+      { key: 'title', label: 'Training course title', required: true, full: true },
+      { key: 'date', label: 'Date or year completed', type: 'datey', required: true },
+      { key: 'category', label: 'Training category', type: 'category', required: true, options: Course.categories() },
+      { key: 'notes', label: 'Notes or additional information', type: 'textarea', full: true }
+    ];
+    V().modal.form({
+      title: rec ? 'Edit Training Record' : 'Add Training Record', fields, size: 'lg',
+      values: rec ? { ...rec, attendance: rec.attendance || 'Present' } : { attendance: 'Present' },
+      submitLabel: rec ? 'Save Changes' : 'Add Training Record',
+      resolveCategory: n => Course.ensureCategory(n),
+      onReady(form) {
+        form.elements.courseId.addEventListener('change', () => {
+          const c = Course.byId(form.elements.courseId.value);
+          if (!c) return;
+          form.elements.title.value = c.title;
+          form.elements.date.value = c.date;
+          const cs = form.elements.category;
+          if (![...cs.options].some(o => o.value === c.category)) cs.insertAdjacentHTML('afterbegin', `<option value="${esc(c.category)}">${esc(c.category)}</option>`);
+          cs.value = c.category;
+          cs.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      },
+      async onSubmit(d) {
+        let updateCourse = false;
+        if (d.courseId) {
+          const c = Course.byId(d.courseId);
+          if (!c) return 'That training course no longer exists.';
+          if (Att.linkedCourseDiffers(c, d)) {
+            const others = Att.otherAttendees(c, emp);
+            const ok = await V().modal.confirm({
+              title: 'Update the linked course?', confirmLabel: 'Update course',
+              message: `<p>The title, date, or category you entered differs from the course <strong>${esc(c.title)}</strong>.</p>
+                <p>Saving will update the course in Training Records${others ? ` and the matching record of ${plural(others, 'other attendee')}` : ''}, so every copy stays consistent.</p>`
+            });
+            if (!ok) return false;
+            updateCourse = true;
+          }
+        }
+        const r = Att.saveTrainingRecord(emp, rec, d, updateCourse);
+        if (!r.ok) return r.key ? { key: r.key, msg: r.msg } : r.msg;
+        r.changedCourses.forEach(id => C().state.syncDraft(id, emp.id));
+        save();
+        if (r.linked) toast(r.existed ? 'This course was already in the employee’s records, so the existing record was updated.' : 'Training record saved and synced with the course attendance.');
+        else toast(r.unlinked ? 'Record unlinked from the course and saved as a manual entry.' : `Training record ${rec ? 'updated' : 'added'}.`);
+        refresh();
+      }
+    });
+  }
+  async function deleteTrainingRecord(emp, rec) {
+    if (!rec) return;
+    const linked = rec.courseId && M().course.byId(rec.courseId);
+    const ok = await V().modal.confirm({
+      title: 'Delete training record?', danger: true, confirmLabel: 'Delete record',
+      message: linked ? `<p><strong>${esc(rec.title)}</strong> comes from the attendance list of a training course.</p><p>Deleting it will clear ${esc(emp.name)}’s attendance mark for that course so the two records stay consistent.</p>`
+        : `<p>Delete <strong>${esc(rec.title)}</strong> (${esc(fmtDate(rec.date))})? This cannot be undone.</p>`
+    });
+    if (!ok) return;
+    const courseId = M().attendance.deleteTrainingRecord(emp, rec);
+    if (courseId) C().state.syncDraft(courseId, emp.id);
+    save();
+    toast('Training record deleted.');
+    refresh();
+  }
+
+  /* ---------- Tabs ---------- */
+  const tabs = {
+    overview(body, emp) {
+      const Emp = M().employee, P = V().profile, ui = C().state.ui;
+      body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline);
+      const tl = $('[data-region="timeline"]', body);
+      const draw = () => { tl.innerHTML = P.timeline(Emp.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline), ui.timeline); };
+      $$('[data-tl]', body).forEach(b => b.addEventListener('click', () => {
+        ui.timeline = b.dataset.tl;
+        $$('[data-tl]', body).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+        draw();
+      }));
+      draw();
+    },
+
+    info(body, emp) {
+      body.innerHTML = V().profile.info(emp);
+      $$('[data-action="edit"]', body).forEach(b => b.addEventListener('click', () => C().employee.openForm(emp)));
+    },
+
+    /** Training records, conferences, certifications and organizations. */
+    records(body, emp, key) {
+      const P = V().profile, Emp = M().employee, ui = C().state.ui;
+      const def = P.SECTIONS[key];
+      const st = ui.sections[key] || (ui.sections[key] = { q: '', sort: def.sortOptions[0][0], cat: '', status: '' });
+      const list = () => emp[key];
+      const cats = uniqSorted(list().map(x => x.category));
+      if (st.cat && !cats.includes(st.cat)) st.cat = '';
+      body.innerHTML = P.recordSection(def, key, st, cats);
+      const rows = $('[data-region="rows"]', body);
+      const draw = () => {
+        const items = Emp.queryRecords(list(), { ...st, searchKeys: def.searchKeys, titleKey: def.titleKey, dateKey: def.dateKey });
+        rows.innerHTML = P.recordRows(def, items, list().length);
+      };
+      $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
+      $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
+      const hist = $('[data-action="history"]', body);
+      if (hist) hist.addEventListener('click', () => { C().state.resetHistoryFilters(); ui.history.empId = emp.id; C().router.go('#/history'); });
+      const open = item => {
+        if (key === 'trainings') return openTrainingRecordForm(emp, item);
+        editSubRecord({
+          list: emp[key], item, fields: def.fields(M().course.categories()), singular: def.singular, withCategories: key === 'conferences',
+          dupCheck: Emp.dupBy(emp[key], def.titleKey, def.dateKey, `This ${def.singular.toLowerCase()} is already recorded with the same date.`)
+        });
+      };
+      $('[data-action="add"]', body).addEventListener('click', () => open());
+      rows.addEventListener('click', ev => {
+        const ed = ev.target.closest('[data-edit]');
+        if (ed) return open(list().find(x => x.id === ed.dataset.edit));
+        const dl = ev.target.closest('[data-del]');
+        if (!dl) return;
+        const item = list().find(x => x.id === dl.dataset.del);
+        if (key === 'trainings') return deleteTrainingRecord(emp, item);
+        if (item) deleteSubRecord(emp[key], item, item[def.titleKey], def.singular.toLowerCase());
+      });
+      rows.addEventListener('change', ev => {
+        const sel = ev.target.closest('[data-orgstatus]');
+        if (!sel) return;
+        const o = emp.organizations.find(x => x.id === sel.dataset.orgstatus);
+        if (!o) return;
+        Emp.updateRecord(o, { status: sel.value });
+        sel.className = `inline-select st-${slug(o.status)}`;
+        save();
+        toast(`Membership status for ${o.name} set to ${o.status}.`);
+      });
+      draw();
+    },
+
+    resume(body, emp) {
+      const Emp = M().employee, r = emp.resume;
+      body.innerHTML = V().profile.resume(emp);
+      const eduFields = [
+        { key: 'school', label: 'School or institution', required: true, full: true },
+        { key: 'degree', label: 'Degree or qualification', required: true },
+        { key: 'field', label: 'Field of study' },
+        { key: 'year', label: 'Year completed', type: 'datey', placeholder: 'YYYY' }];
+      const jobFields = [
+        { key: 'company', label: 'Previous company or organization', required: true },
+        { key: 'position', label: 'Previous position', required: true },
+        { key: 'period', label: 'Employment period', placeholder: 'e.g. 2016 – 2019', full: true },
+        { key: 'responsibilities', label: 'Job responsibilities', type: 'textarea', full: true },
+        { key: 'experience', label: 'Relevant work experience', type: 'textarea', full: true }];
+      const skillFields = [
+        { key: 'type', label: 'Skill type', type: 'select', options: SKILL_TYPES },
+        { key: 'level', label: 'Proficiency (optional)', type: 'select', options: ['Beginner', 'Intermediate', 'Advanced', 'Expert'], blank: 'Not specified' },
+        { key: 'name', label: 'Skill', required: true, full: true }];
+      const sub = kind => {
+        if (kind === 'edu') return { list: r.education, fields: eduFields, singular: 'Education', label: x => x.school, dupCheck: Emp.dupBy(r.education, 'school', 'degree', 'This education entry already exists.') };
+        if (kind === 'job') return { list: r.employment, fields: jobFields, singular: 'Employment Record', label: x => `${x.position} at ${x.company}`, size: 'lg' };
+        return { list: r.skills, fields: skillFields, singular: 'Skill', label: x => x.name, dupCheck: (d, it) => r.skills.some(s => s !== it && norm(s.name) === norm(d.name)) ? 'This skill is already listed.' : '' };
+      };
+      body.addEventListener('click', async ev => {
+        const act = ev.target.closest('[data-act]');
+        if (act) {
+          const a = act.dataset.act;
+          if (a === 'summary') {
+            return V().modal.form({
+              title: 'Edit Professional Summary', size: 'lg', values: r, fields: [
+                { key: 'summary', label: 'Professional summary', type: 'textarea', rows: 4, full: true, help: 'Also shown on the directory card.' },
+                { key: 'objective', label: 'Career objectives (optional)', type: 'textarea', full: true },
+                { key: 'background', label: 'Relevant professional background', type: 'textarea', rows: 4, full: true }],
+              onSubmit(d) { Emp.updateRecord(r, d); save(); toast('Professional summary saved.'); refresh(); }
+            });
+          }
+          if (a === 'add-edu') return editSubRecord(sub('edu'));
+          if (a === 'add-job') return editSubRecord(sub('job'));
+          if (a === 'add-skill') return editSubRecord(sub('skill'));
+          if (a === 'dlfile' || a === 'viewfile') {
+            try {
+              const blob = await (await fetch(r.file.data)).blob();
+              if (a === 'dlfile') return V().print.download(r.file.name, blob);
+              const url = URL.createObjectURL(blob);
+              window.open(url, '_blank', 'noopener');
+              setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (e) { toast('The stored file could not be opened.', 'error'); }
+            return;
+          }
+          if (a === 'rmfile') {
+            if (await V().modal.confirm({ title: 'Remove resume file?', danger: true, confirmLabel: 'Remove', message: `<p>Remove <strong>${esc(r.file.name)}</strong> from this profile?</p>` })) {
+              Emp.setResumeFile(emp, null); save(); toast('Resume file removed.'); refresh();
+            }
+            return;
+          }
+        }
+        const ed = ev.target.closest('[data-edit]');
+        const dl = ev.target.closest('[data-del]');
+        if (!ed && !dl) return;
+        const [kind, id] = (ed ? ed.dataset.edit : dl.dataset.del).split(':');
+        const s = sub(kind);
+        const item = s.list.find(x => x.id === id);
+        if (!item) return;
+        if (ed) editSubRecord({ ...s, item });
+        else deleteSubRecord(s.list, item, s.label(item), s.singular.toLowerCase());
+      });
+      const fileInput = $('[data-resume-file]', body);
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        if (!/\.(pdf|docx?|rtf|txt)$/i.test(file.name)) return toast('Please choose a PDF, DOC, DOCX, RTF, or TXT file.', 'error');
+        if (file.size > 2 * 1024 * 1024) return toast('That file is larger than 2 MB, which is too large for browser storage in this prototype.', 'error', 5000);
+        const fr = new FileReader();
+        fr.onload = () => {
+          const prev = Emp.setResumeFile(emp, { name: file.name, size: file.size, type: file.type, data: fr.result, uploadedAt: Date.now() });
+          if (!save()) { Emp.setResumeFile(emp, prev); return; }
+          toast('Resume file uploaded.');
+          refresh();
+        };
+        fr.onerror = () => toast('The file could not be read.', 'error');
+        fr.readAsDataURL(file);
+      });
+    },
+
+    projects(body, emp) {
+      const Emp = M().employee, P = V().profile, ui = C().state.ui;
+      const st = ui.sections.projects || (ui.sections.projects = { q: '', status: '', cat: '' });
+      const cats = uniqSorted([...PROJECT_CATEGORIES, ...emp.projects.map(p => p.category)]);
+      body.innerHTML = P.projects(st, cats);
+      const rows = $('[data-region="rows"]', body);
+      const draw = () => { rows.innerHTML = P.projectRows(Emp.queryProjects(emp, st), emp.projects.length); };
+      const fields = [
+        { key: 'title', label: 'Project title', required: true, full: true },
+        { key: 'category', label: 'Project category', required: true, suggestions: cats },
+        { key: 'role', label: 'Employee’s role', required: true, placeholder: 'e.g. Project Lead' },
+        { key: 'start', label: 'Date started', type: 'date' },
+        { key: 'end', label: 'Date completed', type: 'date', validate: (v, d) => v && d.start && v < d.start ? 'Date completed cannot be earlier than the date started.' : '' },
+        { key: 'status', label: 'Project status', type: 'select', options: PROJECT_STATUSES },
+        { key: 'description', label: 'Project description', type: 'textarea', full: true },
+        { key: 'contributions', label: 'Contributions and achievements', type: 'textarea', full: true },
+        { key: 'notes', label: 'Notes', type: 'textarea', full: true, rows: 2 }];
+      const open = item => editSubRecord({ list: emp.projects, item, fields, singular: 'Project', size: 'lg', dupCheck: (d, it) => emp.projects.some(p => p !== it && norm(p.title) === norm(d.title)) ? 'A project with this title already exists.' : '' });
+      $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
+      $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
+      $('[data-action="add"]', body).addEventListener('click', () => open());
+      rows.addEventListener('click', ev => {
+        const ed = ev.target.closest('[data-edit]');
+        if (ed) return open(emp.projects.find(p => p.id === ed.dataset.edit));
+        const dl = ev.target.closest('[data-del]');
+        if (dl) { const p = emp.projects.find(x => x.id === dl.dataset.del); if (p) deleteSubRecord(emp.projects, p, p.title, 'project'); }
+      });
+      draw();
+    },
+
+    others(body, emp) {
+      const fields = [
+        { key: 'category', label: 'Category', type: 'select', options: OTHER_CATEGORIES },
+        { key: 'title', label: 'Entry', required: true, placeholder: 'e.g. Marathon running' },
+        { key: 'date', label: 'Date or year (optional)', type: 'datey' },
+        { key: 'details', label: 'Details', type: 'textarea', full: true }];
+      body.innerHTML = V().profile.others(M().employee.otherGroups(emp, OTHER_CATEGORIES));
+      const open = (item, cat) => editSubRecord({
+        list: emp.others, item, singular: 'Entry',
+        fields: item ? fields : fields.map(f => f.key === 'category' ? { ...f, default: cat || 'Hobby' } : f),
+        dupCheck: (d, it) => emp.others.some(o => o !== it && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : ''
+      });
+      body.addEventListener('click', ev => {
+        if (ev.target.closest('[data-action="add"]')) return open();
+        const ac = ev.target.closest('[data-addcat]');
+        if (ac) return open(null, ac.dataset.addcat);
+        const ed = ev.target.closest('[data-edit]');
+        if (ed) return open(emp.others.find(o => o.id === ed.dataset.edit));
+        const dl = ev.target.closest('[data-del]');
+        if (dl) { const o = emp.others.find(x => x.id === dl.dataset.del); if (o) deleteSubRecord(emp.others, o, o.title, 'entry'); }
+      });
+    }
+  };
+
+  const ProfileController = {
+    show(id, tab) {
+      const Emp = M().employee, P = V().profile, Report = M().report;
+      const root = C().router.view();
+      const emp = Emp.byId(id);
+      if (!emp) { root.innerHTML = P.notFound(); return; }
+      if (!P.TABS.some(t => t[0] === tab)) tab = 'overview';
+      const counts = {
+        training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
+        organizations: emp.organizations.length, projects: emp.projects.length, others: emp.others.length
+      };
+      root.innerHTML = P.page(emp, tab, counts);
+      const head = $('.profile-head', root);
+      $('[data-action="edit"]', head).addEventListener('click', () => C().employee.openForm(emp));
+      $('[data-action="delete"]', head).addEventListener('click', () => C().employee.remove(emp));
+      $('[data-action="export"]', head).addEventListener('click', () => {
+        const ex = Report.buildExport({ type: 'histories', empId: emp.id });
+        V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+      });
+      $('[data-action="print"]', head).addEventListener('click', () =>
+        V().print.print(`Employee Report — ${emp.name}`, P.report(emp, Emp.devSummary(emp), Report.skillsByType(emp)), [emp.position, emp.dateHired ? 'Hired ' + fmtDate(emp.dateHired) : ''].filter(Boolean).join(' · ')));
+      const activeTab = $('.tab.active', root);
+      if (activeTab && activeTab.scrollIntoView) activeTab.scrollIntoView({ block: 'nearest', inline: 'center' });
+      const body = $('[data-region="tab"]', root);
+      const section = P.TAB_TO_SECTION[tab];
+      if (section) tabs.records(body, emp, section); else tabs[tab](body, emp);
+    }
+  };
+
+  App.controllers.profile = ProfileController;
+})(window.App);

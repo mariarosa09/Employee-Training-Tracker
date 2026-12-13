@@ -1,0 +1,45 @@
+'use strict';
+/*
+ * Employee Training Record and Resume Tracker — frontend prototype
+ * Vanilla JavaScript + LocalStorage, organised as Model–View–Controller:
+ *
+ *   js/core/         shared constants and pure helpers (no DOM state)
+ *   js/models/       data and business rules (Store, Employee, Course, Attendance, Report)
+ *   js/views/        HTML templates and reusable UI components (no data access)
+ *   js/controllers/  routing, UI state, event handling; connect models to views
+ *   js/app.js        boots the application
+ *
+ * Scripts are plain <script> files sharing one namespace (window.App), so the app
+ * still works when index.html is opened directly from disk (file://).
+ *
+ * Data model (one JSON object in LocalStorage):
+ *   employees[]   – profile, resume, conferences, certifications, organizations,
+ *                   projects, others, trainings[] (training records)
+ *   courses[]     – training courses, each with registered[] employee ids
+ *   attendance{}  – attendance[courseId][employeeId] = 'Present' | 'Absent' | 'Late' | 'Excused'
+ *   categories[]  – training categories (customisable)
+ *
+ * Sync rule: an employee marked Present or Late in a course gets exactly one
+ * training record with record.courseId === course.id. Absent / Excused /
+ * unmarked employees get none. AttendanceModel.syncCourse() enforces this.
+ */
+window.App = { core: {}, models: {}, views: {}, controllers: {} };
+
+App.core.constants = Object.freeze({
+  STORAGE_KEY: 'etrt.data.v1',
+  DEFAULT_CATEGORIES: [
+    'Technical Training', 'Professional Development', 'Leadership and Management',
+    'Communication Skills', 'Safety and Compliance', 'Administrative Training',
+    'Software and Technology', 'Personal Development', 'Other'
+  ],
+  ATT_STATUSES: ['Present', 'Absent', 'Late', 'Excused'],
+  ATTENDED: ['Present', 'Late'],
+  COURSE_STATUSES: ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'],
+  ORG_STATUSES: ['Active', 'Inactive', 'Lapsed', 'Honorary'],
+  PROJECT_STATUSES: ['Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled'],
+  PROJECT_CATEGORIES: ['Internal Initiative', 'Process Improvement', 'Research', 'Innovation', 'Passion Project', 'Community Engagement', 'Other'],
+  OTHER_CATEGORIES: ['Hobby', 'Personal Interest', 'Relevant Skill', 'Personal Development', 'Other'],
+  SKILL_TYPES: ['Technical', 'Professional', 'Other Competency'],
+  PAGE_SIZE: 60,
+  PHOTO_MAX_PX: 480
+});

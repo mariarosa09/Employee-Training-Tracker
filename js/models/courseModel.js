@@ -1,0 +1,118 @@
+/* Model: Course — training courses and training categories. */
+(function (App) {
+  'use strict';
+  const { COURSE_STATUSES, ATT_STATUSES } = App.core.constants;
+  const { str, norm, uid, pct, todayISO, uniqSorted, yearOf, byDateDesc, dateKey } = App.core.utils;
+  const db = () => App.models.store.db;
+
+  const Course = {
+    normalize(c) {
+      return {
+        id: str(c.id) || uid('crs'), title: str(c.title) || 'Untitled course',
+        category: str(c.category) || 'Other', description: str(c.description),
+        provider: str(c.provider), date: str(c.date), start: str(c.start), end: str(c.end),
+        venue: str(c.venue), status: COURSE_STATUSES.includes(c.status) ? c.status : 'Upcoming',
+        notes: str(c.notes),
+        registered: Array.isArray(c.registered) ? [...new Set(c.registered.map(String))] : [],
+        isSample: !!c.isSample, createdAt: Number(c.createdAt) || Date.now()
+      };
+    },
+
+    all() { return db().courses; },
+    byId(id) { return db().courses.find(c => c.id === id); },
+    newestFirst() { return [...db().courses].sort(byDateDesc('date')); },
+    years() { return uniqSorted(db().courses.map(c => yearOf(c.date))).reverse(); },
+    providers() { return uniqSorted(db().courses.map(x => x.provider)); },
+    venues() { return uniqSorted(db().courses.map(x => x.venue)); },
+    findDuplicate(d, except) { return db().courses.find(x => x !== except && norm(x.title) === norm(d.title) && x.date === d.date); },
+
+    create(d) {
+      const c = Course.normalize({ ...d, id: uid('crs'), registered: [], createdAt: Date.now() });
+      db().courses.push(c);
+      db().attendance[c.id] = {};
+      return c;
+    },
+    update(c, d) {
+      Object.assign(c, d);
+      App.models.attendance.syncCourse(c.id);
+    },
+    /** Delete a course; training records created from it are kept as manual entries. */
+    remove(c) {
+      const data = db();
+      data.courses = data.courses.filter(x => x !== c);
+      delete data.attendance[c.id];
+      data.employees.forEach(e => e.trainings.forEach(t => { if (t.courseId === c.id) { t.courseId = null; delete t.attendance; } }));
+    },
+
+    stats(c, attMap) {
+      const att = attMap || db().attendance[c.id] || {};
+      const s = { registered: c.registered.length, Present: 0, Absent: 0, Late: 0, Excused: 0, unmarked: 0 };
+      c.registered.forEach(id => { const st = att[id]; if (ATT_STATUSES.includes(st)) s[st]++; else s.unmarked++; });
+      s.attended = s.Present + s.Late;
+      s.marked = s.registered - s.unmarked;
+      s.rate = pct(s.attended, s.registered);
+      return s;
+    },
+    totals() {
+      return db().courses.reduce((a, c) => { const st = Course.stats(c); a.marked += st.marked; a.attended += st.attended; a.registered += st.registered; return a; }, { marked: 0, attended: 0, registered: 0 });
+    },
+    suggestStatus(date) {
+      if (!date) return 'Upcoming';
+      const t = todayISO();
+      return date > t ? 'Upcoming' : date === t ? 'Ongoing' : 'Completed';
+    },
+
+    /** Directory listing with filters and sort. */
+    list(s) {
+      const q = norm(s.q);
+      const sorters = {
+        'date-desc': byDateDesc('date'), 'date-asc': (a, b) => dateKey(a.date).localeCompare(dateKey(b.date)),
+        title: (a, b) => a.title.localeCompare(b.title), rate: (a, b) => Course.stats(b).rate - Course.stats(a).rate
+      };
+      return db().courses.filter(c =>
+        (!q || ['title', 'description', 'provider', 'venue', 'category', 'notes'].some(k => norm(c[k]).includes(q))) &&
+        (!s.cat || c.category === s.cat) && (!s.status || c.status === s.status) && (!s.year || yearOf(c.date) === s.year) &&
+        (!s.from || (c.date && c.date >= s.from)) && (!s.to || (c.date && c.date <= s.to)))
+        .sort(sorters[s.sort] || sorters['date-desc']);
+    },
+
+    /* ---------- Categories ---------- */
+    categories() { return db().categories; },
+    allCategoryNames() { return uniqSorted([...db().categories, ...db().courses.map(c => c.category)]); },
+    ensureCategory(name) {
+      const n = str(name).trim();
+      if (!n) return '';
+      const existing = db().categories.find(c => c.toLowerCase() === n.toLowerCase());
+      if (existing) return existing;
+      db().categories.push(n);
+      return n;
+    },
+    categoryExists(name, except) { return db().categories.some(c => norm(c) === norm(name) && c !== except); },
+    categoryUsage(cat) {
+      const data = db();
+      return data.courses.filter(c => c.category === cat).length +
+        data.employees.reduce((n, e) => n + e.trainings.filter(t => t.category === cat && !t.courseId).length + e.conferences.filter(x => x.category === cat).length, 0);
+    },
+    addCategory(name) { db().categories.push(name); },
+    replaceCategory(from, to) {
+      const data = db();
+      data.courses.forEach(c => { if (c.category === from) c.category = to; });
+      data.employees.forEach(e => { e.trainings.forEach(t => { if (t.category === from) t.category = to; }); e.conferences.forEach(x => { if (x.category === from) x.category = to; }); });
+      App.models.attendance.syncAll();
+    },
+    renameCategory(old, name) {
+      const cats = db().categories;
+      cats[cats.indexOf(old)] = name;
+      Course.replaceCategory(old, name);
+    },
+    deleteCategory(cat) {
+      const inUse = Course.categoryUsage(cat);
+      db().categories = db().categories.filter(c => c !== cat);
+      if (inUse) { Course.ensureCategory('Other'); Course.replaceCategory(cat, 'Other'); }
+    },
+
+    sampleCount() { return db().courses.filter(c => c.isSample).length; }
+  };
+
+  App.models.course = Course;
+})(window.App);

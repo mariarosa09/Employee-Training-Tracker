@@ -1,0 +1,55 @@
+/* View: Attendance History. */
+(function (App) {
+  'use strict';
+  const { ATT_STATUSES } = App.core.constants;
+  const { esc, pct, slug, fmtDate } = App.core.utils;
+  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton } = App.views.components;
+
+  /** vm: { s, cats, years, positions } */
+  function page(vm) {
+    const s = vm.s;
+    return pageHeader('Attendance History', 'Every recorded attendance mark across all training courses. Select an employee or course name to focus on it.',
+      `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
+       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export CSV</span></button>`) +
+      `<section class="card">
+        <div class="filters-grid">
+          ${searchBox('data-f="q"', 'Search employee name', s.q)}
+          ${searchBox('data-f="courseQ"', 'Search training course', s.courseQ)}
+          <select data-f="status" aria-label="Attendance status">${optionList(ATT_STATUSES, s.status, 'All attendance statuses')}</select>
+          <select data-f="cat" aria-label="Training category">${optionList(vm.cats, s.cat, 'All categories')}</select>
+          <select data-f="year" aria-label="Year">${optionList(vm.years, s.year, 'All years')}</select>
+          <select data-f="pos" aria-label="Position">${optionList(vm.positions, s.pos, 'All positions')}</select>
+          <button type="button" class="link-btn" data-action="reset">Reset filters</button>
+        </div>
+        <div class="focus-chips" data-region="focus"></div>
+        <div class="history-summary" data-region="summary" aria-live="polite"></div>
+        <div data-region="rows"></div>
+      </section>`;
+  }
+
+  function focusChips(emp, course) {
+    return (emp ? `<span class="focus-chip">${avatar(emp, 'xs')}Employee: <strong>${esc(emp.name)}</strong> <a href="#/employee/${esc(emp.id)}/training" class="small">Open profile</a><button type="button" class="icon-btn" data-unfocus="emp" aria-label="Show all employees">${icon('x')}</button></span>` : '') +
+      (course ? `<span class="focus-chip">${icon('book')}Course: <strong>${esc(course.title)}</strong> <a href="#/course/${esc(course.id)}" class="small">Open course</a><button type="button" class="icon-btn" data-unfocus="course" aria-label="Show all courses">${icon('x')}</button></span>` : '');
+  }
+
+  function summary(shown, total, counts, attended) {
+    return `<span><strong>${shown}</strong> of ${total} records</span>${counts.map(([k, v]) => `${badge(k, slug(k))}<span class="small">${v}</span>`).join('')}<span class="small muted">Attendance rate ${pct(attended, shown)}%</span>`;
+  }
+
+  function rows(list, matched, total, s) {
+    if (!total) return emptyState('No attendance recorded yet', 'Open a training course in Training Records to check attendance.');
+    if (!matched) return emptyState('No matching attendance records', 'Try different filters or reset them.');
+    const th = (k, l) => `<th aria-sort="${s.sort === k ? (s.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-sort${s.sort === k ? ' on' : ''}" data-sort="${k}">${l}<span class="sort-ind" aria-hidden="true">${s.sort === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></th>`;
+    return `<div class="table-wrap"><table class="table table-cards">
+      <thead><tr>${th('name', 'Employee Name')}${th('position', 'Position')}${th('course', 'Training Course')}${th('date', 'Date')}${th('category', 'Category')}${th('status', 'Attendance Status')}</tr></thead>
+      <tbody>${list.map(r => `<tr>
+        <td data-label="Employee"><div class="person">${avatar(r.emp, 'sm')}<button type="button" class="link-btn strong" data-femp="${esc(r.emp.id)}" title="Show this employee’s attendance history">${esc(r.emp.name)}</button></div></td>
+        <td data-label="Position">${esc(r.emp.position)}</td>
+        <td data-label="Training Course"><button type="button" class="link-btn" data-fcourse="${esc(r.course.id)}" title="Show attendance history of this course">${esc(r.course.title)}</button></td>
+        <td data-label="Date">${esc(fmtDate(r.course.date))}</td>
+        <td data-label="Category">${esc(r.course.category)}</td>
+        <td data-label="Attendance">${statusBadge(r.status)}</td></tr>`).join('')}</tbody></table></div>${moreButton(list.length, matched)}`;
+  }
+
+  App.views.history = { page, focusChips, summary, rows };
+})(window.App);

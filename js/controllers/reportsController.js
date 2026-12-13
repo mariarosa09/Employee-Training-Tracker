@@ -1,0 +1,80 @@
+/* Controller: Reports (training statistics and employee reports). */
+(function (App) {
+  'use strict';
+  const { $, esc, todayISO, fileSafe, fmtDate } = App.core.utils;
+
+  const M = () => App.models;
+  const V = () => App.views;
+  const C = () => App.controllers;
+
+  const ReportsController = {
+    show() {
+      const R = V().reports, s = C().state.ui.reports, Emp = M().employee;
+      const root = C().router.view();
+      if (s.empId && !Emp.byId(s.empId)) s.empId = '';
+      root.innerHTML = R.page(s.tab);
+      root.querySelectorAll('[data-rtab]').forEach(b => b.addEventListener('click', () => { s.tab = b.dataset.rtab; ReportsController.show(); }));
+      const body = $('[data-region="report"]', root);
+      if (s.tab === 'training') ReportsController.drawTraining(body); else ReportsController.drawEmployee(body);
+      $('[data-action="export"]', root).addEventListener('click', () => ReportsController.exportCSV());
+      $('[data-action="print"]', root).addEventListener('click', () => ReportsController.print());
+    },
+
+    drawTraining(body) {
+      const s = C().state.ui.reports;
+      const years = M().course.years();
+      if (s.year && !years.includes(s.year)) s.year = '';
+      body.innerHTML = V().reports.training(M().report.training(s.year), years, s.year);
+      $('[data-filter="year"]', body).addEventListener('change', e => { s.year = e.target.value; ReportsController.drawTraining(body); });
+    },
+
+    drawEmployee(body) {
+      const s = C().state.ui.reports, Emp = M().employee, R = V().reports;
+      const positions = Emp.positions();
+      if (s.pos && !positions.includes(s.pos)) s.pos = '';
+      body.innerHTML = R.employeeToolbar({ emps: Emp.sorted(), empId: s.empId, positions, pos: s.pos });
+      $('[data-filter="empId"]', body).addEventListener('change', e => { s.empId = e.target.value; ReportsController.drawEmployee(body); });
+      const ps = $('[data-filter="pos"]', body);
+      if (ps) ps.addEventListener('change', e => { s.pos = e.target.value; ReportsController.drawEmployee(body); });
+      const out = $('[data-region="emp"]', body);
+      if (s.empId) {
+        const e = Emp.byId(s.empId);
+        out.innerHTML = R.employeeDoc(V().profile.report(e, Emp.devSummary(e), M().report.skillsByType(e)));
+        return;
+      }
+      out.innerHTML = R.employeeSummary(M().report.employeeSummaryRows(s.pos));
+      out.addEventListener('click', ev => {
+        const p = ev.target.closest('[data-pick]');
+        if (p) { s.empId = p.dataset.pick; ReportsController.drawEmployee(body); window.scrollTo(0, 0); }
+      });
+    },
+
+    exportCSV() {
+      const s = C().state.ui.reports, Report = M().report, P = V().print;
+      if (s.tab === 'training') {
+        P.exportCSV(`training-report${s.year ? '-' + s.year : ''}-${todayISO()}.csv`, null, Report.trainingSections(Report.training(s.year), s.year), true);
+      } else if (s.empId) {
+        const e = M().employee.byId(s.empId);
+        P.exportCSV(`employee-report-${fileSafe(e.name)}-${todayISO()}.csv`, null, Report.employeeSections(e), true);
+      } else {
+        P.exportCSV(`employee-development-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos).map(r => r.cells));
+      }
+    },
+
+    print() {
+      const s = C().state.ui.reports, Report = M().report, P = V().print, Emp = M().employee;
+      if (s.tab === 'training') {
+        P.print(`Training Report${s.year ? ' — ' + s.year : ''}`, P.sections(Report.trainingSections(Report.training(s.year), s.year)));
+      } else if (s.empId) {
+        const e = Emp.byId(s.empId);
+        P.print(`Employee Report — ${e.name}`, V().profile.report(e, Emp.devSummary(e), Report.skillsByType(e)),
+          [e.position, e.dateHired ? 'Hired ' + fmtDate(e.dateHired) : ''].filter(Boolean).join(' · '));
+      } else {
+        P.print('Employee Professional Development Summary', `<p class="print-meta">${s.pos ? 'Position: ' + esc(s.pos) : 'All positions'}</p>` +
+          P.table(Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos).map(r => r.cells)));
+      }
+    }
+  };
+
+  App.controllers.reports = ReportsController;
+})(window.App);
