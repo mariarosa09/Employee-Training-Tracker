@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Employee Training Record and Resume Tracker — manage employee profiles, resumes, training courses, and attendance.">
+  <title>Employee Training Record and Resume Tracker</title>
+  <meta name="theme-color" content="#2563eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+
+  <div class="app">
+    <!-- Desktop sidebar -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TR</div>
+        <div>
+          <div class="brand-title">Training Record</div>
+          <div class="brand-sub">&amp; Resume Tracker</div>
+        </div>
+      </div>
+      <nav class="nav" id="sideNav"></nav>
+      <div class="sidebar-foot">
+        <button type="button" class="btn btn-sidebar" data-action="data-menu">Data &amp; sample records</button>
+        <p class="sidebar-note">Saved in this browser (LocalStorage)</p>
+      </div>
+    </aside>
+
+    <div class="main">
+      <!-- Mobile top bar -->
+      <header class="topbar">
+        <div class="brand brand-compact">
+          <div class="brand-mark" aria-hidden="true">TR</div>
+          <div class="brand-title">Training Record &amp; Resume Tracker</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="data-menu">Data</button>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation"></nav>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+  <div id="printRoot" class="print-root"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
