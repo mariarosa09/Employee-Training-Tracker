@@ -190,6 +190,7 @@
   }
 
   /* ---------- Resume file upload ---------- */
+  const FILE_INPUT = '<input type="file" accept=".pdf,.doc,.docx,.rtf,.txt" data-resume-file class="visually-hidden-input">';
   const FILE_KINDS = { pdf: ['PDF', 'pdf'], doc: ['DOC', 'word'], docx: ['DOCX', 'word'], rtf: ['RTF', 'text'], txt: ['TXT', 'text'] };
   const fileBadge = name => {
     const ext = (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1]?.toLowerCase() || '';
@@ -206,22 +207,23 @@
         ${uploading ? `<strong class="fc-name">${esc(f.name)}</strong>` : `<button type="button" class="fc-name link-btn strong" data-act="viewfile" title="Preview ${esc(f.name)}">${esc(f.name)}</button>`}
         <span class="fc-meta" data-fc-meta>${meta}</span>
       </div>
-      <div class="fc-actions">${uploading ? act('cancelupload', 'x', 'Cancel upload') : act('viewfile', 'eye', 'Preview') + act('dlfile', 'download', 'Download') + act('rmfile', 'trash', 'Remove file', ' danger')}</div>
+      <div class="fc-actions">${uploading ? act('cancelupload', 'x', 'Cancel upload') : `<label class="btn btn-secondary btn-sm fc-replace">${icon('upload')}<span>Replace file</span>${FILE_INPUT}</label>` + act('viewfile', 'eye', 'Preview') + act('dlfile', 'download', 'Download') + act('rmfile', 'trash', 'Remove file', ' danger')}</div>
       ${uploading ? `<div class="fc-progress"><div class="fc-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fc-bar" data-fc-bar></div></div><span class="fc-pct" data-fc-pct>0%</span></div>` : ''}
     </div>`;
   }
-  /** Drag-and-drop zone plus the current file. */
+  /** One resume file per employee: a drag-and-drop zone until a file exists, then the file card (with Replace file). */
   function uploader(file) {
+    const meta = '<div class="dz-meta"><span>Supported formats: PDF, DOCX, DOC, RTF, TXT</span><span>Maximum size: 2 MB · one file</span></div>';
+    if (file) return `<div data-upload-slot>${fileCard(file)}</div>${meta}`;
     return `<label class="dropzone" data-dropzone>
-        <input type="file" accept=".pdf,.doc,.docx,.rtf,.txt" data-resume-file class="visually-hidden-input">
+        ${FILE_INPUT}
         <span class="dz-art" aria-hidden="true"><svg viewBox="0 0 48 58" class="dz-doc"><path d="M4 0h28l16 16v38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z"/><path class="dz-fold" d="M32 0v12a4 4 0 0 0 4 4h12Z"/></svg><span class="dz-badge">${icon('upload')}</span></span>
         <span class="dz-text">Drag and drop a file here or <span class="dz-link">choose file</span></span>
-        <span class="dz-hint">${file ? 'Uploading a new file replaces the current one' : 'Your resume will appear below once uploaded'}</span>
+        <span class="dz-hint">One resume file per employee</span>
       </label>
-      <div class="dz-meta"><span>Supported formats: PDF, DOCX, DOC, RTF, TXT</span><span>Maximum size: 2 MB</span></div>
-      <div data-upload-slot>${file ? fileCard(file) : ''}</div>`;
+      ${meta}
+      <div data-upload-slot></div>`;
   }
-
   /* ---------- Resume ---------- */  function resume(emp) {
     const r = emp.resume;
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);

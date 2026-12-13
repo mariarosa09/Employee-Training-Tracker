@@ -1,7 +1,7 @@
 /* View: print layouts and file downloads. */
 (function (App) {
   'use strict';
-  const { $, esc, plural, toCSV } = App.core.utils;
+  const { $, esc, plural, toCSV, fmtDate } = App.core.utils;
   const { toast } = App.views.components;
 
   function table(headers, rows) {
@@ -44,8 +44,10 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
+  /** CSV files use the same labels and date format as the app (e.g. Dec 13, 2026). */
   function exportCSV(filename, headers, rows, sectioned) {
-    download(filename, toCSV(sectioned ? rows : [headers, ...rows]));
+    const appRows = rows.map(r => r.map(v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmtDate(v) : v)));
+    download(filename, toCSV(sectioned ? appRows : [headers, ...appRows]));
     toast(`Exported${sectioned ? '' : ' ' + plural(rows.length, 'record')} to ${filename}`);
   }
 

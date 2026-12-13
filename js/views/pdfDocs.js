@@ -5,12 +5,14 @@
   const { esc, fmtDate, byDateDesc, colorFor, initials, plural } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
+  /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
+  const appCells = rows => rows.map(r => r.map(v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmtDate(v) : v)));
 
   /** Simple report: title block + one table. */
   function table({ title, sub = '', meta = [], headers, rows, empty }) {
     const doc = pdf().create({ title, landscape: headers.length > 6 });
     doc.titleBlock(title, sub, [...meta, plural(rows.length, 'record')]);
-    doc.table(headers, rows, { empty: empty || 'No records match.' });
+    doc.table(headers, appCells(rows), { empty: empty || 'No records match.' });
     return doc.toBlob();
   }
 
@@ -28,7 +30,7 @@
         i += 2;
         while (i < rows.length && rows[i].length) body.push(rows[i++]);
         doc.heading(r[0]);
-        doc.table(headers, body);
+        doc.table(headers, appCells(body));
       } else { doc.muted(r.join(' · ')); i++; }
     }
     return doc.toBlob();
@@ -57,6 +59,7 @@
     const P = pdf(), C = P.COLORS, r = e.resume;
     const doc = P.create({ title: `Resume — ${e.name}` });
     const img = await P.loadImage(e.photo || initialsImage(e));
+    doc.brandBar();
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
 
     doc.image(img, M, top, size, true);

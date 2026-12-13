@@ -45,7 +45,7 @@
   function employeeToolbar(vm) {
     return `<div class="toolbar report-toolbar">
         <label class="inline-label grow">Employee <select data-filter="empId">${optionList(vm.emps.map(e => ({ value: e.id, label: e.position ? `${e.name} · ${e.position}` : e.name })), vm.empId, 'All employees — summary table')}</select></label>
-        ${vm.empId ? `<a class="btn btn-ghost btn-sm" href="#/employee/${esc(vm.empId)}">Open profile</a>` : `<label class="inline-label">Position <select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`}
+        ${vm.empId ? '' : `<label class="inline-label">Position <select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`}
       </div><div data-region="emp"></div>`;
   }
   /** rows from Report.employeeSummaryRows */

@@ -94,9 +94,11 @@
     return `<button type="button" class="btn btn-secondary filter-btn${open ? ' on' : ''}" data-filter-toggle aria-expanded="${open}" aria-controls="${panelId}">
       ${icon('filter')}<span>Filters</span><span class="filter-count" data-filter-count ${count ? '' : 'hidden'}>${count}</span>${icon('chevronDown', 'filter-chev')}</button>`;
   }
-  /** Collapsible panel holding the filter controls (animated open/close). */
+  /** Popup panel holding the filter controls, anchored under the Filters button. */
   function filterPanel(panelId, open, inner) {
-    return `<div class="filter-panel${open ? ' open' : ''}" id="${panelId}" ${open ? '' : 'inert'}><div class="filter-panel-inner"><div class="filter-panel-body">${inner}</div></div></div>`;
+    return `<div class="filter-panel${open ? ' open' : ''}" id="${panelId}" role="dialog" aria-label="Filters" ${open ? '' : 'inert'}><div class="filter-panel-inner">
+      <div class="fp-head"><strong>Filters</strong><button type="button" class="icon-btn" data-filter-close aria-label="Close filters">${icon('x')}</button></div>
+      <div class="filter-panel-body">${inner}</div></div></div>`;
   }
 
   /** Brief status message in the corner. */

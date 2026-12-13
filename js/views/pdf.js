@@ -4,10 +4,23 @@
   'use strict';
 
   const A4 = [595.28, 841.89];
+  /* Same palette as the app (style.css tokens). */
   const COLORS = {
-    ink: '#0f172a', ink2: '#334155', muted: '#64748b', line: '#e2e8f0', accent: '#2563eb',
-    accentSoft: '#eff4ff', head: '#f1f5f9', zebra: '#f8fafc', white: '#ffffff'
+    ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#2563eb',
+    accentStrong: '#1d4ed8', accentSoft: '#eff4ff', head: '#f8fafc', zebra: '#fcfdfe', white: '#ffffff'
   };
+  /* Status pills, matching the app's .badge-* colours: [text, background]. */
+  const TONES = {
+    green: ['#15803d', '#dcfce7'], red: ['#b91c1c', '#fee2e2'], amber: ['#92400e', '#fef3c7'], slate: ['#475569', '#e2e8f0'],
+    blue: ['#1d4ed8', '#dbeafe'], purple: ['#7e22ce', '#f3e8ff'], gray: ['#52525b', '#f1f5f9']
+  };
+  const STATUS_TONE = {
+    present: 'green', completed: 'green', active: 'green', regular: 'green', absent: 'red',
+    late: 'amber', ongoing: 'amber', 'on-leave': 'amber', lapsed: 'amber', 'on-hold': 'amber', 'in-progress': 'amber',
+    excused: 'slate', probationary: 'slate', planned: 'slate', upcoming: 'blue', honorary: 'blue',
+    contractual: 'purple', 'part-time': 'purple', cancelled: 'gray', resigned: 'gray', inactive: 'gray', 'not-marked': 'gray'
+  };
+  const toneOf = v => STATUS_TONE[String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')];
   const measure = document.createElement('canvas').getContext('2d');
   const widthOf = (s, size, bold) => {
     measure.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial, sans-serif`;
@@ -103,6 +116,31 @@
       else if (fill) ops.push(`${rgb(fill)} rg ${p} f`);
       else ops.push(`${rgb(stroke || COLORS.line)} RG ${n(lw)} w ${p} S`);
     };
+    /** Rounded rectangle (cards, pills, the logo). */
+    doc.roundRect = (x, y, w, h, r, { fill, stroke, lw = 0.7 } = {}) => {
+      r = Math.min(r, w / 2, h / 2);
+      const k = 0.5523 * r, L = x, R = x + w, T = H - y, B = H - y - h;
+      const p = `${n(L + r)} ${n(T)} m ${n(R - r)} ${n(T)} l ${n(R - r + k)} ${n(T)} ${n(R)} ${n(T - r + k)} ${n(R)} ${n(T - r)} c ` +
+        `${n(R)} ${n(B + r)} l ${n(R)} ${n(B + r - k)} ${n(R - r + k)} ${n(B)} ${n(R - r)} ${n(B)} c ${n(L + r)} ${n(B)} l ` +
+        `${n(L + r - k)} ${n(B)} ${n(L)} ${n(B + r - k)} ${n(L)} ${n(B + r)} c ${n(L)} ${n(T - r)} l ${n(L)} ${n(T - r + k)} ${n(L + r - k)} ${n(T)} ${n(L + r)} ${n(T)} c h`;
+      if (fill && stroke) ops.push(`${rgb(fill)} rg ${rgb(stroke)} RG ${n(lw)} w ${p} B`);
+      else if (fill) ops.push(`${rgb(fill)} rg ${p} f`);
+      else ops.push(`${rgb(stroke || COLORS.line)} RG ${n(lw)} w ${p} S`);
+    };
+    /** Status pill like the app's badges (dot + bold label). Returns its width. */
+    doc.pill = (x, y, label, tone, size = 7) => {
+      const [fg, bg] = TONES[tone] || TONES.gray;
+      const w = widthOf(label, size, true) + 18, h = size + 8;
+      doc.roundRect(x, y, w, h, h / 2, { fill: bg });
+      doc.roundRect(x + 6, y + h / 2 - 2, 4, 4, 2, { fill: fg });
+      doc.text(x + 13, y + h / 2 + size * 0.36, label, { size, bold: true, color: fg });
+      return w;
+    };
+    /** Upper-case, letter-spaced label (like the app's table headers and stat labels). */
+    doc.caps = (x, y, str, { size = 6.8, color = COLORS.muted, spacing = 0.45 } = {}) => {
+      ops.push(`BT /F2 ${n(size)} Tf ${n(spacing)} Tc ${rgb(color)} rg ${n(x)} ${Y(y)} Td (${pdfString(String(str).toUpperCase())}) Tj 0 Tc ET`);
+    };
+    const capsWidth = (s, size, spacing = 0.45) => widthOf(String(s).toUpperCase(), size, true) + spacing * String(s).length;
     doc.line = (x1, y1, x2, y2, { color = COLORS.line, lw = 0.6 } = {}) => {
       ops.push(`${rgb(color)} RG ${n(lw)} w ${n(x1)} ${Y(y1)} m ${n(x2)} ${Y(y2)} l S`);
     };
@@ -153,42 +191,64 @@
       lines.forEach(l => { doc.ensure(step); doc.text(x, doc.y + size, l, { size, bold, color }); doc.y += step; });
       doc.y += after;
     };
-    /** Section heading with a thin accent rule. */
-    doc.heading = (str, { size = 13 } = {}) => {
-      doc.ensure(size + 40);
-      doc.y += 8;
-      doc.text(M, doc.y + size, str, { size, bold: true, color: COLORS.ink });
-      doc.y += size + 6;
-      doc.line(M, doc.y, M + 28, doc.y, { color: COLORS.accent, lw: 2 });
-      doc.line(M + 30, doc.y, W - M, doc.y, { color: COLORS.line, lw: 0.6 });
+    /** Section heading, styled like the app's card titles. */
+    doc.heading = (str, { size = 12.5 } = {}) => {
+      doc.ensure(size + 44);
       doc.y += 10;
+      doc.text(M, doc.y + size, str, { size, bold: true, color: COLORS.ink });
+      doc.y += size + 10;
     };
     doc.subheading = str => {
       doc.ensure(40);
       doc.text(M, doc.y + 10, str, { size: 10, bold: true, color: COLORS.ink });
       doc.y += 16;
     };
-    doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.muted, ...opts2 });
+    doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
-    /** Document title block (first page). */
-    doc.titleBlock = (title, sub, meta) => {
-      doc.text(M, doc.y + 8, 'EMPLOYEE TRAINING RECORD AND RESUME TRACKER', { size: 7.5, bold: true, color: COLORS.accent });
-      doc.y += 16;
-      doc.wrap(title, 20, true, W - M * 2).forEach(l => { doc.text(M, doc.y + 20, l, { size: 20, bold: true }); doc.y += 25; });
-      if (sub) doc.para(sub, { size: 10.5, color: COLORS.ink2, after: 2 });
-      (meta || []).filter(Boolean).forEach(m => doc.para(m, { size: 9, color: COLORS.muted, after: 1 }));
-      doc.y += 6;
+    /** App brand bar (logo tile + name) and the page title, like the app's page header. */
+    doc.brandBar = () => {
+      const y0 = doc.y;
+      doc.roundRect(M, y0, 24, 24, 7, { fill: COLORS.accent });
+      doc.text(M + 12 - widthOf('TR', 9, true) / 2, y0 + 15.5, 'TR', { size: 9, bold: true, color: COLORS.white });
+      doc.text(M + 32, y0 + 10.5, 'Training Record', { size: 9.5, bold: true, color: COLORS.ink });
+      doc.text(M + 32, y0 + 21, '& Resume Tracker', { size: 7.5, color: COLORS.faint });
+      const stamp = 'Generated ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      doc.text(W - M - widthOf(stamp, 8, false), y0 + 16, stamp, { size: 8, color: COLORS.faint });
+      doc.y = y0 + 34;
       doc.line(M, doc.y, W - M, doc.y, { color: COLORS.line });
-      doc.y += 12;
+      doc.y += 18;
+    };
+    doc.titleBlock = (title, sub, meta) => {
+      doc.brandBar();
+      doc.wrap(title, 20, true, W - M * 2).forEach(l => { doc.text(M, doc.y + 20, l, { size: 20, bold: true }); doc.y += 25; });
+      if (sub) doc.para(sub, { size: 10, color: COLORS.muted, after: 2 });
+      const chips = (meta || []).filter(Boolean);
+      if (chips.length) {
+        doc.y += 4;
+        let x = M;
+        chips.forEach(m => {
+          const w = widthOf(m, 7.5, true) + 16;
+          if (x + w > W - M) { x = M; doc.y += 20; }
+          doc.roundRect(x, doc.y, w, 15, 7.5, { fill: COLORS.accentSoft });
+          doc.text(x + 8, doc.y + 10.3, m, { size: 7.5, bold: true, color: COLORS.accentStrong });
+          x += w + 6;
+        });
+        doc.y += 15;
+      }
+      doc.y += 16;
     };
 
     /**
-     * Table with wrapped cells, zebra rows and a header repeated on every page.
-     * opts: { size, widths (relative weights) }
+     * Table styled like the app's tables: upper-case muted header on a light band, row dividers,
+     * bold first column, and status values as coloured pills. The header repeats on every page.
+     * opts: { size, widths (relative weights), empty }
      */
     doc.table = (headers, rows, o = {}) => {
       const size = o.size || (headers.length > 10 ? 6.5 : headers.length > 7 ? 7.5 : 8.5);
-      const pad = 4, lh = size * 1.3, total = W - M * 2;
+      const hsize = Math.max(5.8, size - 1.4);
+      const pad = 5, lh = size * 1.32, total = W - M * 2;
+      const isStatusCol = headers.map(h => /status|attendance/i.test(h));
+      const pillW = v => widthOf(String(v), size - 1, true) + 18;
       let cols;
       if (o.widths) {
         const sum = o.widths.reduce((a, b) => a + b, 0);
@@ -197,8 +257,9 @@
         // Natural width of each column: its longest value (headers may wrap at spaces).
         const natural = headers.map((h, i) => {
           const sample = rows.slice(0, 80).map(r => clean(r[i]));
-          const head = Math.max(...String(h).split(' ').map(word => widthOf(word, size, true)));
-          return Math.max(head, ...sample.map(v => widthOf(v, size, false))) + pad * 2 + 1;
+          const head = Math.max(...String(h).split(' ').map(word => capsWidth(word, hsize)));
+          const cell = v => (isStatusCol[i] && toneOf(v) ? pillW(v) : widthOf(v, size, i === 0));
+          return Math.max(head, ...sample.map(cell)) + pad * 2 + 1;
         });
         const sumN = natural.reduce((a, b) => a + b, 0);
         if (sumN <= total) cols = natural.map(w => w / sumN * total);
@@ -217,50 +278,66 @@
           cols = natural.map((w, i) => (fixed[i] ? w : remaining * w / sumOpen));
         }
       }
-      const cellLines = (vals, bold) => vals.map((v, i) => doc.wrap(clean(v), size, bold, cols[i] - pad * 2));
-      const drawRow = (vals, kind) => {
-        const lines = cellLines(vals, kind === 'head');
-        const h = Math.max(...lines.map(l => l.length)) * lh + pad * 2;
-        if (kind !== 'head' && doc.ensure(h)) drawRow(headers, 'head');
+      const drawHead = () => {
+        // Wrap at spaces only; allow for the letter spacing of the longest word.
+        const lines = headers.map((h, i) => {
+          const longest = Math.max(...String(h).split(' ').map(w => w.length));
+          return doc.wrap(String(h).toUpperCase(), hsize, true, cols[i] - pad * 2 - longest * 0.45);
+        });
+        const h = Math.max(...lines.map(l => l.length)) * (hsize * 1.35) + pad * 2 + 2;
+        doc.roundRect(M, doc.y, total, h, 6, { fill: COLORS.head, stroke: COLORS.line, lw: 0.5 });
         let x = M;
-        if (kind === 'head') doc.rect(M, doc.y, total, h, { fill: COLORS.head });
-        else if (kind === 'zebra') doc.rect(M, doc.y, total, h, { fill: COLORS.zebra });
         lines.forEach((ls, i) => {
-          ls.forEach((l, j) => doc.text(x + pad, doc.y + pad + size + j * lh - 1.5, l, { size, bold: kind === 'head', color: kind === 'head' ? COLORS.ink : COLORS.ink2 }));
+          ls.forEach((l, j) => doc.caps(x + pad, doc.y + pad + 1 + hsize + j * hsize * 1.35, l, { size: hsize }));
           x += cols[i];
         });
         doc.y += h;
-        doc.line(M, doc.y, M + total, doc.y, { color: COLORS.line, lw: 0.5 });
+      };
+      const drawRow = vals => {
+        const pills = vals.map((v, i) => isStatusCol[i] && toneOf(v) && pillW(v) <= cols[i] - pad);
+        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || '—', size, i === 0, cols[i] - pad * 2)));
+        const h = Math.max(size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
+        if (doc.ensure(h)) drawHead();
+        let x = M;
+        vals.forEach((v, i) => {
+          if (pills[i]) doc.pill(x + pad, doc.y + pad - 1, clean(v), toneOf(v), size - 1);
+          else lines[i].forEach((l, j) => doc.text(x + pad, doc.y + pad + size + j * lh - 1, l, {
+            size, bold: i === 0, color: i === 0 ? COLORS.ink : (clean(v) ? COLORS.ink2 : COLORS.faint)
+          }));
+          x += cols[i];
+        });
+        doc.y += h;
+        doc.line(M + 2, doc.y, M + total - 2, doc.y, { color: COLORS.line, lw: 0.5 });
       };
       if (!rows.length) { doc.muted(o.empty || 'No records.'); return; }
-      doc.ensure(lh * 3 + pad * 4);
-      drawRow(headers, 'head');
-      rows.forEach((r, i) => drawRow(r, i % 2 ? 'zebra' : 'row'));
-      doc.y += 12;
+      doc.ensure(lh * 3 + pad * 4 + 20);
+      drawHead();
+      rows.forEach(drawRow);
+      doc.y += 14;
     };
 
-    /** Row of small statistic boxes. items: [[label, value], …] */
+    /** Row of stat cards like the app's (white card, thin border, muted label, large value). */
     doc.stats = items => {
-      const gap = 8, w = (W - M * 2 - gap * (items.length - 1)) / items.length, h = 46;
+      const gap = 8, w = (W - M * 2 - gap * (items.length - 1)) / items.length, h = 52;
       doc.ensure(h + 10);
       items.forEach(([label, value], i) => {
         const x = M + i * (w + gap);
-        doc.rect(x, doc.y, w, h, { fill: COLORS.accentSoft });
-        doc.text(x + 9, doc.y + 15, doc.wrap(label, 7.5, true, w - 14)[0], { size: 7.5, bold: true, color: COLORS.muted });
-        doc.text(x + 9, doc.y + 36, String(value), { size: 16, bold: true, color: COLORS.accent });
+        doc.roundRect(x, doc.y, w, h, 9, { fill: COLORS.white, stroke: COLORS.line });
+        doc.text(x + 11, doc.y + 17, doc.wrap(label, 7.5, false, w - 18)[0], { size: 7.5, color: COLORS.muted });
+        doc.text(x + 11, doc.y + 40, String(value), { size: 17, bold: true, color: COLORS.ink });
       });
       doc.y += h + 12;
     };
-
     /** Finish: add footers and return a Blob. */
     doc.toBlob = () => {
       const stamp = new Date().toLocaleString();
       pages.forEach((p, i) => {
         ops = p;
         doc.line(M, H - M + 6, W - M, H - M + 6, { color: COLORS.line });
-        doc.text(M, H - M + 20, `${doc.title}  ·  Generated ${stamp}`, { size: 7.5, color: COLORS.muted });
+        doc.roundRect(M, H - M + 13, 9, 9, 2.5, { fill: COLORS.accent });
+        doc.text(M + 14, H - M + 20, `Training Record & Resume Tracker  ·  ${doc.title}  ·  ${stamp}`, { size: 7.5, color: COLORS.faint });
         const label = `Page ${i + 1} of ${pages.length}`;
-        doc.text(W - M - widthOf(label, 7.5, false), H - M + 20, label, { size: 7.5, color: COLORS.muted });
+        doc.text(W - M - widthOf(label, 7.5, true), H - M + 20, label, { size: 7.5, bold: true, color: COLORS.muted });
       });
       const objs = [null, null];
       const add = s => { objs.push(s); return objs.length; };
@@ -292,5 +369,5 @@
     return doc;
   }
 
-  App.views.pdf = { create, loadImage, COLORS };
+  App.views.pdf = { create, loadImage, COLORS, toneOf };
 })(window.App);

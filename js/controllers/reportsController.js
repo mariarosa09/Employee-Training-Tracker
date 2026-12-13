@@ -40,6 +40,17 @@
       if (s.empId) {
         const e = Emp.byId(s.empId);
         out.innerHTML = R.employeeDoc(V().profile.report(e, Emp.devSummary(e), M().report.skillsByType(e)));
+        // The employee's card opens their profile.
+        const card = $('.report-section', out);
+        if (card) {
+          card.classList.add('report-link');
+          card.setAttribute('role', 'link');
+          card.tabIndex = 0;
+          card.setAttribute('aria-label', `Open the profile of ${e.name}`);
+          const openProfile = () => C().router.go('#/employee/' + e.id);
+          card.addEventListener('click', openProfile);
+          card.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openProfile(); } });
+        }
         return;
       }
       out.innerHTML = R.employeeSummary(M().report.employeeSummaryRows(s.pos));

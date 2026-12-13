@@ -246,7 +246,7 @@
         else deleteSubRecord(s.list, item, s.label(item), s.singular.toLowerCase());
       });
       // Drag-and-drop / choose-file upload with a progress card.
-      const zone = $('[data-dropzone]', body), slot = $('[data-upload-slot]', body), fileInput = $('[data-resume-file]', body);
+      const zone = $('[data-dropzone]', body), slot = $('[data-upload-slot]', body);
       let reader = null, raf = 0;
       const restore = () => { slot.innerHTML = r.file ? V().profile.fileCard(r.file) : ''; };
       const upload = file => {
@@ -287,12 +287,25 @@
         raf = requestAnimationFrame(tick);
         reader.readAsDataURL(file);
       };
-      fileInput.addEventListener('change', () => { upload(fileInput.files[0]); fileInput.value = ''; });
-      let depth = 0;
-      zone.addEventListener('dragenter', e => { e.preventDefault(); depth++; zone.classList.add('drag'); });
-      zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
-      zone.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; zone.classList.remove('drag'); } });
-      zone.addEventListener('drop', e => { e.preventDefault(); depth = 0; zone.classList.remove('drag'); upload(e.dataTransfer.files[0]); });
+      // One file only: the drop zone (no file yet) and the "Replace file" button share this input handler.
+      body.addEventListener('change', e => {
+        const input = e.target.closest('[data-resume-file]');
+        if (!input) return;
+        upload(input.files[0]);
+        input.value = '';
+      });
+      if (zone) {
+        let depth = 0;
+        zone.addEventListener('dragenter', e => { e.preventDefault(); depth++; zone.classList.add('drag'); });
+        zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+        zone.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; zone.classList.remove('drag'); } });
+        zone.addEventListener('drop', e => {
+          e.preventDefault(); depth = 0; zone.classList.remove('drag');
+          const files = e.dataTransfer.files;
+          if (files.length > 1) return toast('Only one resume file can be uploaded. Drop a single file.', 'warn');
+          upload(files[0]);
+        });
+      }
       slot.addEventListener('click', e => {
         if (!e.target.closest('[data-act="cancelupload"]')) return;
         if (reader) reader.abort();

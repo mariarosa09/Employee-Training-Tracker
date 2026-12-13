@@ -23,7 +23,6 @@
             <button type="button" data-viewmode="table" class="${vm.viewMode === 'table' ? 'on' : ''}" aria-pressed="${vm.viewMode === 'table'}" title="Table view">${icon('list')}<span class="sr-only">Table</span></button>
           </div>
         </div>
-        <p class="muted small sort-note">${icon('list')} Sorted alphabetically by name</p>
       </section>
       <div class="result-line" data-region="resultLine" aria-live="polite"></div>
       <div data-region="results"></div>`;
