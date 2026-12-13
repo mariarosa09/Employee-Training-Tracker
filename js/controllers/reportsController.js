@@ -16,7 +16,7 @@
       root.querySelectorAll('[data-rtab]').forEach(b => b.addEventListener('click', () => { s.tab = b.dataset.rtab; ReportsController.show(); }));
       const body = $('[data-region="report"]', root);
       if (s.tab === 'training') ReportsController.drawTraining(body); else ReportsController.drawEmployee(body);
-      $('[data-action="export"]', root).addEventListener('click', () => ReportsController.exportCSV());
+      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => ReportsController.exportCSV(), () => ReportsController.exportPDF()));
       $('[data-action="print"]', root).addEventListener('click', () => ReportsController.print());
     },
 
@@ -58,6 +58,20 @@
         P.exportCSV(`employee-report-${fileSafe(e.name)}-${todayISO()}.csv`, null, Report.employeeSections(e), true);
       } else {
         P.exportCSV(`employee-development-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos).map(r => r.cells));
+      }
+    },
+
+    async exportPDF() {
+      const s = C().state.ui.reports, Report = M().report, D = V().pdfDocs, Emp = M().employee;
+      if (s.tab === 'training') {
+        D.save(D.sectioned(`Training Report${s.year ? ' — ' + s.year : ''}`, Report.trainingSections(Report.training(s.year), s.year)),
+          `training-report${s.year ? '-' + s.year : ''}-${todayISO()}.pdf`);
+      } else if (s.empId) {
+        const e = Emp.byId(s.empId);
+        D.save(await D.employee(e, Emp.devSummary(e), Report.skillsByType(e)), `employee-report-${fileSafe(e.name)}-${todayISO()}.pdf`);
+      } else {
+        D.save(D.table({ title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions',
+          headers: Report.employeeSummaryHeaders, rows: Report.employeeSummaryRows(s.pos).map(r => r.cells) }), `employee-development-summary-${todayISO()}.pdf`);
       }
     },
 

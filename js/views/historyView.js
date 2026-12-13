@@ -10,7 +10,7 @@
     const s = vm.s;
     return pageHeader('Attendance History', 'Every recorded attendance mark across all training courses. Select an employee or course name to focus on it.',
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
-       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export CSV</span></button>`) +
+       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
       `<section class="card">
         <div class="toolbar">
           ${searchBox('data-f="q"', 'Search employee name', s.q)}

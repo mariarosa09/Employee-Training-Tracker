@@ -54,11 +54,18 @@
       $('[data-action="edit"]', head).addEventListener('click', () => C().training.openForm(c));
       $('[data-action="delete"]', head).addEventListener('click', () => C().training.remove(c));
       $('[data-action="history"]', head).addEventListener('click', () => { State.resetHistoryFilters(); ui.history.courseId = c.id; C().router.go('#/history'); });
-      $('[data-action="export"]', head).addEventListener('click', () => {
+      const exportAs = kind => {
         if (State.draftChanges(c).length) toast('Exporting saved attendance only — save your changes first to include them.', 'warn', 4500);
         const ex = M().report.buildExport({ type: 'course', courseId: c.id });
-        V().print.exportCSV(ex.filename, ex.headers, ex.rows);
-      });
+        if (kind === 'csv') return V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+        const st = Course.stats(c);
+        V().pdfDocs.save(V().pdfDocs.table({
+          title: ex.title, sub: [c.category, fmtDate(c.date), timeRange(c), c.venue, c.provider].filter(Boolean).join(' · '),
+          meta: [`Registered ${st.registered} · Present ${st.Present} · Late ${st.Late} · Absent ${st.Absent} · Excused ${st.Excused} · Not marked ${st.unmarked} · Attendance rate ${st.rate}%`],
+          headers: ex.headers, rows: ex.rows
+        }), ex.filename.replace(/\.csv$/, '.pdf'));
+      };
+      V().menu.attach($('[data-action="export"]', head), V().menu.exportItems(() => exportAs('csv'), () => exportAs('pdf')));
       $('[data-action="print"]', head).addEventListener('click', () => {
         const ex = M().report.buildExport({ type: 'course', courseId: c.id });
         const st = Course.stats(c);

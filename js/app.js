@@ -9,6 +9,8 @@
   Store.onSaveError = msg => toast(msg, 'error', 6000);
   Store.load();
   App.views.select.start();
+  App.views.combo.start();
+  App.views.datepicker.start();
   router.buildNav();
   window.addEventListener('hashchange', router.route);
   window.addEventListener('beforeunload', e => {

@@ -27,7 +27,7 @@
         </div>
         <div class="profile-actions">
           <button type="button" class="btn btn-secondary" data-action="edit">${icon('edit')}<span>Edit course</span></button>
-          <button type="button" class="btn btn-ghost" data-action="export">${icon('download')}<span>Export list</span></button>
+          <button type="button" class="btn btn-ghost" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>
           <button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
           <button type="button" class="btn btn-ghost" data-action="history">${icon('history')}<span>History</span></button>
           <button type="button" class="btn btn-ghost danger" data-action="delete">${icon('trash')}<span>Delete</span></button>

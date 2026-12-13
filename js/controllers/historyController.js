@@ -64,11 +64,13 @@
         if (u.dataset.unfocus === 'emp') s.empId = ''; else s.courseId = '';
         draw();
       });
-      $('[data-action="export"]', root).addEventListener('click', () => {
+      const exportAs = kind => {
         const rows = current();
         if (!rows.length) return V().components.toast('No records match the current filters, so there is nothing to export.', 'warn');
-        V().print.exportCSV(`attendance-history-${todayISO()}.csv`, Att.historyHeaders, rows.map(Att.historyRow));
-      });
+        if (kind === 'csv') return V().print.exportCSV(`attendance-history-${todayISO()}.csv`, Att.historyHeaders, rows.map(Att.historyRow));
+        V().pdfDocs.save(V().pdfDocs.table({ title: 'Attendance History', sub: filterSummary(s), headers: Att.historyHeaders, rows: rows.map(Att.historyRow) }), `attendance-history-${todayISO()}.pdf`);
+      };
+      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportAs('csv'), () => exportAs('pdf')));
       $('[data-action="print"]', root).addEventListener('click', () =>
         V().print.print('Attendance History', `<p class="print-meta">${esc(filterSummary(s))}</p>` + V().print.table(Att.historyHeaders, current().map(Att.historyRow))));
       draw();

@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted } = App.core.utils;
+  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -112,7 +112,13 @@
   const tabs = {
     overview(body, emp) {
       const Emp = M().employee, P = V().profile, ui = C().state.ui;
-      body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline);
+      const counts = {
+        training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
+        organizations: emp.organizations.length, projects: emp.projects.length, others: emp.others.length
+      };
+      body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline, counts);
+      const fileLink = $('[data-act="openfile"]', body);
+      if (fileLink) fileLink.addEventListener('click', () => openResumeFile(emp));
       const tl = $('[data-region="timeline"]', body);
       const draw = () => { tl.innerHTML = P.timeline(Emp.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline), ui.timeline); };
       $$('[data-tl]', body).forEach(b => b.addEventListener('click', () => {
@@ -219,9 +225,7 @@
             try {
               const blob = await (await fetch(r.file.data)).blob();
               if (a === 'dlfile') return V().print.download(r.file.name, blob);
-              const url = URL.createObjectURL(blob);
-              window.open(url, '_blank', 'noopener');
-              setTimeout(() => URL.revokeObjectURL(url), 60000);
+              V().pdfDocs.view(blob, { title: `Resume — ${emp.name}`, filename: r.file.name });
             } catch (e) { toast('The stored file could not be opened.', 'error'); }
             return;
           }
@@ -314,29 +318,65 @@
     }
   };
 
+  /* ---------- Resume and downloads ---------- */
+  const isPdf = f => !!f && /\.pdf$/i.test(f.name);
+  const fileBlob = async f => (await fetch(f.data)).blob();
+  /** Generated resume summary (same information as the printed employee report). */
+  const summaryPdf = emp => V().pdfDocs.employee(emp, M().employee.devSummary(emp), M().report.skillsByType(emp));
+  const summaryName = emp => `resume-summary-${fileSafe(emp.name)}.pdf`;
+
+  /** View the uploaded PDF resume; without one, show a generated PDF summary instead. */
+  async function viewResume(emp) {
+    const f = emp.resume.file;
+    try {
+      if (isPdf(f)) return V().pdfDocs.view(await fileBlob(f), { title: `Resume — ${emp.name}`, filename: f.name });
+      const blob = await summaryPdf(emp);
+      V().pdfDocs.view(blob, { title: `Resume summary — ${emp.name}`, filename: summaryName(emp) });
+      if (f) toast(`${f.name} can’t be shown in the browser, so a PDF summary is shown instead. Use Download to get the original file.`, 'info', 6000);
+    } catch (e) { toast('The resume could not be opened.', 'error'); }
+  }
+  /** The uploaded resume file: PDFs open in the viewer, other formats download. */
+  async function openResumeFile(emp) {
+    const f = emp.resume.file;
+    if (!f) return;
+    try {
+      const blob = await fileBlob(f);
+      if (isPdf(f)) V().pdfDocs.view(blob, { title: `Resume — ${emp.name}`, filename: f.name });
+      else V().pdfDocs.save(blob, f.name);
+    } catch (e) { toast('The stored file could not be opened.', 'error'); }
+  }
+  function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id }); }
+  function downloadItems(emp) {
+    const f = emp.resume.file;
+    return [
+      { heading: 'Resume' },
+      ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name)).catch(() => toast('The stored file could not be read.', 'error')) }] : []),
+      { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
+      { heading: 'Training record' },
+      { label: 'Training record (CSV)', sub: 'Opens in Excel or Google Sheets', icon: 'sheet', run: () => { const ex = trainingExport(emp); V().print.exportCSV(ex.filename, ex.headers, ex.rows); } },
+      { label: 'Training record (PDF)', sub: 'Ready to share or print', icon: 'file', run: () => {
+        const ex = trainingExport(emp);
+        V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
+      } }
+    ];
+  }
+
   const ProfileController = {
+    viewResume, openResumeFile,
     show(id, tab) {
       const Emp = M().employee, P = V().profile, Report = M().report;
       const root = C().router.view();
       const emp = Emp.byId(id);
       if (!emp) { root.innerHTML = P.notFound(); return; }
       if (!P.TABS.some(t => t[0] === tab)) tab = 'overview';
-      const counts = {
-        training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
-        organizations: emp.organizations.length, projects: emp.projects.length, others: emp.others.length
-      };
-      root.innerHTML = P.page(emp, tab, counts);
+      root.innerHTML = P.page(emp, tab);
       const head = $('.profile-head', root);
+      $('[data-action="resume"]', head).addEventListener('click', () => viewResume(emp));
+      V().menu.attach($('[data-action="download"]', head), () => downloadItems(emp));
       $('[data-action="edit"]', head).addEventListener('click', () => C().employee.openForm(emp));
       $('[data-action="delete"]', head).addEventListener('click', () => C().employee.remove(emp));
-      $('[data-action="export"]', head).addEventListener('click', () => {
-        const ex = Report.buildExport({ type: 'histories', empId: emp.id });
-        V().print.exportCSV(ex.filename, ex.headers, ex.rows);
-      });
       $('[data-action="print"]', head).addEventListener('click', () =>
         V().print.print(`Employee Report — ${emp.name}`, P.report(emp, Emp.devSummary(emp), Report.skillsByType(emp)), [emp.position, emp.dateHired ? 'Hired ' + fmtDate(emp.dateHired) : ''].filter(Boolean).join(' · ')));
-      const activeTab = $('.tab.active', root);
-      if (activeTab && activeTab.scrollIntoView) activeTab.scrollIntoView({ block: 'nearest', inline: 'center' });
       const body = $('[data-region="tab"]', root);
       const section = P.TAB_TO_SECTION[tab];
       if (section) tabs.records(body, emp, section); else tabs[tab](body, emp);

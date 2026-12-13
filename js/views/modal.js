@@ -116,7 +116,7 @@
           </div>`;
         break;
       case 'datey':
-        control = `<input id="${id}" name="${f.key}" type="text" inputmode="numeric" value="${esc(val)}" placeholder="${esc(f.placeholder || 'YYYY or YYYY-MM-DD')}"${req}>`;
+        control = `<input id="${id}" name="${f.key}" type="text" inputmode="numeric" data-datey autocomplete="off" value="${esc(val)}" placeholder="${esc(f.placeholder || 'YYYY or YYYY-MM-DD')}"${req}>`;
         break;
       default: {
         const hasList = f.suggestions && f.suggestions.length;

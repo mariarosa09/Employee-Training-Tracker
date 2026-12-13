@@ -1,7 +1,7 @@
 /* Controller: Export Records dialog. */
 (function (App) {
   'use strict';
-  const { $, $$, esc, plural } = App.core.utils;
+  const { $, $$ } = App.core.utils;
 
   const ExportController = {
     open(preset = {}) {
@@ -19,7 +19,7 @@
         const ex = M.report.buildExport(o);
         $('[data-preview]', m.el).innerHTML = X.preview(ex);
         $('[data-csv]', m.el).disabled = !ex.rows.length;
-        $('[data-print]', m.el).disabled = !ex.rows.length;
+        $('[data-pdf]', m.el).disabled = !ex.rows.length;
       };
       m.el.addEventListener('change', e => {
         const k = e.target.dataset.k;
@@ -33,10 +33,10 @@
         V.print.exportCSV(ex.filename, ex.headers, ex.rows);
         m.close();
       });
-      $('[data-print]', m.el).addEventListener('click', () => {
+      $('[data-pdf]', m.el).addEventListener('click', () => {
         const ex = M.report.buildExport(o);
+        V.pdfDocs.save(V.pdfDocs.table({ title: ex.title, sub: ex.filterText, headers: ex.headers, rows: ex.rows }), ex.filename.replace(/\.csv$/, '.pdf'));
         m.close();
-        V.print.print(ex.title, `<p class="print-meta">${esc(ex.filterText)} · ${plural(ex.rows.length, 'record')}</p>` + V.print.table(ex.headers, ex.rows));
       });
       update();
     }

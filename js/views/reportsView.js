@@ -7,7 +7,7 @@
   function page(tab) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
-       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export CSV</span></button>`) +
+       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
       `<div class="seg seg-tabs" role="tablist" aria-label="Report type">
         <button type="button" role="tab" data-rtab="training" class="${tab === 'training' ? 'on' : ''}" aria-selected="${tab === 'training'}">Training Reports</button>
         <button type="button" role="tab" data-rtab="employee" class="${tab === 'employee' ? 'on' : ''}" aria-selected="${tab === 'employee'}">Employee Reports</button>

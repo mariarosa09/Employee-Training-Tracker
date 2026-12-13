@@ -74,8 +74,10 @@
   const notFound = () => backLink('#/home', 'Employee Directory') +
     emptyState('Employee not found', 'This employee may have been deleted.', '<a class="btn btn-primary" href="#/home">Back to directory</a>');
 
-  /** Profile header + tab bar. */
-  function page(emp, tab, counts) {
+  /** Profile header card; sub-pages get a breadcrumb back to the overview (no tab bar). */
+  function page(emp, tab) {
+    const label = (TABS.find(t => t[0] === tab) || [])[1];
+    const iconBtn = (action, ic, text, cls = '') => `<button type="button" class="icon-btn outline tip${cls}" data-action="${action}" aria-label="${text}" data-tip="${text}">${icon(ic)}</button>`;
     return `
       ${backLink('#/home', 'Employee Directory')}
       <section class="card profile-head">
@@ -84,36 +86,46 @@
           <div class="profile-name-row"><h1>${esc(emp.name)}</h1>${sampleTag(emp.isSample)}</div>
           <p class="profile-role">${esc(emp.position) || '—'}</p>
           <div class="profile-meta">
-            ${emp.dateHired ? `<span class="meta-item">${icon('calendar')}Hired ${esc(fmtDate(emp.dateHired))}</span>` : ''}
-            ${emp.email ? `<a class="meta-item" href="mailto:${esc(emp.email)}">${esc(emp.email)}</a>` : ''}</div>
+            ${emp.phone ? `<a class="meta-item" href="tel:${esc(emp.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}<span class="sr-only">Contact number: </span>${esc(emp.phone)}</a>` : ''}
+            ${emp.email ? `<a class="meta-item" href="mailto:${esc(emp.email)}">${icon('mail')}<span class="sr-only">Email: </span>${esc(emp.email)}</a>` : ''}
+            ${emp.dateHired ? `<span class="meta-item">${icon('calendar')}Hired ${esc(fmtDate(emp.dateHired))}</span>` : ''}</div>
         </div>
         <div class="profile-actions">
-          <button type="button" class="btn btn-primary" data-action="edit">${icon('edit')}<span>Edit Profile</span></button>
-          <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export history</span></button>
-          <button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
-          <button type="button" class="btn btn-ghost danger" data-action="delete">${icon('trash')}<span>Delete</span></button>
+          <button type="button" class="btn btn-primary" data-action="resume">${icon('resume')}<span>View resume</span></button>
+          <button type="button" class="btn btn-secondary" data-action="download">${icon('download')}<span>Download</span>${icon('chevronDown', 'btn-chev')}</button>
+          <span class="act-sep" aria-hidden="true"></span>
+          ${iconBtn('edit', 'edit', 'Edit profile')}
+          ${iconBtn('print', 'print', 'Print profile')}
+          ${iconBtn('delete', 'trash', 'Delete employee', ' danger')}
         </div>
       </section>
-      <nav class="tabs" aria-label="Profile sections">
-        ${TABS.map(([k, l]) => `<a href="#/employee/${esc(emp.id)}/${k}" class="tab${k === tab ? ' active' : ''}"${k === tab ? ' aria-current="page"' : ''}>${l}${counts[k] ? `<span class="tab-count">${counts[k]}</span>` : ''}</a>`).join('')}
-      </nav>
+      ${tab === 'overview' ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/employee/${esc(emp.id)}">${icon('back')}<span>Overview</span></a><span class="crumb-sep" aria-hidden="true">/</span><span aria-current="page">${esc(label)}</span></nav>`}
       <div data-region="tab" class="tab-body"></div>`;
   }
 
   /* ---------- Overview ---------- */
-  function overview(emp, sum, categories, timelineFilter) {
-    const cards = [
-      ['Training courses attended', sum.trainings, 'training'], ['Certifications', sum.certifications, 'certifications'],
-      ['Conferences attended', sum.conferences, 'conferences'], ['Organizations', sum.organizations, 'organizations'],
-      ['Special projects', sum.projects, 'projects']
-    ];
+  const SECTION_CARDS = [
+    ['info', 'Information', 'user'], ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'],
+    ['certifications', 'Certifications', 'award'], ['conferences', 'Conferences', 'mic'], ['organizations', 'Organizations', 'building'],
+    ['projects', 'Special projects', 'star'], ['others', 'Others', 'folder']
+  ];
+  const COUNT_SUBS = { training: 'Courses attended', certifications: 'Credentials earned', conferences: 'Events attended', organizations: 'Memberships', projects: 'Initiatives', others: 'Interests and more' };
+  function overview(emp, sum, categories, timelineFilter, counts) {
+    const r = emp.resume;
+    const subs = {
+      info: 'Contact and personal details',
+      resume: `${plural(r.education.length, 'school')} · ${plural(r.skills.length, 'skill')}`
+    };
+    const file = r.file
+      ? `<button type="button" class="link-btn file-link" data-act="openfile" title="${/\.pdf$/i.test(r.file.name) ? 'View' : 'Download'} ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
+      : 'None uploaded';
     return `
-      <div class="stat-grid">
-        ${cards.map(([l, v, t]) => `<a class="stat-card link" href="#/employee/${esc(emp.id)}/${t}"><span class="stat-label">${l}</span><span class="stat-value">${v}</span></a>`).join('')}
-        <div class="stat-card stat-wide"><span class="stat-label">Most recent training course</span>
-          ${sum.latest ? `<span class="stat-title">${esc(sum.latest.title)}</span><span class="muted small">${esc(fmtDate(sum.latest.date))} · ${esc(sum.latest.category)}</span>` : '<span class="muted">No training recorded yet</span>'}
-        </div>
-      </div>
+      <nav class="section-cards" aria-label="Profile sections">
+        ${SECTION_CARDS.map(([k, l, ic]) => `<a class="sec-card" href="#/employee/${esc(emp.id)}/${k}">
+          <span class="sec-ico">${icon(ic)}</span>
+          <span class="sec-text"><span class="sec-label">${l}</span><span class="sec-sub">${esc(subs[k] || COUNT_SUBS[k])}</span></span>
+          ${subs[k] ? icon('chevronRight', 'sec-go') : `<span class="sec-val">${counts[k] || 0}</span>`}</a>`).join('')}
+      </nav>
       <div class="grid-2">
         <section class="card">
           <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">Chronological, newest first. Filter by record type.</p></div></div>
@@ -129,9 +141,8 @@
             <div><dt>Education</dt><dd>${plural(emp.resume.education.length, 'entry', 'entries')}</dd></div>
             <div><dt>Previous employment</dt><dd>${plural(emp.resume.employment.length, 'record')}</dd></div>
             <div><dt>Skills listed</dt><dd>${emp.resume.skills.length}</dd></div>
-            <div><dt>Resume file</dt><dd>${emp.resume.file ? esc(emp.resume.file.name) : 'None uploaded'}</dd></div>
+            <div><dt>Resume file</dt><dd>${file}</dd></div>
           </dl>
-          <a class="btn btn-ghost btn-sm" href="#/employee/${esc(emp.id)}/resume">Open resume</a>
         </section>
       </div>`;
   }

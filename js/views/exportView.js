@@ -15,7 +15,7 @@
   function body(vm) {
     const o = vm.o;
     const sel = (k, label, options, all, forTypes, full) => `<div class="field${full ? ' full' : ''}" data-for="${forTypes}"><label for="ex_${k}">${label}</label><select id="ex_${k}" data-k="${k}">${optionList(options, o[k], all)}</select></div>`;
-    return `<p class="muted">Choose what to export, narrow it down with filters, then download an Excel-compatible CSV file or open a print-friendly report.</p>
+    return `<p class="muted">Choose what to export, narrow it down with filters, then download it as an Excel-compatible CSV file or as a PDF document.</p>
       <div class="form-grid">
         <div class="field full"><label for="ex_type">Records to export</label><select id="ex_type" data-k="type">${optionList(TYPES, o.type)}</select></div>
         ${sel('courseId', 'Training course', vm.courses.map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` })), undefined, 'course', true)}
@@ -30,8 +30,8 @@
       <div class="export-preview" data-preview></div>`;
   }
   const footer = () => `<button type="button" class="btn btn-ghost" data-close>Cancel</button>
-    <button type="button" class="btn btn-secondary" data-print>${icon('print')}<span>Print report</span></button>
-    <button type="button" class="btn btn-primary" data-csv>${icon('download')}<span>Download CSV</span></button>`;
+    <button type="button" class="btn btn-secondary" data-pdf>${icon('file')}<span>Download PDF</span></button>
+    <button type="button" class="btn btn-primary" data-csv>${icon('sheet')}<span>Download CSV</span></button>`;
 
   /** ex = Report.buildExport(o) */
   function preview(ex) {
