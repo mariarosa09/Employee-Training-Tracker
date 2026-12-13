@@ -11,6 +11,13 @@
   const toast = (...a) => V().components.toast(...a);
   const refresh = () => C().router.route();
 
+  /** Move a section's floating Add button to the page root so it stays fixed while the page animates in. */
+  function mountFab(body) {
+    const fab = $('.fab', body);
+    if (fab) C().router.view().appendChild(fab);
+    return fab;
+  }
+
   /* ---------- Generic sub-record add / edit / delete ---------- */
   function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories }) {
     V().modal.form({
@@ -146,8 +153,8 @@
       };
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
-      const hist = $('[data-action="history"]', body);
-      if (hist) hist.addEventListener('click', () => { C().state.resetHistoryFilters(); ui.history.empId = emp.id; C().router.go('#/history'); });
+      const exp = $('[data-action="export-records"]', body);
+      if (exp) V().menu.attach(exp, V().menu.exportItems(() => exportTraining(emp, 'csv'), () => exportTraining(emp, 'pdf')));
       const open = item => {
         if (key === 'trainings') return openTrainingRecordForm(emp, item);
         editSubRecord({
@@ -156,9 +163,7 @@
         });
       };
       $('[data-action="add"]', body).addEventListener('click', () => open());
-      // The floating Add button sits directly in the page so it stays fixed while the page animates in.
-      const fab = $('.fab', body);
-      if (fab) C().router.view().appendChild(fab);
+      mountFab(body);
       rows.addEventListener('click', ev => {
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(list().find(x => x.id === ed.dataset.edit));
@@ -333,7 +338,7 @@
       const open = item => editSubRecord({ list: emp.projects, item, fields, singular: 'Project', size: 'lg', dupCheck: (d, it) => emp.projects.some(p => p !== it && norm(p.title) === norm(d.title)) ? 'A project with this title already exists.' : '' });
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
-      $('[data-action="add"]', body).addEventListener('click', () => open());
+      mountFab(body).addEventListener('click', () => open());
       rows.addEventListener('click', ev => {
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(emp.projects.find(p => p.id === ed.dataset.edit));
@@ -355,8 +360,8 @@
         fields: item ? fields : fields.map(f => f.key === 'category' ? { ...f, default: cat || 'Hobby' } : f),
         dupCheck: (d, it) => emp.others.some(o => o !== it && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : ''
       });
+      mountFab(body).addEventListener('click', () => open());
       body.addEventListener('click', ev => {
-        if (ev.target.closest('[data-action="add"]')) return open();
         const ac = ev.target.closest('[data-addcat]');
         if (ac) return open(null, ac.dataset.addcat);
         const ed = ev.target.closest('[data-edit]');
@@ -417,6 +422,12 @@
     ];
   }
   function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id }); }
+  /** Export this employee's training record as CSV or PDF. */
+  function exportTraining(emp, kind) {
+    const ex = trainingExport(emp);
+    if (kind === 'csv') return V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+    V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
+  }
   function downloadItems(emp) {
     const f = emp.resume.file;
     return [
@@ -424,11 +435,8 @@
       ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name)).catch(() => toast('The stored file could not be read.', 'error')) }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
-      { label: 'Training record (CSV)', sub: 'Opens in Excel or Google Sheets', icon: 'sheet', run: () => { const ex = trainingExport(emp); V().print.exportCSV(ex.filename, ex.headers, ex.rows); } },
-      { label: 'Training record (PDF)', sub: 'Ready to share or print', icon: 'file', run: () => {
-        const ex = trainingExport(emp);
-        V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
-      } }
+      { label: 'Training record (CSV)', sub: 'Opens in Excel or Google Sheets', icon: 'sheet', run: () => exportTraining(emp, 'csv') },
+      { label: 'Training record (PDF)', sub: 'Ready to share or print', icon: 'file', run: () => exportTraining(emp, 'pdf') }
     ];
   }
 

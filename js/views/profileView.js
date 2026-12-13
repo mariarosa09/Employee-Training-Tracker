@@ -71,6 +71,9 @@
   };
   const TAB_TO_SECTION = { training: 'trainings', conferences: 'conferences', certifications: 'certifications', organizations: 'organizations' };
 
+  /** Floating Add button for a profile section (moved to the page root by the controller). */
+  const addFab = label => `<button type="button" class="fab" data-action="add" aria-label="${esc(label)}"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">${esc(label)}</span></button>`;
+
   const notFound = () => backLink('#/home', 'Employee Directory') +
     emptyState('Employee not found', 'This employee may have been deleted.', '<a class="btn btn-primary" href="#/home">Back to directory</a>');
 
@@ -170,9 +173,9 @@
     return `<section class="card">
       <div class="section-head"><div><h2>${def.title}</h2>${def.intro ? `<p class="muted small">${def.intro}</p>` : ''}</div>
         <div class="section-actions">
-          ${key === 'trainings' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="history">${icon('history')}<span>Attendance history</span></button>` : ''}
-          ${key === 'certifications' ? '' : `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add ${def.singular}</span></button>`}</div></div>
-      ${key === 'certifications' ? `<button type="button" class="fab" data-action="add" aria-label="Add certification"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add certification</span></button>` : ''}
+          ${key === 'trainings' ? `<button type="button" class="btn btn-secondary" data-action="export-records">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>` : ''}
+        </div></div>
+      ${addFab('Add ' + def.singular.toLowerCase())}
       <div class="toolbar">
         ${searchBox('data-filter="q"', 'Search ' + def.title.toLowerCase(), st.q)}
         ${def.catFilter ? `<select data-filter="cat" aria-label="Filter by training category">${optionList(cats, st.cat, 'All categories')}</select>` : ''}
@@ -182,7 +185,7 @@
       <div data-region="rows"></div></section>`;
   }
   function recordRows(def, items, total) {
-    if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, `Use “Add ${def.singular}” to create the first one.`);
+    if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, 'Use the + button to add the first one.');
     if (!items.length) return emptyState('No matching records', 'Try a different search or filter.');
     return `<p class="muted small result-count">${plural(items.length, 'record')}</p><div class="table-wrap"><table class="table table-cards">
       <thead><tr>${def.columns.map(c => `<th>${esc(c.label)}</th>`).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
@@ -204,10 +207,10 @@
     return `<div class="file-card${uploading ? ' uploading' : ''}">
       ${fileBadge(f.name)}
       <div class="fc-info">
-        ${uploading ? `<strong class="fc-name">${esc(f.name)}</strong>` : `<button type="button" class="fc-name link-btn strong" data-act="viewfile" title="Preview ${esc(f.name)}">${esc(f.name)}</button>`}
+        ${uploading ? `<strong class="fc-name">${esc(f.name)}</strong>` : `<button type="button" class="fc-name fc-open link-btn strong" data-act="viewfile" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</button>`}
         <span class="fc-meta" data-fc-meta>${meta}</span>
       </div>
-      <div class="fc-actions">${uploading ? act('cancelupload', 'x', 'Cancel upload') : `<label class="btn btn-secondary btn-sm fc-replace">${icon('upload')}<span>Replace file</span>${FILE_INPUT}</label>` + act('viewfile', 'eye', 'Preview') + act('dlfile', 'download', 'Download') + act('rmfile', 'trash', 'Remove file', ' danger')}</div>
+      <div class="fc-actions">${uploading ? act('cancelupload', 'x', 'Cancel upload') : `<label class="btn btn-secondary btn-sm fc-replace">${icon('upload')}<span>Replace file</span>${FILE_INPUT}</label>` + act('dlfile', 'download', 'Download') + act('rmfile', 'trash', 'Remove file', ' danger')}</div>
       ${uploading ? `<div class="fc-progress"><div class="fc-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fc-bar" data-fc-bar></div></div><span class="fc-pct" data-fc-pct>0%</span></div>` : ''}
     </div>`;
   }
@@ -230,7 +233,7 @@
     return `
       <section class="card">
         <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">Summary, career objectives, and relevant background. The summary also appears on the directory card.</p></div>
-          <button type="button" class="btn btn-secondary" data-act="summary">${icon('edit')}<span>Edit summary</span></button></div>
+          <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
         <div class="resume-summary">
           <div><h3 class="h3">Professional summary</h3><p class="pre">${r.summary ? esc(r.summary) : '<span class="muted">Not provided yet.</span>'}</p></div>
           <div><h3 class="h3">Career objectives</h3><p class="pre">${r.objective ? esc(r.objective) : '<span class="muted">Not provided.</span>'}</p></div>
@@ -272,15 +275,15 @@
   /* ---------- Special projects ---------- */
   function projects(st, cats) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div>
-        <button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add Project</span></button></div>
+      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div></div>
+      ${addFab('Add special project')}
       <div class="toolbar">${searchBox('data-filter="q"', 'Search projects', st.q)}
         <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select>
         <select data-filter="status" aria-label="Filter by project status">${optionList(PROJECT_STATUSES, st.status, 'All statuses')}</select></div>
       <div data-region="rows"></div></section>`;
   }
   function projectRows(items, total) {
-    if (!total) return emptyState('No special projects yet', 'Document initiatives and notable projects with “Add Project”.');
+    if (!total) return emptyState('No special projects yet', 'Document initiatives and notable projects with the + button.');
     if (!items.length) return emptyState('No matching projects');
     return `<div class="project-grid">${items.map(p => `<article class="project">
       <div class="project-head"><div><span class="tag">${esc(p.category || 'Uncategorized')}</span><h3>${esc(p.title)}</h3></div>${statusBadge(p.status || 'Planned')}</div>
@@ -294,8 +297,8 @@
   /* ---------- Others ---------- */
   function others(groups) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div>
-        <button type="button" class="btn btn-primary" data-action="add">${icon('plus')}<span>Add Entry</span></button></div>
+      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div></div>
+      ${addFab('Add entry')}
       <div class="others-grid">${groups.map(g => `<div class="others-group">
         <div class="others-head"><h3 class="h3">${esc(g.cat === 'Hobby' ? 'Hobbies' : g.cat === 'Other' ? 'Other information' : g.cat + (g.cat.endsWith('s') ? '' : 's'))}</h3>
           <button type="button" class="icon-btn" data-addcat="${esc(g.cat)}" title="Add to ${esc(g.cat)}" aria-label="Add to ${esc(g.cat)}">${icon('plus')}</button></div>

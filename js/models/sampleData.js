@@ -68,7 +68,7 @@
         summary: 'Accountant handling payables, reconciliations, and monthly close with a focus on accuracy and controls.',
         objective: 'Prepare for the CPA board exam and move into financial analysis.', background: '',
         edu: [['Northfield State University', 'Bachelor of Science', 'Accountancy', '2019']],
-        jobs: [],
+        jobs: [['Clearview Accounting Services (fictional)', 'Accounting Assistant', '2019 – 2020', 'Prepared bank reconciliations, vouchers, and supporting schedules for small-business clients.', 'Set up a checklist that reduced month-end adjustments.']],
         skills: [['Technical', 'Spreadsheet modeling', 'Advanced'], ['Technical', 'Accounting software', 'Intermediate'], ['Professional', 'Attention to detail', '']],
         conf: [], cert: [['Bookkeeping NC III (fictional)', '2019', 'Skills Authority (fictional)', '']],
         org: [['Junior Accountants Circle (fictional)', '2020', 'Active', '']],
@@ -101,7 +101,7 @@
       7: {
         summary: 'HR assistant supporting recruitment, onboarding paperwork, and records management.', objective: 'Build a career in learning and development.', background: '',
         edu: [['Southridge College', 'Bachelor of Science', 'Psychology', '2026']],
-        jobs: [], skills: [['Technical', 'Office productivity tools', 'Advanced'], ['Professional', 'Records management', 'Intermediate']],
+        jobs: [['Northfield State University Career Office (fictional)', 'Student Assistant (Internship)', '2025 – 2026', 'Scheduled interviews, encoded applicant records, and prepared onboarding packets.', 'Helped organize two campus job fairs.']], skills: [['Technical', 'Office productivity tools', 'Advanced'], ['Professional', 'Records management', 'Intermediate']],
         conf: [], cert: [], org: [], proj: [],
         others: [['Personal Interest', 'Volunteer tutoring', 'Weekend reading program for children.', '']], manual: []
       },
@@ -117,7 +117,7 @@
       9: {
         summary: 'Administrative officer coordinating procurement, facilities, and document control.', objective: '', background: '',
         edu: [['Northfield State University', 'Bachelor of Science', 'Office Administration', '2016']],
-        jobs: [], skills: [['Technical', 'Document management systems', 'Advanced'], ['Professional', 'Vendor coordination', 'Advanced']],
+        jobs: [['Metro Builders Supply (fictional)', 'Office Clerk', '2016 – 2017', 'Handled purchase orders, filing, and front-desk coordination.', 'Digitized supplier records into a shared spreadsheet.']], skills: [['Technical', 'Document management systems', 'Advanced'], ['Professional', 'Vendor coordination', 'Advanced']],
         conf: [], cert: [['Records Management Certificate', '2020', 'Archives Institute (fictional)', '']],
         org: [['Office Professionals Association (fictional)', '2018', 'Active', '']], proj: [],
         others: [['Hobby', 'Baking', '', ''], ['Personal Development', 'Spanish lessons', 'Evening classes.', '2026']], manual: []
@@ -136,7 +136,7 @@
       11: {
         summary: 'Software engineer building front-end features for internal tools.', objective: 'Deepen accessibility and testing skills.', background: '',
         edu: [['Northfield State University', 'Bachelor of Science', 'Information Technology', '2023']],
-        jobs: [], skills: [['Technical', 'JavaScript', 'Advanced'], ['Technical', 'Accessibility testing', 'Intermediate'], ['Professional', 'Agile collaboration', '']],
+        jobs: [['Brightpath Digital (fictional)', 'Front-End Developer Intern', '2023', 'Built UI components and fixed layout bugs for client websites.', 'Added keyboard navigation to the agency’s component library.']], skills: [['Technical', 'JavaScript', 'Advanced'], ['Technical', 'Accessibility testing', 'Intermediate'], ['Professional', 'Agile collaboration', '']],
         conf: [['Front-End Developers Meetup', '2026-04', 'Software and Technology', '']], cert: [], org: [],
         proj: [['Design System Starter', 'Shared component library for internal apps.', 'Innovation', 'Developer', '2026-05-04', '', 'In Progress', '', '']],
         others: [['Hobby', 'Digital illustration', '', '']], manual: []
@@ -196,8 +196,22 @@
       reg.forEach((n, i) => { const s = map[(marks || '')[i]]; if (s) attendance[cid][E(n)] = s; });
       return normCourse({ id: cid, title, category, description, provider, date, start, end, venue, status, notes, registered: reg.map(E), isSample: true, createdAt: 1700000000000 + +id });
     });
-    return { version: 1, employees, courses, attendance, categories: [...DEFAULT_CATEGORIES], prefs: { samplePortraits: true } };
+    return { version: 1, employees, courses, attendance, categories: [...DEFAULT_CATEGORIES], prefs: { samplePortraits: true, sampleEmployment: true } };
   }
 
-  App.models.sampleData = { build };
+  /** One-time: give saved sample employees that have no previous employment the sample records. */
+  function fillEmployment(db) {
+    if (!db || (db.prefs && db.prefs.sampleEmployment)) return false;
+    const fresh = build().employees;
+    let changed = false;
+    db.employees.forEach(e => {
+      if (!e.isSample || (e.resume.employment || []).length) return;
+      const src = fresh.find(f => f.id === e.id);
+      if (src && src.resume.employment.length) { e.resume.employment = src.resume.employment.map(x => ({ ...x })); changed = true; }
+    });
+    db.prefs = { ...(db.prefs || {}), sampleEmployment: true };
+    return true;
+  }
+
+  App.models.sampleData = { build, fillEmployment };
 })(window.App);

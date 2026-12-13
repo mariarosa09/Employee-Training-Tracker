@@ -1211,6 +1211,18 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
 .fc-pct { min-width: 38px; text-align: right; font-size: .8rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .file-card.done .fc-bar { background: var(--st-green); }
 .file-card.done .fc-meta { color: var(--st-green); font-weight: 600; }
+/* Whole card opens the preview: the file name button stretches over the card */
+.file-card { position: relative; transition: border-color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease); }
+.file-card:has(.fc-open) { cursor: pointer; }
+.file-card:has(.fc-open):hover { border-color: #93c5fd; background: #fafcff; box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+.file-card:has(.fc-open:focus-visible) { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-ring); }
+.fc-open { color: var(--ink); text-decoration: none; }
+.fc-open:focus-visible { outline: none; }
+.fc-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-md); }
+.file-card:has(.fc-open):hover .fc-open { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.fc-actions { position: relative; z-index: 1; }
+.tip.tip-below::after { bottom: auto; top: calc(100% + 8px); transform: translate(-50%, -4px); }
+.tip.tip-below:hover::after, .tip.tip-below:focus-visible::after { transform: translate(-50%, 0); }
 @media (max-width: 520px) { .dz-meta { flex-direction: column; } .dropzone { min-height: 170px; } }
 @media (prefers-reduced-motion: reduce) { .file-card { animation: none; } .dz-art { transition: none; transform: none !important; } }
 
