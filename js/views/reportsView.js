@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { esc, pct, plural, fmtDate } = App.core.utils;
-  const { icon, avatar, optionList, emptyState, pageHeader, barList } = App.views.components;
+  const { icon, avatar, optionList, emptyState, pageHeader, barList, pager } = App.views.components;
 
   function page(tab) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
@@ -49,13 +49,13 @@
       </div><div data-region="emp"></div>`;
   }
   /** rows from Report.employeeSummaryRows */
-  function employeeSummary(rows) {
+  function employeeSummary(rows, pg) {
     return `<section class="card"><h2>Employee professional development summary</h2><p class="muted small">Sorted by name. Select an employee to see their full report: training history, certifications, conferences, development summary, and resume information.</p>
       ${rows.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>Employee</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="num">Conferences</th><th class="num">Organizations</th><th class="num">Projects</th><th>Most recent training</th></tr></thead>
       <tbody>${rows.map(({ e, s }) => `<tr class="row-click" data-pick="${esc(e.id)}"><td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><button type="button" class="link-btn strong" data-pick="${esc(e.id)}">${esc(e.name)}</button><div class="muted small">${esc(e.position)}</div></div></div></td>
         <td class="num" data-label="Trainings">${s.trainings}</td><td class="num" data-label="Certifications">${s.certifications}</td><td class="num" data-label="Conferences">${s.conferences}</td>
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
-        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>` : emptyState('No employees in this position')}</section>`;
+        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees in this position')}</section>`;
   }
   const employeeDoc = html => `<div class="report-doc">${html}</div>`;
 

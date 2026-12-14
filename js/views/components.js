@@ -54,7 +54,8 @@
   }
   const badge = (text, kind = 'neutral') => `<span class="badge badge-${kind}">${esc(text)}</span>`;
   const statusBadge = s => (s ? badge(s, slug(s)) : badge('Not marked', 'none'));
-  const sampleTag = isSample => (isSample ? '<span class="tag-sample" title="Fictional sample record">Sample</span>' : '');
+  /** Sample records are no longer tagged in the UI (kept as a no-op so callers stay simple). */
+  const sampleTag = () => '';
   function optionList(values, selected, allLabel) {
     return (allLabel !== undefined ? `<option value="">${esc(allLabel)}</option>` : '') +
       values.map(v => {
@@ -90,6 +91,37 @@
         <div class="bar-val">${esc(i.value)}${i.sub ? `<span class="muted small"> ${esc(i.sub)}</span>` : ''}</div>
       </div>`).join('')}</div>`;
   }
+  /** Pagination bar shown below a table. pg comes from utils.paginate. */
+  function pager(pg, noun = 'records') {
+    if (!pg || !pg.total) return '';
+    const nums = [];
+    const add = n => { if (!nums.includes(n)) nums.push(n); };
+    [1, pg.page - 1, pg.page, pg.page + 1, pg.pages].filter(n => n >= 1 && n <= pg.pages).sort((a, b) => a - b).forEach(add);
+    const parts = [];
+    nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) parts.push('gap'); parts.push(n); });
+    const btn = n => `<button type="button" class="pager-btn${n === pg.page ? ' on' : ''}" data-page="${n}" aria-label="Page ${n}"${n === pg.page ? ' aria-current="page"' : ''}>${n}</button>`;
+    return `<nav class="pager" aria-label="Pagination">
+      <span class="pager-info">Showing <strong>${pg.from}–${pg.to}</strong> of ${pg.total} ${esc(noun)}</span>
+      <div class="pager-btns">
+        <button type="button" class="pager-btn pager-nav" data-page="${pg.page - 1}" aria-label="Previous page" ${pg.page <= 1 ? 'disabled' : ''}>${icon('chevronLeft')}</button>
+        ${parts.map(x => x === 'gap' ? '<span class="pager-gap" aria-hidden="true">…</span>' : btn(x)).join('')}
+        <button type="button" class="pager-btn pager-nav" data-page="${pg.page + 1}" aria-label="Next page" ${pg.page >= pg.pages ? 'disabled' : ''}>${icon('chevronRight')}</button>
+      </div>
+    </nav>`;
+  }
+  /** Handle a click on a pager button inside container: sets holder.page and redraws. Returns true if handled. */
+  function onPagerClick(ev, holder, redraw, container) {
+    const b = ev.target.closest('[data-page]');
+    if (!b || b.disabled) return false;
+    holder.page = +b.dataset.page;
+    redraw();
+    const top = container.getBoundingClientRect().top;
+    if (top < 0) container.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const again = container.querySelector(`.pager [data-page="${holder.page}"].on`);
+    if (again) again.focus({ preventScroll: true });
+    return true;
+  }
+
   function moreButton(shown, total) {
     return shown < total ? `<div class="more-wrap"><button type="button" class="btn btn-ghost" data-more>Show more (${total - shown} remaining)</button></div>` : '';
   }
@@ -119,6 +151,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, toast, filterButton, filterPanel
+    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, toast, filterButton, filterPanel
   };
 })(window.App);

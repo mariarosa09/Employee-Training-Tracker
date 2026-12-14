@@ -3,7 +3,7 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, plural, pct, slug, fmtDate, timeRange } = App.core.utils;
-  const { icon, avatar, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink } = App.views.components;
+  const { icon, avatar, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, pager } = App.views.components;
 
   const notFound = () => backLink('#/training', 'Training Records') +
     emptyState('Training course not found', 'It may have been deleted.', '<a class="btn btn-primary" href="#/training">Back to Training Records</a>');
@@ -84,7 +84,7 @@
   }
 
   /** rows: [{ e, cur, changed, selected }] */
-  function rows(list, registeredCount) {
+  function rows(list, registeredCount, pg) {
     if (!registeredCount) return emptyState('No registered employees', 'Register employees for this course to take attendance.', '<button type="button" class="btn btn-primary" data-action="registrants">Manage registrants</button>');
     if (!list.length) return emptyState('No matching employees', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table att-table">
@@ -95,7 +95,7 @@
           <td data-label="Position">${esc(e.position)}</td>
           <td data-label="Attendance"><div class="att-seg" role="radiogroup" aria-label="Attendance for ${esc(e.name)}">
             ${ATT_STATUSES.map(s => `<button type="button" role="radio" aria-checked="${cur === s}" class="att-btn att-${slug(s)}${cur === s ? ' on' : ''}" data-mark="${s}" data-emp="${esc(e.id)}">${s}</button>`).join('')}
-          </div></td></tr>`).join('')}</tbody></table></div>`;
+          </div></td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}`;
   }
 
   function saveBar(n) {

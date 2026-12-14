@@ -3,7 +3,7 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, pct, slug, fmtDate } = App.core.utils;
-  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton, filterButton, filterPanel } = App.views.components;
+  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton, filterButton, filterPanel, pager } = App.views.components;
 
   /** vm: { s, cats, years, positions } */
   function page(vm) {
@@ -25,7 +25,6 @@
           <label class="pf-field"><span>Position</span><select data-f="pos">${optionList(vm.positions, s.pos, 'All positions')}</select></label>
           <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="reset">Reset filters</button></div>`)}
         <div class="focus-chips" data-region="focus"></div>
-        <p class="muted small result-count" data-region="count" aria-live="polite"></p>
         <div data-region="rows"></div>
       </section>`;
   }
@@ -46,7 +45,7 @@
         <span class="as-bar" aria-hidden="true"><i style="width:${rate}%"></i></span><span class="as-sub">${attended} of ${total} attended</span></button>`;
   }
 
-  function rows(list, matched, total, s) {
+  function rows(list, matched, total, s, pg) {
     if (!total) return emptyState('No attendance recorded yet', 'Open a training course in Training Records to check attendance.');
     if (!matched) return emptyState('No matching attendance records', 'Try different filters or reset them.');
     const th = (k, l) => `<th aria-sort="${s.sort === k ? (s.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-sort${s.sort === k ? ' on' : ''}" data-sort="${k}">${l}<span class="sort-ind" aria-hidden="true">${s.sort === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></th>`;
@@ -55,10 +54,10 @@
       <tbody>${list.map(r => `<tr>
         <td data-label="Employee"><div class="person">${avatar(r.emp, 'sm')}<button type="button" class="link-btn strong" data-femp="${esc(r.emp.id)}" title="Show this employee’s attendance history">${esc(r.emp.name)}</button></div></td>
         <td data-label="Position">${esc(r.emp.position)}</td>
-        <td data-label="Training Course"><button type="button" class="link-btn" data-fcourse="${esc(r.course.id)}" title="Show attendance history of this course">${esc(r.course.title)}</button></td>
+        <td data-label="Training Course"><button type="button" class="link-btn plain-link" data-fcourse="${esc(r.course.id)}" title="Show attendance history of this course">${esc(r.course.title)}</button></td>
         <td data-label="Date">${esc(fmtDate(r.course.date))}</td>
         <td data-label="Category">${esc(r.course.category)}</td>
-        <td data-label="Attendance">${statusBadge(r.status)}</td></tr>`).join('')}</tbody></table></div>${moreButton(list.length, matched)}`;
+        <td data-label="Attendance">${statusBadge(r.status)}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'records')}`;
   }
 
   App.views.history = { page, focusChips, stats, rows };

@@ -1,7 +1,7 @@
 /* Controller: Home tab — employee directory filtered by position and sorted by name. */
 (function (App) {
   'use strict';
-  const { $, debounce } = App.core.utils;
+  const { $, debounce, paginate, pageFor } = App.core.utils;
   const { PAGE_SIZE } = App.core.constants;
 
   const HomeController = {
@@ -25,9 +25,11 @@
 
       const draw = () => {
         const list = Emp.directory({ q: s.q, pos: s.pos });
-        const items = list.slice(0, s.limit).map(emp => ({ emp, summary: Emp.devSummary(emp) }));
+        // Table view pages 25 rows at a time; the card grid keeps "Show more".
+        const pg = viewMode === 'table' ? paginate(list, pageFor(s, JSON.stringify([s.q, s.pos]))) : null;
+        const items = (pg ? pg.items : list.slice(0, s.limit)).map(emp => ({ emp, summary: Emp.devSummary(emp) }));
         lineEl.innerHTML = V.resultLine(list.length, Emp.all().length, !!(s.q || s.pos));
-        resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode });
+        resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode, pg });
       };
       const open = id => C.router.go('#/employee/' + id);
 
@@ -44,6 +46,7 @@
         const t = ev.target;
         if (t.closest('[data-action="add"]')) return C.employee.openForm();
         if (t.closest('[data-more]')) { s.limit += PAGE_SIZE; return draw(); }
+        if (App.views.components.onPagerClick(ev, s, draw, resultsEl)) return;
         const ed = t.closest('[data-edit]'); if (ed) { ev.preventDefault(); return C.employee.openForm(Emp.byId(ed.dataset.edit)); }
         const dl = t.closest('[data-del]'); if (dl) { ev.preventDefault(); return C.employee.remove(Emp.byId(dl.dataset.del)); }
         if (t.closest('a')) return;

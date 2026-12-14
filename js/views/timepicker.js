@@ -1,16 +1,20 @@
-/* View: custom time popup for <input type="time">, styled like the date picker.
- * The input keeps its 24-hour value (HH:MM), so controllers need no changes.
- * Popup: a large readout, hour / minute / AM-PM columns, quick picks, and Now / Clear / Done.
- * Keyboard: Alt+Down/F4 opens; Up/Down move within a column; Left/Right switch columns;
- * Enter or Done closes; Escape closes without leaving the dialog around it. */
+/* View: Apple-style wheel time picker for <input type="time">.
+ * Three scroll wheels (hour, minute, AM/PM) with a centred selection band, 3D-curved rows
+ * and snap scrolling; hour and minute wheels loop. The input keeps its 24-hour value (HH:MM),
+ * so controllers need no changes. The value updates as a wheel settles.
+ * Mouse: scroll, drag, or click a row. Keyboard: Alt+Down/F4 opens; Up/Down (PageUp/PageDown
+ * for 5) turn the focused wheel; Left/Right move between wheels; Enter or Done closes;
+ * Escape closes without leaving the dialog around it. */
 (function (App) {
   'use strict';
   const { esc, uid } = App.core.utils;
   const { icon } = App.views.components;
   const pad = v => String(v).padStart(2, '0');
+  const ROW = 36;            // row height (px)
+  const VISIBLE = 5;         // rows visible in a wheel
   const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
-  const QUICK = [['08:00', '8:00 AM'], ['09:00', '9:00 AM'], ['13:00', '1:00 PM'], ['17:00', '5:00 PM']];
+  const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+  const LOOPS = 7;           // copies of a looping wheel; the middle copy is "home"
 
   function parse(v) {
     const m = /^(\d{2}):(\d{2})/.exec(v || '');
@@ -21,7 +25,7 @@
   const toValue = t => `${pad((t.h % 12) + (t.pm ? 12 : 0))}:${pad(t.m)}`;
   const label = t => `${t.h}:${pad(t.m)} ${t.pm ? 'PM' : 'AM'}`;
 
-  let S = null; // { input, btn, pop, t, empty }
+  let S = null; // { input, btn, pop, t, empty, wheels }
 
   function labelFor(input) {
     if (input.getAttribute('aria-label')) return input.getAttribute('aria-label');
@@ -42,6 +46,7 @@
     btn.type = 'button';
     btn.className = 'dpick-btn';
     const name = labelFor(input);
+    btn.dataset.name = name;
     btn.setAttribute('aria-label', name ? `Choose time: ${name}` : 'Choose time');
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
@@ -52,31 +57,149 @@
       if ((e.altKey && e.key === 'ArrowDown') || e.key === 'F4') { e.preventDefault(); open(input, btn, true); }
     });
     input.addEventListener('click', () => { if (!S || S.input !== input) open(input, btn, false); });
-    // Typing in the field keeps an open popup in step.
+    // Typing in the field turns the open wheels to match.
     input.addEventListener('input', () => {
-      if (!S || S.input !== input) return;
+      if (!S || S.input !== input || S.committing) return;
       const t = parse(input.value);
-      S.t = t || S.t; S.empty = !t; render(); scrollSelected(false);
+      if (t) { S.t = t; S.empty = false; S.wheels.forEach(w => w.jumpTo(w.indexOfValue(t), false)); }
     });
+  }
+
+  /* ---------- One wheel ---------- */
+  function makeWheel(el, values, fmt, loop, key, ariaLabel) {
+    const n = values.length;
+    const copies = loop ? LOOPS : 1;
+    const home = loop ? Math.floor(LOOPS / 2) * n : 0;
+    el.innerHTML = `<div class="tw-pad"></div>${Array.from({ length: n * copies }, (_, i) =>
+      `<div class="tw-item" data-i="${i}">${esc(fmt(values[i % n]))}</div>`).join('')}<div class="tw-pad"></div>`;
+    el.setAttribute('role', 'spinbutton');
+    el.setAttribute('aria-label', ariaLabel);
+    el.tabIndex = 0;
+    const items = [...el.querySelectorAll('.tw-item')];
+    let raf = 0, settleTimer = 0, current = -1;
+
+    const w = {
+      el, key, values,
+      indexOfValue: t => home + values.indexOf(key === 'h' ? t.h : key === 'm' ? t.m : (t.pm ? 'PM' : 'AM')),
+      index: () => Math.round(el.scrollTop / ROW),
+      value: () => values[((w.index() % n) + n) % n],
+      jumpTo(i, smooth) { el.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'auto' }); paint(); },
+      step(k) { w.jumpTo(w.index() + k, true); },
+      paint
+    };
+
+    // Curve rows like a drum: rotate and fade with distance from the centre band.
+    function paint() {
+      raf = 0;
+      const mid = el.scrollTop / ROW;
+      const lo = Math.max(0, Math.floor(mid) - 4), hi = Math.min(items.length - 1, Math.ceil(mid) + 4);
+      for (let i = lo; i <= hi; i++) {
+        const d = i - mid, ad = Math.min(Math.abs(d), 3.2);
+        items[i].style.transform = `rotateX(${(-d * 21).toFixed(2)}deg)`;
+        items[i].style.opacity = String(Math.max(0.14, 1 - ad * 0.3).toFixed(3));
+      }
+      const idx = Math.round(mid);
+      if (idx !== current) {
+        if (items[current]) items[current].classList.remove('on');
+        if (items[idx]) items[idx].classList.add('on');
+        current = idx;
+        el.setAttribute('aria-valuetext', String(fmt(w.value())));
+      }
+    }
+    function settle() {
+      settleTimer = 0;
+      if (drag) return;
+      const i = w.index();
+      if (Math.abs(el.scrollTop - i * ROW) > 1) { el.scrollTo({ top: i * ROW, behavior: 'smooth' }); return; }
+      // Loop: quietly move back to the middle copy so the wheel never runs out.
+      if (loop && (i < n || i >= n * (copies - 1))) { el.scrollTop = (home + (((i % n) + n) % n)) * ROW; paint(); }
+      onSettle(w);
+    }
+    el.addEventListener('scroll', () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 130);
+    }, { passive: true });
+
+    // Mouse drag (touch and trackpads scroll natively).
+    let drag = null;
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { y: e.clientY, top: el.scrollTop, moved: false };
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dy) > 3) drag.moved = true;
+      el.scrollTop = drag.top - dy;
+    });
+    const endDrag = e => {
+      if (!drag) return;
+      const moved = drag.moved;
+      drag = null;
+      el.classList.remove('dragging');
+      if (moved) { settle(); return; }
+      // A click (no drag) on a row turns the wheel to it.
+      const it = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tw-item');
+      if (it && el.contains(it)) w.jumpTo(+it.dataset.i, true);
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('click', e => {
+      // Non-mouse clicks (keyboard-less touch taps)
+      if (e.pointerType === 'mouse') return;
+      const it = e.target.closest('.tw-item');
+      if (it) w.jumpTo(+it.dataset.i, true);
+    });
+    return w;
+  }
+
+  function onSettle() {
+    if (!S) return;
+    const [hw, mw, pw] = S.wheels;
+    S.t = { h: hw.value(), m: mw.value(), pm: pw.value() === 'PM' };
+    S.empty = false;
+    commit(toValue(S.t));
+    S.pop.querySelector('.tw-title').textContent = label(S.t);
   }
 
   function open(input, btn, focus) {
     close();
     const cur = parse(input.value);
     const pop = document.createElement('div');
-    pop.className = 'dp-pop tp-pop';
+    pop.className = 'dp-pop tw-pop';
     pop.id = uid('tp');
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', btn.getAttribute('aria-label'));
     document.body.appendChild(pop);
-    S = { input, btn, pop, t: cur || { h: 9, m: 0, pm: false }, empty: !cur };
+    const t = cur || { h: 9, m: 0, pm: false };
+    S = { input, btn, pop, t, empty: !cur, wheels: [] };
+    pop.innerHTML = `
+      <div class="tw-head">
+        <button type="button" class="tw-link muted" data-clear>Clear</button>
+        <span class="tw-title" aria-live="polite">${cur ? esc(label(t)) : esc(btn.dataset.name || 'Time')}</span>
+        <button type="button" class="tw-link strong" data-done>Done</button>
+      </div>
+      <div class="tw-body" style="--row:${ROW}px;--rows:${VISIBLE}">
+        <div class="tw-band" aria-hidden="true"></div>
+        <div class="tw-wheel tw-h"></div><div class="tw-colon" aria-hidden="true">:</div>
+        <div class="tw-wheel tw-m"></div>
+        <div class="tw-wheel tw-p"></div>
+      </div>`;
+    const body = pop.querySelector('.tw-body');
+    S.wheels = [
+      makeWheel(body.querySelector('.tw-h'), HOURS, v => v, true, 'h', 'Hour'),
+      makeWheel(body.querySelector('.tw-m'), MINUTES, pad, true, 'm', 'Minute'),
+      makeWheel(body.querySelector('.tw-p'), ['AM', 'PM'], v => v, false, 'p', 'AM or PM')
+    ];
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', pop.id);
     input.closest('.tpick').classList.add('open');
-    render();
+    S.wheels.forEach(w => w.jumpTo(w.indexOfValue(t), false));
     place();
-    scrollSelected(false);
-    if (focus) (pop.querySelector('.tp-col [aria-selected="true"]') || pop.querySelector('.tp-col button')).focus({ preventScroll: true });
+    if (focus) S.wheels[0].el.focus({ preventScroll: true });
     pop.addEventListener('mousedown', e => { if (!e.target.closest('button')) e.preventDefault(); });
     pop.addEventListener('click', onClick);
     pop.addEventListener('keydown', onKey);
@@ -106,85 +229,37 @@
   function commit(value) {
     const { input } = S;
     if (input.value === value) return;
+    S.committing = true;
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    S.committing = false;
   }
 
-  const col = (name, aria, items) => `<div class="tp-col" role="listbox" aria-label="${aria}" data-col="${name}">${items.join('')}</div>`;
-  const opt = (on, attrs, text, aria) => `<button type="button" role="option" class="tp-opt${on ? ' sel' : ''}" aria-selected="${on}" tabindex="${on ? 0 : -1}" ${attrs} aria-label="${esc(aria)}">${text}</button>`;
-
-  function render() {
-    const { pop, t, empty } = S;
-    const on = !empty;
-    const minutes = MINUTES.includes(t.m) ? MINUTES : [...MINUTES, t.m].sort((a, b) => a - b);
-    pop.innerHTML = `
-      <div class="tp-readout${empty ? ' empty' : ''}" aria-live="polite">
-        <span class="tp-ico">${icon('clock')}</span>
-        <span class="tp-time">${empty ? 'No time set' : `${t.h}<i>:</i>${pad(t.m)}`}</span>
-        ${empty ? '' : `<span class="tp-mer">${t.pm ? 'PM' : 'AM'}</span>`}
-      </div>
-      <div class="tp-cols">
-        <div class="tp-colwrap"><span class="tp-colhead">Hour</span>${col('h', 'Hour', HOURS.map(h => opt(on && t.h === h, `data-h="${h}"`, h, `${h} o’clock`)))}</div>
-        <div class="tp-colwrap"><span class="tp-colhead">Minute</span>${col('m', 'Minute', minutes.map(m => opt(on && t.m === m, `data-m="${m}"`, pad(m), `${m} minutes`)))}</div>
-        <div class="tp-colwrap tp-ampm"><span class="tp-colhead">&nbsp;</span>${col('p', 'AM or PM', [opt(on && !t.pm, 'data-p="am"', 'AM', 'AM'), opt(on && t.pm, 'data-p="pm"', 'PM', 'PM')])}</div>
-      </div>
-      <div class="tp-quick" role="group" aria-label="Common times">${QUICK.map(([v, l]) => `<button type="button" class="tp-chip${!empty && toValue(t) === v ? ' on' : ''}" data-quick="${v}">${l}</button>`).join('')}</div>
-      <div class="dp-foot">
-        <button type="button" class="dp-link" data-now>Now</button>
-        <button type="button" class="dp-link muted" data-clear>Clear</button>
-        <button type="button" class="btn btn-primary btn-sm tp-done" data-done>Done</button>
-      </div>`;
-  }
-
-  function scrollSelected(smooth) {
-    S.pop.querySelectorAll('.tp-col').forEach(c => {
-      const s = c.querySelector('.sel'); if (!s) return;
-      c.scrollTo({ top: s.offsetTop - c.clientHeight / 2 + s.offsetHeight / 2, behavior: smooth ? 'smooth' : 'auto' });
-    });
-  }
-
-  function set(patch, focusSel) {
-    const colName = focusSel && focusSel.closest('.tp-col') && focusSel.closest('.tp-col').dataset.col;
-    Object.assign(S.t, patch);
-    S.empty = false;
-    commit(toValue(S.t));
-    const scrolls = [...S.pop.querySelectorAll('.tp-col')].map(c => c.scrollTop);
-    render();
-    S.pop.querySelectorAll('.tp-col').forEach((c, i) => { c.scrollTop = scrolls[i]; });
-    scrollSelected(true);
-    if (colName) { const f = S.pop.querySelector(`.tp-col[data-col="${colName}"] .sel`); if (f) f.focus({ preventScroll: true }); }
+  function done() {
+    if (!S) return;
+    if (S.empty) commit(toValue(S.t));
+    close(true);
   }
 
   function onClick(e) {
     const b = e.target.closest('button');
     if (!b || !S) return;
-    if (b.dataset.h) return set({ h: +b.dataset.h }, b);
-    if (b.dataset.m) return set({ m: +b.dataset.m }, b);
-    if (b.dataset.p) return set({ pm: b.dataset.p === 'pm' }, b);
-    if (b.dataset.quick) { set(parse(b.dataset.quick)); return close(true); }
-    if (b.hasAttribute('data-now')) { const d = new Date(); set(parse(`${pad(d.getHours())}:${pad(d.getMinutes())}`)); return close(true); }
     if (b.hasAttribute('data-clear')) { commit(''); return close(true); }
-    if (b.hasAttribute('data-done')) { if (S.empty) commit(toValue(S.t)); return close(true); }
+    if (b.hasAttribute('data-done')) return done();
   }
 
   function onKey(e) {
     if (!S) return;
-    const c = e.target.closest('.tp-col');
-    if (!c) { if (e.key === 'Enter' && e.target.closest('button')) { e.preventDefault(); e.target.closest('button').click(); } return; }
-    const opts = [...c.querySelectorAll('.tp-opt')];
-    const i = opts.indexOf(e.target.closest('.tp-opt'));
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const wi = S.wheels.findIndex(w => w.el === e.target);
+    if (wi < 0) { if (e.key === 'Enter' && e.target.closest('button')) { e.preventDefault(); e.target.closest('button').click(); } return; }
+    const w = S.wheels[wi];
+    const steps = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 };
+    if (e.key in steps) { e.preventDefault(); w.step(steps[e.key]); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      const n = opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length];
-      n.click();
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const cols = [...S.pop.querySelectorAll('.tp-col')];
-      const nc = cols[(cols.indexOf(c) + (e.key === 'ArrowRight' ? 1 : -1) + cols.length) % cols.length];
-      (nc.querySelector('.sel') || nc.querySelector('.tp-opt')).focus();
-    } else if (e.key === 'Enter') { e.preventDefault(); if (S.empty) commit(toValue(S.t)); close(true); }
-    else if (e.key === ' ') { e.preventDefault(); e.target.closest('button').click(); }
+      S.wheels[(wi + (e.key === 'ArrowRight' ? 1 : -1) + S.wheels.length) % S.wheels.length].el.focus();
+    } else if (e.key === 'Enter') { e.preventDefault(); done(); }
   }
 
   document.addEventListener('pointerdown', e => {
@@ -196,7 +271,7 @@
     if (!S) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (e.key === 'Tab' && S.pop.contains(document.activeElement)) {
-      const f = [...S.pop.querySelectorAll('button')].filter(b => b.tabIndex !== -1);
+      const f = [...S.pop.querySelectorAll('button, .tw-wheel')];
       const i = f.indexOf(document.activeElement);
       e.preventDefault(); e.stopPropagation();
       f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();

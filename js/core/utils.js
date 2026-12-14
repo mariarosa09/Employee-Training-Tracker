@@ -86,7 +86,22 @@
       .map(w => w[0].toUpperCase()).join('') || '?';
   }
 
+  /* ---------- Table pagination ---------- */
+  const TABLE_PAGE_SIZE = 25;
+  /** Slice one page out of a list: { items, page, pages, total, from, to }. */
+  function paginate(list, page = 1, per = TABLE_PAGE_SIZE) {
+    const pages = Math.max(1, Math.ceil(list.length / per));
+    const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+    return { items: list.slice((p - 1) * per, p * per), page: p, pages, total: list.length, from: list.length ? (p - 1) * per + 1 : 0, to: Math.min(p * per, list.length) };
+  }
+  /** Current page held on a state object; it returns to page 1 whenever the filter key changes. */
+  function pageFor(holder, filterKey) {
+    if (holder._pageKey !== filterKey) { holder._pageKey = filterKey; holder.page = 1; }
+    return holder.page || 1;
+  }
+
   App.core.utils = {
+    TABLE_PAGE_SIZE, paginate, pageFor,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
     csvCell, toCSV, fileSafe, colorFor, initials

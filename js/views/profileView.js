@@ -3,7 +3,7 @@
   'use strict';
   const { ORG_STATUSES, PROJECT_STATUSES, SKILL_TYPES } = App.core.constants;
   const { esc, plural, slug, fmtDate, fmtBytes, yearOf, byDateDesc } = App.core.utils;
-  const { icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList } = App.views.components;
+  const { icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager } = App.views.components;
 
   const TABS = [
     ['overview', 'Overview'], ['resume', 'Resume'], ['training', 'Training Records'],
@@ -20,7 +20,7 @@
       searchKeys: ['title', 'category', 'notes'],
       sortOptions: [['date-desc', 'Newest first'], ['date-asc', 'Oldest first'], ['title-asc', 'Course (A–Z)'], ['title-desc', 'Course (Z–A)']],
       columns: [
-        { key: 'title', label: 'Training Course', strong: true },
+        { key: 'title', label: 'Training Course' },
         { key: 'date', label: 'Date/Year Completed', fmt: 'date' },
         { key: 'category', label: 'Training Category' },
         { key: 'notes', label: 'Notes', cls: 'col-notes' }
@@ -183,12 +183,12 @@
       </div>
       <div data-region="rows"></div></section>`;
   }
-  function recordRows(def, items, total) {
+  function recordRows(def, items, total, pg) {
     if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, 'Use the + button to add the first one.');
     if (!items.length) return emptyState('No matching records', 'Try a different search or filter.');
-    return `<p class="muted small result-count">${plural(items.length, 'record')}</p><div class="table-wrap"><table class="table table-cards">
+    return `<div class="table-wrap"><table class="table table-cards">
       <thead><tr>${def.columns.map(c => `<th>${esc(c.label)}</th>`).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowActions(it.id)}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowActions(it.id)}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'records')}`;
   }
 
   /* ---------- Resume file upload ---------- */
@@ -231,12 +231,16 @@
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);
     return `
       <section class="card">
-        <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">Summary, career objectives, and relevant background. The summary also appears on the directory card.</p></div>
+        <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
           <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
-        <div class="resume-summary">
-          <div><h3 class="h3">Professional summary</h3><p class="pre">${r.summary ? esc(r.summary) : '<span class="muted">Not provided yet.</span>'}</p></div>
-          <div><h3 class="h3">Career objectives</h3><p class="pre">${r.objective ? esc(r.objective) : '<span class="muted">Not provided.</span>'}</p></div>
-          <div><h3 class="h3">Relevant professional background</h3><p class="pre">${r.background ? esc(r.background) : '<span class="muted">Not provided.</span>'}</p></div>
+        <div class="summary-cards">
+          ${[['user', 'Professional summary', r.summary, 'Not provided yet.'],
+             ['star', 'Career objectives', r.objective, 'Not provided.'],
+             ['briefcase', 'Relevant professional background', r.background, 'Not provided.']].map(([ic, title, text, none]) => `
+          <article class="summary-card">
+            <div class="summary-card-head"><span class="summary-ico" aria-hidden="true">${icon(ic)}</span><h3>${title}</h3></div>
+            <p class="pre${text ? '' : ' muted'}">${text ? esc(text) : none}</p>
+          </article>`).join('')}
         </div>
       </section>
 

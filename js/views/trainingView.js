@@ -3,7 +3,7 @@
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
   const { esc, plural, fmtDate, timeRange } = App.core.utils;
-  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel } = App.views.components;
+  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel, pager } = App.views.components;
 
   /** vm: { s, total, upcoming, completed, totals:{attended,registered}, rate, cats, years } */
   function page(vm) {
@@ -37,14 +37,14 @@
       <button type="button" class="fab" data-action="add" aria-label="Add training course"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add training course</span></button>`;
   }
 
-  /** rows: [{ c, st }] */
-  function rows(list, total) {
+  /** rows: [{ c, st }] for the current page; pg from utils.paginate */
+  function rows(list, total, pg) {
     if (!total) return emptyState('No training courses yet', 'Add a training course to start tracking attendance.');
     if (!list.length) return emptyState('No matching training courses', 'Try a different search, category, status, or date range.');
-    return `<p class="muted small result-count">${plural(list.length, 'course')}</p><div class="table-wrap"><table class="table table-cards course-table">
+    return `<div class="table-wrap"><table class="table table-cards course-table">
       <thead><tr><th>Training Course</th><th>Category</th><th>Date &amp; Time</th><th>Venue</th><th>Status</th><th class="num">Registered</th><th class="num">Attended</th><th>Attendance</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map(({ c, st }) => `<tr data-open="${esc(c.id)}" class="row-click">
-          <td data-label="Training Course"><a class="strong-link" href="#/course/${esc(c.id)}">${esc(c.title)}</a> ${sampleTag(c.isSample)}<div class="muted small">${esc(c.provider) || 'No provider listed'}</div></td>
+          <td data-label="Training Course"><a class="plain-link" href="#/course/${esc(c.id)}">${esc(c.title)}</a> ${sampleTag(c.isSample)}<div class="muted small">${esc(c.provider) || 'No provider listed'}</div></td>
           <td data-label="Category">${esc(c.category)}</td>
           <td data-label="Date &amp; Time">${esc(fmtDate(c.date))}<div class="muted small">${esc(timeRange(c))}</div></td>
           <td data-label="Venue">${esc(c.venue) || '—'}</td>
@@ -53,7 +53,7 @@
           <td data-label="Attended" class="num">${st.attended}</td>
           <td data-label="Attendance"><div class="mini-progress" title="${st.rate}% attended"><div style="width:${st.rate}%"></div></div><span class="small">${st.marked ? st.rate + '%' : '<span class="muted">Not taken</span>'}</span></td>
           <td class="col-actions"><div class="row-actions">${rowActionButtons(c.id, c.title)}</div></td>
-        </tr>`).join('')}</tbody></table></div>`;
+        </tr>`).join('')}</tbody></table></div>${pager(pg, 'courses')}`;
   }
 
   const categoriesBody = () => `<p class="muted">Categories are shared by training courses, training records, and conference records.</p>

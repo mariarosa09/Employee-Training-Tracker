@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
-  const { $, $$, esc, plural, pct, fmtDate, debounce } = App.core.utils;
+  const { $, $$, esc, plural, pct, fmtDate, debounce, paginate, pageFor } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -47,7 +47,8 @@
       const rows = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const draw = () => {
-        rows.innerHTML = V().training.rows(Course.list(s).map(c => ({ c, st: Course.stats(c) })), all.length);
+        const pg = paginate(Course.list(s), pageFor(s, JSON.stringify([s.q, s.cat, s.status, s.year, s.from, s.to, s.sort])));
+        rows.innerHTML = V().training.rows(pg.items.map(c => ({ c, st: Course.stats(c) })), all.length, pg);
         filters.refresh();
       };
 
@@ -58,6 +59,7 @@
       V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportCourses(s, 'csv'), () => exportCourses(s, 'pdf')));
       $('[data-action="categories"]', root).addEventListener('click', () => TrainingController.openCategories());
       rows.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, s, draw, rows)) return;
         const ed = ev.target.closest('[data-edit]'); if (ed) return TrainingController.openForm(Course.byId(ed.dataset.edit));
         const dl = ev.target.closest('[data-del]'); if (dl) return TrainingController.remove(Course.byId(dl.dataset.del));
         if (ev.target.closest('a')) return;

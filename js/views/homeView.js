@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { esc, plural, colorFor, initials } = App.core.utils;
-  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, moreButton } = App.views.components;
+  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, moreButton, pager } = App.views.components;
 
   const NAV = [['home', 'Home', 'users', 'Home'], ['training', 'Training Records', 'book', 'Training'], ['history', 'Attendance History', 'history', 'Attendance'], ['reports', 'Reports', 'chart', 'Reports']];
   const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}" data-label="${l}">${icon(i)}<span class="side-label">${short ? s : l}</span></a>`).join('');
@@ -12,7 +12,7 @@
    */
   function page(vm) {
     return pageHeader('Employee Directory',
-      `${plural(vm.total, 'employee')} · ${plural(vm.positionCount, 'position')}${vm.sampleCount ? ` · ${sampleTag(true)} ${vm.sampleCount} fictional sample records` : ''}`) +
+      `${plural(vm.total, 'employee')} · ${plural(vm.positionCount, 'position')}`) +
       `<button type="button" class="fab" data-action="add" aria-label="Add employee"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add employee</span></button>` +
       `<section class="card toolbar-card">
         <div class="toolbar">
@@ -71,12 +71,12 @@
         <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
 
-  /** vm: { items, total, matched, viewMode } */
+  /** vm: { items, total, matched, viewMode, pg } (pg: table pagination) */
   function results(vm) {
     if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`);
     if (!vm.matched) return emptyState('No matching employees', 'Try a different name or position, or clear the filter.');
     const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
-    return body + moreButton(vm.items.length, vm.matched);
+    return body + (vm.viewMode === 'table' ? pager(vm.pg, 'employees') : moreButton(vm.items.length, vm.matched));
   }
 
   App.views.layout = { nav };

@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe } = App.core.utils;
+  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -149,7 +149,8 @@
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
         const items = Emp.queryRecords(list(), { ...st, searchKeys: def.searchKeys, titleKey: def.titleKey, dateKey: def.dateKey });
-        rows.innerHTML = P.recordRows(def, items, list().length);
+        const pg = paginate(items, pageFor(st, JSON.stringify([emp.id, st.q, st.cat, st.status, st.sort])));
+        rows.innerHTML = P.recordRows(def, pg.items, list().length, pg);
       };
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
@@ -165,6 +166,7 @@
       $('[data-action="add"]', body).addEventListener('click', () => open());
       mountFab(body);
       rows.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, st, draw, rows)) return;
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(list().find(x => x.id === ed.dataset.edit));
         const dl = ev.target.closest('[data-del]');

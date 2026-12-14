@@ -1,7 +1,7 @@
 /* Controller: course detail — attendance checklist, drafts, saving, registrants. */
 (function (App) {
   'use strict';
-  const { $, esc, plural, uniqSorted, fmtDate, timeRange, debounce } = App.core.utils;
+  const { $, esc, plural, uniqSorted, fmtDate, timeRange, debounce, paginate, pageFor } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -32,10 +32,11 @@
       };
       const drawRows = () => {
         const saved = Att.marksFor(c.id);
-        rowsEl.innerHTML = CV.rows(filtered().map(e => {
+        const pg = paginate(filtered(), pageFor(af, JSON.stringify([c.id, af.q, af.pos, af.status])));
+        rowsEl.innerHTML = CV.rows(pg.items.map(e => {
           const cur = draft.map[e.id] || '';
           return { e, cur, changed: cur !== (saved[e.id] || ''), selected: selected.has(e.id) };
-        }), c.registered.length);
+        }), c.registered.length, pg);
       };
       const drawSaveBar = () => {
         const n = State.draftChanges(c).length;
@@ -76,6 +77,7 @@
       root.querySelectorAll('[data-action="registrants"]').forEach(b => b.addEventListener('click', () => CourseController.openRegistrants(c)));
 
       rowsEl.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, af, drawRows, rowsEl)) return;
         if (ev.target.closest('[data-action="registrants"]')) return CourseController.openRegistrants(c);
         const b = ev.target.closest('[data-mark]');
         if (!b) return;

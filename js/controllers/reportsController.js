@@ -53,8 +53,14 @@
         }
         return;
       }
-      out.innerHTML = R.employeeSummary(M().report.employeeSummaryRows(s.pos));
+      const drawSummary = () => {
+        const all = M().report.employeeSummaryRows(s.pos);
+        const pg = App.core.utils.paginate(all, App.core.utils.pageFor(s, 'emp|' + s.pos));
+        out.innerHTML = R.employeeSummary(pg.items, pg);
+      };
+      drawSummary();
       out.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, s, drawSummary, out)) return;
         const p = ev.target.closest('[data-pick]');
         if (p) { s.empId = p.dataset.pick; ReportsController.drawEmployee(body); window.scrollTo(0, 0); }
       });

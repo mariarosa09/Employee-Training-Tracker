@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED } = App.core.constants;
-  const { $, $$, esc, uniqSorted, yearOf, todayISO, debounce } = App.core.utils;
+  const { $, $$, esc, uniqSorted, yearOf, todayISO, debounce, paginate, pageFor } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -34,7 +34,7 @@
         positions: Emp.positions(),
         filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
-      const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root), countEl = $('[data-region="count"]', root);
+      const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const current = () => Att.sort(Att.filter(all, s), s);
       const draw = () => {
@@ -44,8 +44,8 @@
         // Cards count every record matching the other filters, so each status stays visible while one is selected.
         const base = Att.filter(all, { ...s, status: '' });
         sumEl.innerHTML = H.stats(ATT_STATUSES.map(st => [st, base.filter(r => r.status === st).length]), base.length, base.filter(r => ATTENDED.includes(r.status)).length, s.status);
-        countEl.textContent = all.length ? `${rows.length} of ${all.length} records` : '';
-        rowsEl.innerHTML = H.rows(rows.slice(0, s.limit), rows.length, all.length, s);
+        const pg = paginate(rows, pageFor(s, JSON.stringify([s.q, s.courseQ, s.status, s.cat, s.year, s.pos, s.empId, s.courseId, s.sort, s.dir])));
+        rowsEl.innerHTML = H.rows(pg.items, rows.length, all.length, s, pg);
       };
       $$('input[data-f]', root).forEach(el => el.addEventListener('input', debounce(() => { s[el.dataset.f] = el.value; s.limit = 100; draw(); }, 80)));
       $$('select[data-f]', root).forEach(el => el.addEventListener('change', () => { s[el.dataset.f] = el.value; s.limit = 100; draw(); }));
@@ -68,7 +68,7 @@
         }
         const fe = ev.target.closest('[data-femp]'); if (fe) { s.empId = fe.dataset.femp; s.limit = 100; return draw(); }
         const fc = ev.target.closest('[data-fcourse]'); if (fc) { s.courseId = fc.dataset.fcourse; s.limit = 100; return draw(); }
-        if (ev.target.closest('[data-more]')) { s.limit += 100; draw(); }
+        V().components.onPagerClick(ev, s, draw, rowsEl);
       });
       focusEl.addEventListener('click', ev => {
         const u = ev.target.closest('[data-unfocus]');
