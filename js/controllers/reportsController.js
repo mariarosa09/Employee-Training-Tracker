@@ -16,7 +16,7 @@
       root.querySelectorAll('[data-rtab]').forEach(b => b.addEventListener('click', () => { s.tab = b.dataset.rtab; ReportsController.show(); }));
       const body = $('[data-region="report"]', root);
       if (s.tab === 'training') ReportsController.drawTraining(body); else ReportsController.drawEmployee(body);
-      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => ReportsController.exportCSV(), () => ReportsController.exportPDF()));
+      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => ReportsController.exportCSV(), () => ReportsController.exportPDF(), () => ReportsController.exportCSV('xlsx')));
       $('[data-action="print"]', root).addEventListener('click', () => ReportsController.print());
     },
 
@@ -66,15 +66,19 @@
       });
     },
 
-    exportCSV() {
+    /** kind: 'csv' (default) or 'xlsx'. */
+    exportCSV(kind = 'csv') {
       const s = C().state.ui.reports, Report = M().report, P = V().print;
       if (s.tab === 'training') {
-        P.exportCSV(`training-report${s.year ? '-' + s.year : ''}-${todayISO()}.csv`, null, Report.trainingSections(Report.training(s.year), s.year), true);
+        P.exportSheet(kind, `training-report${s.year ? '-' + s.year : ''}-${todayISO()}.csv`, null, Report.trainingSections(Report.training(s.year), s.year), true,
+          { title: `Training Report${s.year ? ' — ' + s.year : ''}` });
       } else if (s.empId) {
         const e = M().employee.byId(s.empId);
-        P.exportCSV(`employee-report-${fileSafe(e.name)}-${todayISO()}.csv`, null, Report.employeeSections(e), true);
+        P.exportSheet(kind, `employee-report-${fileSafe(e.name)}-${todayISO()}.csv`, null, Report.employeeSections(e), true,
+          { title: `Employee Report — ${e.name}`, sub: e.position });
       } else {
-        P.exportCSV(`employee-development-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos).map(r => r.cells));
+        P.exportSheet(kind, `employee-development-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos).map(r => r.cells), false,
+          { title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions' });
       }
     },
 

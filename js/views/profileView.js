@@ -312,7 +312,7 @@
   /* ---------- Printable employee report (also used by Reports) ---------- */
   function report(e, s, skillGroups) {
     const r = e.resume;
-    const tbl = (headers, rows, empty) => rows.length ? `<div class="table-wrap"><table class="table ptable"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted small">${empty}</p>`;
+    const tbl = (headers, rows, empty) => rows.length ? `<div class="table-wrap">${App.views.print.table(headers, rows, 'table ptable')}</div>` : `<p class="muted small">${empty}</p>`;
     return `
       <section class="card report-section"><div class="report-id">${avatar(e, 'lg')}<div><h2>${esc(e.name)} ${sampleTag(e.isSample)}</h2>
         <p class="muted">${esc(e.position) || 'No position set'}${e.dateHired ? ' · Hired ' + esc(fmtDate(e.dateHired)) : ''}</p>

@@ -4,9 +4,18 @@
   const { $, esc, plural, toCSV, fmtDate } = App.core.utils;
   const { toast } = App.views.components;
 
-  function table(headers, rows) {
-    return `<table class="ptable"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
+  const isoDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  /** One printable cell: app date format, and status values as coloured pills. */
+  function cell(v, statusCol) {
+    const tone = statusCol && App.views.pdf && App.views.pdf.toneOf(v);
+    if (tone) return `<span class="pbadge pb-${tone}">${esc(v)}</span>`;
+    const text = isoDate(v) ? fmtDate(v) : (v == null ? '' : String(v));
+    return text.trim() ? esc(text) : '<span class="pnone">—</span>';
+  }
+  function table(headers, rows, cls = 'ptable') {
+    const status = headers.map(h => /status|attendance/i.test(h));
+    return `<table class="${cls}"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
   }
   /** Convert a sectioned CSV-style array into printable tables. */
   function sections(rows) {
@@ -25,10 +34,13 @@
   }
   function print(title, html, sub = '') {
     const root = $('#printRoot');
+    const stamp = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     root.innerHTML = `<div class="print-doc">
-      <header class="print-head"><h1>${esc(title)}</h1>
-      <p>${sub ? esc(sub) + ' · ' : ''}Employee Training Record and Resume Tracker · Generated ${esc(new Date().toLocaleString())}</p></header>
-      ${html}</div>`;
+      <div class="print-banner"><span class="pb-logo">TR</span><span class="pb-name"><strong>Training Record</strong><span>&amp; Resume Tracker</span></span>
+        <span class="pb-stamp">Generated ${esc(stamp)}</span></div>
+      <header class="print-head"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>
+      ${html}
+      <footer class="print-foot">Training Record &amp; Resume Tracker · ${esc(title)} · ${esc(new Date().toLocaleString())}</footer></div>`;
     document.body.classList.add('printing');
     const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -51,5 +63,22 @@
     toast(`Exported${sectioned ? '' : ' ' + plural(rows.length, 'record')} to ${filename}`);
   }
 
-  App.views.print = { table, sections, print, download, exportCSV };
+  /**
+   * Styled Excel workbook (.xlsx): brand title band, blue header row, zebra rows, coloured statuses.
+   * opts: { title, sub }. Same arguments as exportCSV otherwise; a .csv filename becomes .xlsx.
+   */
+  function exportExcel(filename, headers, rows, sectioned, opts = {}) {
+    const appRows = rows.map(r => r.map(v => (isoDate(v) ? fmtDate(v) : v)));
+    const X = App.views.xlsx;
+    const blocks = sectioned ? X.blocksFromSections(appRows) : [{ kind: 'table', headers, rows: appRows }];
+    const name = filename.replace(/\.csv$/i, '') + '.xlsx';
+    download(name, X.build({ title: opts.title || 'Export', sub: opts.sub, blocks }));
+    toast(`Exported${sectioned ? '' : ' ' + plural(rows.length, 'record')} to ${name}`);
+  }
+  /** Export as 'xlsx' or 'csv' with one call (kind comes from the Export menu). */
+  function exportSheet(kind, filename, headers, rows, sectioned, opts) {
+    return kind === 'xlsx' ? exportExcel(filename, headers, rows, sectioned, opts) : exportCSV(filename, headers, rows, sectioned);
+  }
+
+  App.views.print = { table, sections, print, download, exportCSV, exportExcel, exportSheet };
 })(window.App);

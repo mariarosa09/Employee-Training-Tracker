@@ -155,7 +155,7 @@
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
       const exp = $('[data-action="export-records"]', body);
-      if (exp) V().menu.attach(exp, V().menu.exportItems(() => exportTraining(emp, 'csv'), () => exportTraining(emp, 'pdf')));
+      if (exp) V().menu.attach(exp, V().menu.exportItems(() => exportTraining(emp, 'csv'), () => exportTraining(emp, 'pdf'), () => exportTraining(emp, 'xlsx')));
       const open = item => {
         if (key === 'trainings') return openTrainingRecordForm(emp, item);
         editSubRecord({
@@ -427,7 +427,7 @@
   /** Export this employee's training record as CSV or PDF. */
   function exportTraining(emp, kind) {
     const ex = trainingExport(emp);
-    if (kind === 'csv') return V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: ex.title, sub: emp.position });
     V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
   }
   function downloadItems(emp) {
@@ -437,7 +437,8 @@
       ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name)).catch(() => toast('The stored file could not be read.', 'error')) }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
-      { label: 'Training record (CSV)', sub: 'Opens in Excel or Google Sheets', icon: 'sheet', run: () => exportTraining(emp, 'csv') },
+      { label: 'Training record (Excel)', sub: 'Formatted .xlsx with colours and filters', icon: 'sheet', run: () => exportTraining(emp, 'xlsx') },
+      { label: 'Training record (CSV)', sub: 'Plain data for any spreadsheet app', icon: 'sheet', run: () => exportTraining(emp, 'csv') },
       { label: 'Training record (PDF)', sub: 'Ready to share or print', icon: 'file', run: () => exportTraining(emp, 'pdf') }
     ];
   }

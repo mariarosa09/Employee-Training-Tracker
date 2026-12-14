@@ -77,9 +77,10 @@
   window.addEventListener('hashchange', () => close());
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) { e.preventDefault(); e.stopPropagation(); close(true); } }, true);
 
-  /** Standard Export menu: CSV and PDF. */
-  const exportItems = (csv, pdf) => () => [
-    { label: 'CSV file', sub: 'Opens in Excel or Google Sheets', icon: 'sheet', run: csv },
+  /** Standard Export menu: Excel, CSV and PDF. */
+  const exportItems = (csv, pdf, xlsx) => () => [
+    ...(xlsx ? [{ label: 'Excel workbook', sub: 'Formatted .xlsx with colours and filters', icon: 'sheet', run: xlsx }] : []),
+    { label: 'CSV file', sub: 'Plain data for any spreadsheet app', icon: 'sheet', run: csv },
     { label: 'PDF document', sub: 'Ready to share or print', icon: 'file', run: pdf }];
 
   App.views.menu = { attach, close, exportItems };

@@ -71,12 +71,12 @@
         <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
 
-  /** vm: { items, total, matched, viewMode, pg } (pg: table pagination) */
+  /** vm: { items, total, matched, viewMode, pg } (pg: pagination for cards and table) */
   function results(vm) {
     if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`);
     if (!vm.matched) return emptyState('No matching employees', 'Try a different name or position, or clear the filter.');
     const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
-    return body + (vm.viewMode === 'table' ? pager(vm.pg, 'employees') : moreButton(vm.items.length, vm.matched));
+    return body + pager(vm.pg, 'employees');
   }
 
   App.views.layout = { nav };

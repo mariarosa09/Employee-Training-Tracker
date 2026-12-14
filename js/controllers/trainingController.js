@@ -19,7 +19,7 @@
     if (s.q) parts.push(`Search: “${s.q}”`);
     [['cat', 'Category'], ['status', 'Status'], ['year', 'Year'], ['from', 'From'], ['to', 'To']].forEach(([k, l]) => { if (s[k]) parts.push(`${l}: ${/^\d{4}-\d{2}-\d{2}$/.test(s[k]) ? fmtDate(s[k]) : s[k]}`); });
     const ex = M().report.buildExport({ type: 'courses', list });
-    if (kind === 'csv') return V().print.exportCSV(ex.filename, ex.headers, ex.rows);
+    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: 'Training Records', sub: parts.length ? 'Filters — ' + parts.join(' · ') : 'All training courses' });
     // The PDF keeps the columns that fit on a landscape page.
     const keep = ['Training Course', 'Training Category', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %'];
     const idx = keep.map(h => ex.headers.indexOf(h));
@@ -56,7 +56,7 @@
       $$('select[data-filter], input[type=date][data-filter]', root).forEach(el => el.addEventListener('change', e => { s[el.dataset.filter] = e.target.value; draw(); }));
       $('[data-action="clear"]', root).addEventListener('click', () => { Object.assign(s, { q: '', cat: '', status: '', year: '', from: '', to: '' }); TrainingController.show(); });
       $('[data-action="add"]', root).addEventListener('click', () => TrainingController.openForm());
-      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportCourses(s, 'csv'), () => exportCourses(s, 'pdf')));
+      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportCourses(s, 'csv'), () => exportCourses(s, 'pdf'), () => exportCourses(s, 'xlsx')));
       $('[data-action="categories"]', root).addEventListener('click', () => TrainingController.openCategories());
       rows.addEventListener('click', ev => {
         if (V().components.onPagerClick(ev, s, draw, rows)) return;

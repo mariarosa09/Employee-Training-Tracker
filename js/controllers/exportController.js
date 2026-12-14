@@ -19,6 +19,7 @@
         const ex = M.report.buildExport(o);
         $('[data-preview]', m.el).innerHTML = X.preview(ex);
         $('[data-csv]', m.el).disabled = !ex.rows.length;
+        $('[data-xlsx]', m.el).disabled = !ex.rows.length;
         $('[data-pdf]', m.el).disabled = !ex.rows.length;
       };
       m.el.addEventListener('change', e => {
@@ -31,6 +32,11 @@
       $('[data-csv]', m.el).addEventListener('click', () => {
         const ex = M.report.buildExport(o);
         V.print.exportCSV(ex.filename, ex.headers, ex.rows);
+        m.close();
+      });
+      $('[data-xlsx]', m.el).addEventListener('click', () => {
+        const ex = M.report.buildExport(o);
+        V.print.exportExcel(ex.filename, ex.headers, ex.rows, false, { title: ex.title, sub: ex.filterText });
         m.close();
       });
       $('[data-pdf]', m.el).addEventListener('click', () => {
