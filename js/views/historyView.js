@@ -8,10 +8,11 @@
   /** vm: { s, cats, years, positions } */
   function page(vm) {
     const s = vm.s;
-    return pageHeader('Attendance History', 'Every recorded attendance mark across all training courses. Select an employee or course name to focus on it.',
+    return pageHeader('Attendance History', '',
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
        <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
-      `<section class="card">
+      `<div class="att-stats" data-region="summary" role="group" aria-label="Filter by attendance status"></div>
+      <section class="card">
         <div class="toolbar">
           ${searchBox('data-f="q"', 'Search employee name', s.q)}
           ${filterButton('historyFilters', vm.filtersOpen, vm.activeFilters)}
@@ -24,7 +25,7 @@
           <label class="pf-field"><span>Position</span><select data-f="pos">${optionList(vm.positions, s.pos, 'All positions')}</select></label>
           <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="reset">Reset filters</button></div>`)}
         <div class="focus-chips" data-region="focus"></div>
-        <div class="history-summary" data-region="summary" aria-live="polite"></div>
+        <p class="muted small result-count" data-region="count" aria-live="polite"></p>
         <div data-region="rows"></div>
       </section>`;
   }
@@ -34,8 +35,15 @@
       (course ? `<span class="focus-chip">${icon('book')}Course: <strong>${esc(course.title)}</strong> <a href="#/course/${esc(course.id)}" class="small">Open course</a><button type="button" class="icon-btn" data-unfocus="course" aria-label="Show all courses">${icon('x')}</button></span>` : '');
   }
 
-  function summary(shown, total, counts, attended) {
-    return `<span><strong>${shown}</strong> of ${total} records</span>${counts.map(([k, v]) => `${badge(k, slug(k))}<span class="small">${v}</span>`).join('')}<span class="small muted">Attendance rate ${pct(attended, shown)}%</span>`;
+  /** Clickable status cards (like the course attendance summary). counts: [[status, n]], status: active filter. */
+  function stats(counts, total, attended, status) {
+    const rate = pct(attended, total);
+    const card = (st, n) => `<button type="button" class="att-stat ms-${slug(st)}${status === st ? ' on' : ''}" data-status="${esc(st)}" aria-pressed="${status === st}" title="${status === st ? 'Show all statuses' : 'Show only ' + esc(st)}">
+        <span class="as-lbl">${esc(st)}</span><span class="as-val">${n}</span><span class="as-sub">${pct(n, total)}% of records</span></button>`;
+    return counts.map(([st, n]) => card(st, n)).join('') +
+      `<button type="button" class="att-stat as-rate${status ? '' : ' on'}" data-status="" aria-pressed="${!status}" title="Show all statuses">
+        <span class="as-lbl">Attendance rate</span><span class="as-val">${rate}%</span>
+        <span class="as-bar" aria-hidden="true"><i style="width:${rate}%"></i></span><span class="as-sub">${attended} of ${total} attended</span></button>`;
   }
 
   function rows(list, matched, total, s) {
@@ -53,5 +61,5 @@
         <td data-label="Attendance">${statusBadge(r.status)}</td></tr>`).join('')}</tbody></table></div>${moreButton(list.length, matched)}`;
   }
 
-  App.views.history = { page, focusChips, summary, rows };
+  App.views.history = { page, focusChips, stats, rows };
 })(window.App);

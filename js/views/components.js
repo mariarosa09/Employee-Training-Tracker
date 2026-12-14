@@ -68,8 +68,13 @@
   function emptyState(title, text = '', action = '') {
     return `<div class="empty"><div class="empty-icon">${icon('search')}</div><h3>${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}${action}</div>`;
   }
+  /** Page title with its last word set in the serif italic accent (e.g. Training *Records*). */
+  function accentTitle(title) {
+    const i = title.lastIndexOf(' ');
+    return i < 0 ? `<span class="serif-accent">${esc(title)}</span>` : `${esc(title.slice(0, i))} <span class="serif-accent">${esc(title.slice(i + 1))}</span>`;
+  }
   function pageHeader(title, sub = '', actions = '') {
-    return `<div class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;
+    return `<div class="page-head"><div><h1>${accentTitle(title)}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;
   }
   const backLink = (href, label) => `<a href="${href}" class="back-link">${icon('back')} ${esc(label)}</a>`;
   const rowActionButtons = (id, label = '') =>

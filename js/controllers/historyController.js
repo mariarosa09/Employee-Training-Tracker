@@ -34,18 +34,30 @@
         positions: Emp.positions(),
         filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
-      const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root);
+      const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root), countEl = $('[data-region="count"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const current = () => Att.sort(Att.filter(all, s), s);
       const draw = () => {
         filters.refresh();
         const rows = current();
         focusEl.innerHTML = H.focusChips(s.empId && Emp.byId(s.empId), s.courseId && Course.byId(s.courseId));
-        sumEl.innerHTML = H.summary(rows.length, all.length, ATT_STATUSES.map(st => [st, rows.filter(r => r.status === st).length]), rows.filter(r => ATTENDED.includes(r.status)).length);
+        // Cards count every record matching the other filters, so each status stays visible while one is selected.
+        const base = Att.filter(all, { ...s, status: '' });
+        sumEl.innerHTML = H.stats(ATT_STATUSES.map(st => [st, base.filter(r => r.status === st).length]), base.length, base.filter(r => ATTENDED.includes(r.status)).length, s.status);
+        countEl.textContent = all.length ? `${rows.length} of ${all.length} records` : '';
         rowsEl.innerHTML = H.rows(rows.slice(0, s.limit), rows.length, all.length, s);
       };
       $$('input[data-f]', root).forEach(el => el.addEventListener('input', debounce(() => { s[el.dataset.f] = el.value; s.limit = 100; draw(); }, 80)));
       $$('select[data-f]', root).forEach(el => el.addEventListener('change', () => { s[el.dataset.f] = el.value; s.limit = 100; draw(); }));
+      // A status card filters the table; clicking the active card (or the rate card) shows every status again.
+      sumEl.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-status]');
+        if (!b) return;
+        const next = b.dataset.status && b.dataset.status !== s.status ? b.dataset.status : '';
+        const sel = $('select[data-f="status"]', root);
+        if (sel) { sel.value = next; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        else { s.status = next; s.limit = 100; draw(); }
+      });
       $('[data-action="reset"]', root).addEventListener('click', () => { State.resetHistoryFilters(); HistoryController.show(); });
       rowsEl.addEventListener('click', ev => {
         const so = ev.target.closest('[data-sort]');

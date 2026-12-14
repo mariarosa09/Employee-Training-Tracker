@@ -45,17 +45,36 @@
       const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
       t.setAttribute('aria-expanded', String(!collapsed));
       t.setAttribute('aria-label', label);
-      t.title = label;
+      t.dataset.label = label;
       if (persist) { Store.prefs().sidebarCollapsed = collapsed; Store.save(); }
     },
 
     go(hash) { if (location.hash === hash) Router.route(); else location.hash = hash; },
 
+    /** Reflect the current theme on the toggle buttons (the label says what a click switches to). */
+    syncTheme() {
+      const light = document.documentElement.getAttribute('data-theme') !== 'dark';
+      $$('[data-action="theme"]').forEach(b => {
+        b.setAttribute('aria-pressed', String(!light));
+        b.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+        if (b.dataset.label) b.dataset.label = light ? 'Dark theme' : 'Light theme';
+      });
+      $$('[data-theme-label]').forEach(l => { l.textContent = light ? 'Dark theme' : 'Light theme'; });
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = light ? '#2563eb' : '#0b1120';
+    },
     buildNav() {
       $('#sideNav').innerHTML = App.views.layout.nav(false);
       $('#bottomNav').innerHTML = App.views.layout.nav(true);
       $$('[data-action="data-menu"]').forEach(b => b.addEventListener('click', () => App.controllers.data.open()));
       Router.setSidebar(!!App.models.store.prefs().sidebarCollapsed, false);
+      Router.syncTheme();
+      $$('[data-action="theme"]').forEach(b => b.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('etrt.theme', next); } catch (e) { /* storage blocked */ }
+        Router.syncTheme();
+      }));
       $('[data-action="toggle-sidebar"]').addEventListener('click', () =>
         Router.setSidebar(!$('.app').classList.contains('nav-collapsed'), true));
     }

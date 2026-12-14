@@ -127,13 +127,12 @@
       else if (fill) ops.push(`${rgb(fill)} rg ${p} f`);
       else ops.push(`${rgb(stroke || COLORS.line)} RG ${n(lw)} w ${p} S`);
     };
-    /** Status pill like the app's badges (dot + bold label). Returns its width. */
+    /** Status pill like the app's badges (bold label on a tinted pill). Returns its width. */
     doc.pill = (x, y, label, tone, size = 7) => {
       const [fg, bg] = TONES[tone] || TONES.gray;
-      const w = widthOf(label, size, true) + 18, h = size + 8;
+      const w = widthOf(label, size, true) + 14, h = size + 8;
       doc.roundRect(x, y, w, h, h / 2, { fill: bg });
-      doc.roundRect(x + 6, y + h / 2 - 2, 4, 4, 2, { fill: fg });
-      doc.text(x + 13, y + h / 2 + size * 0.36, label, { size, bold: true, color: fg });
+      doc.text(x + 7, y + h / 2 + size * 0.36, label, { size, bold: true, color: fg });
       return w;
     };
     /** Upper-case, letter-spaced label (like the app's table headers and stat labels). */
