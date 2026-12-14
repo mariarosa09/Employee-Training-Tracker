@@ -70,6 +70,9 @@
   };
   const TAB_TO_SECTION = { training: 'trainings', conferences: 'conferences', certifications: 'certifications', organizations: 'organizations' };
 
+  /** Export menu button (Excel / CSV / PDF) shown at the top right of each profile section. */
+  const exportBtn = what => `<div class="section-actions"><button type="button" class="btn btn-secondary" data-action="export-records" aria-label="Export ${esc(what)}">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button></div>`;
+
   /** Floating Add button for a profile section (moved to the page root by the controller). */
   const addFab = label => `<button type="button" class="fab" data-action="add" aria-label="${esc(label)}"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">${esc(label)}</span></button>`;
 
@@ -171,9 +174,7 @@
   function recordSection(def, key, st, cats) {
     return `<section class="card">
       <div class="section-head"><div><h2>${def.title}</h2>${def.intro ? `<p class="muted small">${def.intro}</p>` : ''}</div>
-        <div class="section-actions">
-          ${key === 'trainings' ? `<button type="button" class="btn btn-secondary" data-action="export-records">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>` : ''}
-        </div></div>
+        ${exportBtn(def.title.toLowerCase())}</div>
       ${addFab('Add ' + def.singular.toLowerCase())}
       <div class="toolbar">
         ${searchBox('data-filter="q"', 'Search ' + def.title.toLowerCase(), st.q)}
@@ -278,7 +279,7 @@
   /* ---------- Special projects ---------- */
   function projects(st, cats) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div></div>
+      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div>${exportBtn('special projects')}</div>
       ${addFab('Add special project')}
       <div class="toolbar">${searchBox('data-filter="q"', 'Search projects', st.q)}
         <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select>
@@ -300,7 +301,7 @@
   /* ---------- Others ---------- */
   function others(groups) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div></div>
+      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div>${exportBtn('other records')}</div>
       ${addFab('Add entry')}
       <div class="others-grid">${groups.map(g => `<div class="others-group">
         <div class="others-head"><h3 class="h3">${esc(g.cat === 'Hobby' ? 'Hobbies' : g.cat === 'Other' ? 'Other information' : g.cat + (g.cat.endsWith('s') ? '' : 's'))}</h3>

@@ -1846,10 +1846,10 @@ input[type=checkbox] { accent-color: var(--accent); }
 @media (max-width: 560px) { .pager { justify-content: center; } .pager-info { width: 100%; text-align: center; } }
 
 /* Generated documents (print view, document preview) keep their original status-pill dot */
-.doc-page .badge::before { display: inline-block; content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+.doc-page .badge::before { display: none; }
 .doc-page .badge { padding: 3px 10px 3px 8px; }
 @media print {
-  .badge::before { display: inline-block !important; content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+  .badge::before { display: none !important; }
   .badge { padding: 3px 10px 3px 8px; }
 }
 
@@ -1922,8 +1922,7 @@ input[type=checkbox] { accent-color: var(--accent); }
   .ptable tbody td:first-child { font-weight: 700; color: #0f172a; }
   .ptable td { color: #334155; }
   .pnone { color: #94a3b8; }
-  .pbadge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 99px; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
-  .pbadge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pbadge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
   .pb-green { color: #15803d; background: #dcfce7; } .pb-red { color: #b91c1c; background: #fee2e2; }
   .pb-amber { color: #92400e; background: #fef3c7; } .pb-slate { color: #475569; background: #e2e8f0; }
   .pb-blue { color: #1d4ed8; background: #dbeafe; } .pb-purple { color: #7e22ce; background: #f3e8ff; }

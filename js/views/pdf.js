@@ -155,13 +155,12 @@
       out.push('Q');
       ops.push(out.join('\n'));
     };
-    /** Status pill like the app's badges (dot + bold label). Returns its width. */
+    /** Status pill like the app's badges (bold label, no dot). Returns its width. */
     doc.pill = (x, y, label, tone, size = 7) => {
       const [fg, bg] = TONES[tone] || TONES.gray;
-      const w = widthOf(label, size, true) + 18, h = size + 8;
+      const w = widthOf(label, size, true) + 14, h = size + 8;
       doc.roundRect(x, y, w, h, h / 2, { fill: bg });
-      doc.roundRect(x + 6, y + h / 2 - 2, 4, 4, 2, { fill: fg });
-      doc.text(x + 13, y + h / 2 + size * 0.36, label, { size, bold: true, color: fg });
+      doc.text(x + 7, y + h / 2 + size * 0.36, label, { size, bold: true, color: fg });
       return w;
     };
     /** Upper-case, letter-spaced label (like the app's table headers and stat labels). */
@@ -279,7 +278,7 @@
       const hsize = Math.max(5.8, size - 1.4);
       const pad = 5, lh = size * 1.32, total = W - M * 2;
       const isStatusCol = headers.map(h => /status|attendance/i.test(h));
-      const pillW = v => widthOf(String(v), size - 1, true) + 18;
+      const pillW = v => widthOf(String(v), size - 1, true) + 14;
       let cols;
       if (o.widths) {
         const sum = o.widths.reduce((a, b) => a + b, 0);

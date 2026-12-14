@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor } = App.core.utils;
+  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -154,8 +154,7 @@
       };
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
-      const exp = $('[data-action="export-records"]', body);
-      if (exp) V().menu.attach(exp, V().menu.exportItems(() => exportTraining(emp, 'csv'), () => exportTraining(emp, 'pdf'), () => exportTraining(emp, 'xlsx')));
+      attachExport(body, emp, key);
       const open = item => {
         if (key === 'trainings') return openTrainingRecordForm(emp, item);
         editSubRecord({
@@ -341,6 +340,7 @@
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
       mountFab(body).addEventListener('click', () => open());
+      attachExport(body, emp, 'projects');
       rows.addEventListener('click', ev => {
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(emp.projects.find(p => p.id === ed.dataset.edit));
@@ -363,6 +363,7 @@
         dupCheck: (d, it) => emp.others.some(o => o !== it && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : ''
       });
       mountFab(body).addEventListener('click', () => open());
+      attachExport(body, emp, 'others');
       body.addEventListener('click', ev => {
         const ac = ev.target.closest('[data-addcat]');
         if (ac) return open(null, ac.dataset.addcat);
@@ -429,6 +430,45 @@
     const ex = trainingExport(emp);
     if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: ex.title, sub: emp.position });
     V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
+  }
+  /*
+   * Per-section exports (certifications, conferences, organizations, special projects, others).
+   * Excel/CSV include the employee's name and position on every row; the PDF puts them in the title.
+   */
+  const SECTION_EXPORTS = {
+    certifications: { title: 'Certifications', file: 'certifications', empty: 'No certifications.',
+      headers: ['Certification', 'Date/Year Completed', 'Provider / Issuing Organization', 'Notes'],
+      rows: emp => [...emp.certifications].sort(byDateDesc('date')).map(c => [c.name, c.date, c.provider, c.notes]) },
+    conferences: { title: 'Conferences Attended', file: 'conferences', empty: 'No conferences.',
+      headers: ['Training Course / Conference Title', 'Date/Year Completed', 'Training Category', 'Notes'],
+      rows: emp => [...emp.conferences].sort(byDateDesc('date')).map(c => [c.title, c.date, c.category, c.notes]) },
+    organizations: { title: 'Organizations', file: 'organizations', empty: 'No organizations.',
+      headers: ['Organization', 'Date Joined', 'Membership Status', 'Notes'],
+      rows: emp => [...emp.organizations].sort((a, b) => norm(a.name).localeCompare(norm(b.name))).map(o => [o.name, o.joined, o.status, o.notes]) },
+    projects: { title: 'Special Projects', file: 'special-projects', empty: 'No special projects.',
+      headers: ['Project', 'Project Category', 'Role', 'Date Started', 'Date Completed', 'Project Status', 'Description', 'Contributions and Achievements', 'Notes'],
+      rows: emp => [...emp.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.description, p.contributions, p.notes]) },
+    others: { title: 'Other Records', file: 'other-records', empty: 'No entries.',
+      headers: ['Category', 'Entry', 'Date/Year', 'Details'],
+      rows: emp => OTHER_CATEGORIES.flatMap(cat => emp.others.filter(o => (o.category || 'Other') === cat).map(o => [cat, o.title, o.date, o.details])) }
+  };
+  /** Export one profile section as 'xlsx', 'csv' or 'pdf'. */
+  function exportSection(emp, key, kind) {
+    if (key === 'trainings') return exportTraining(emp, kind);
+    const def = SECTION_EXPORTS[key];
+    const rows = def.rows(emp);
+    if (!rows.length) return toast(`There are no ${def.title.toLowerCase()} to export yet.`, 'warn');
+    const title = `${def.title} — ${emp.name}`;
+    const filename = `${def.file}-${fileSafe(emp.name)}-${todayISO()}.csv`;
+    if (kind !== 'pdf') {
+      return V().print.exportSheet(kind, filename, ['Employee Name', 'Position', ...def.headers], rows.map(r => [emp.name, emp.position, ...r]), false, { title, sub: emp.position });
+    }
+    V().pdfDocs.save(V().pdfDocs.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
+  }
+  /** Wire a section's Export button to the Excel / CSV / PDF menu. */
+  function attachExport(body, emp, key) {
+    const btn = $('[data-action="export-records"]', body);
+    if (btn) V().menu.attach(btn, V().menu.exportItems(() => exportSection(emp, key, 'csv'), () => exportSection(emp, key, 'pdf'), () => exportSection(emp, key, 'xlsx')));
   }
   function downloadItems(emp) {
     const f = emp.resume.file;
