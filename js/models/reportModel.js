@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED, SKILL_TYPES } = App.core.constants;
-  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime } = App.core.utils;
+  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime, listLines } = App.core.utils;
   const db = () => App.models.store.db;
   const Emp = () => App.models.employee;
   const Course = () => App.models.course;
@@ -93,12 +93,16 @@
         ['Conferences attended'], ['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], ...e.conferences.map(c => [c.title, c.date, c.category, c.notes]), [],
         ['Organizations'], ['Organization', 'Date Joined', 'Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
         ['Special projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Status', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.contributions]), [],
+        ['Project experience'], ['Project', 'Location', 'City', 'Listed Information', 'Description'], ...e.experience.map(x => [x.title, x.location, x.city, Report.bulletText(x.details), x.description]), [],
+        ['Others'], ['Category', 'Entry', 'Date/Year', 'Details'], ...e.others.map(o => [o.category || 'Other', o.title, o.date, o.details]), [],
         ['Resume — summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
-        ['Resume — education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.year]), [],
+        ['Resume — education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), [],
         ['Resume — previous employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
         ['Resume — skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
       ];
     },
+    /** Multi-line text as "• item" lines, for table cells. */
+    bulletText(v) { return listLines(v).map(l => '• ' + l).join('\n'); },
     skillsByType(e) {
       return SKILL_TYPES.map(t => ({ type: t, list: e.resume.skills.filter(x => (x.type || 'Other Competency') === t) }));
     },

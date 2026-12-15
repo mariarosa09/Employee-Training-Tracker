@@ -14,7 +14,7 @@
  *
  * Data model (one JSON object in LocalStorage):
  *   employees[]   – profile, resume, conferences, certifications, organizations,
- *                   projects, others, trainings[] (training records)
+ *                   projects, experience (project experience), others, trainings[] (training records)
  *   courses[]     – training courses, each with registered[] employee ids
  *   attendance{}  – attendance[courseId][employeeId] = 'Present' | 'Absent' | 'Late' | 'Excused'
  *   categories[]  – training categories (customisable)

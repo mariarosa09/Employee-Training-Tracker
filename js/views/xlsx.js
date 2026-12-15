@@ -24,14 +24,14 @@
       font(10, '475569', { i: true }),    // 3 meta
       font(11, '0F172A', { b: true }),    // 4 first column
       font(12, '1D4ED8', { b: true }),    // 5 section heading
-      font(10, '64748B'),                 // 6 note / stamp
+      font(10, '475569'),                 // 6 note
       ...TONE_FG.map(c => font(10, c, { b: true })) // 7.. tones
     ];
     const fills = [
       '<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>',
       solid('2563EB'),                                                    // 2 header
       // 3 title band: the app's brand gradient
-      '<fill><gradientFill degree="0"><stop position="0">' + color('1E40AF') + '</stop><stop position="1">' + color('3B82F6') + '</stop></gradientFill></fill>',
+      '<fill><gradientFill degree="0"><stop position="0">' + color('1E40AF') + '</stop><stop position="1">' + color('2563EB') + '</stop></gradientFill></fill>',
       solid('F6F8FF'),                                                    // 4 zebra
       ...TONE_BG.map(solid)                                               // 5.. tones
     ];
@@ -47,7 +47,7 @@
       xf(4, 0, 1, top), xf(4, 4, 1, top),                    // first column
       xf(5, 0, 0, 'vertical="center"'),                      // section
       xf(6, 0, 0, 'vertical="top" wrapText="1"'),            // note
-      xf(6, 3, 0, 'vertical="center" horizontal="right"'),   // stamp on the title band
+      xf(1, 2, 0, 'vertical="center" horizontal="right" indent="1"'), // date on the title band: white on the band's end colour
       ...TONES.map((_, i) => xf(7 + i, 5 + i, 1, 'vertical="top" horizontal="center"'))
     ];
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc } = App.core.utils;
+  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -121,7 +121,7 @@
       const Emp = M().employee, P = V().profile, ui = C().state.ui;
       const counts = {
         training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
-        organizations: emp.organizations.length, projects: emp.projects.length, others: emp.others.length
+        organizations: emp.organizations.length, projects: emp.projects.length, experience: emp.experience.length, others: emp.others.length
       };
       body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline, counts);
       const fileLink = $('[data-act="openfile"]', body);
@@ -194,7 +194,8 @@
         { key: 'school', label: 'School or institution', required: true, full: true },
         { key: 'degree', label: 'Degree or qualification', required: true },
         { key: 'field', label: 'Field of study' },
-        { key: 'year', label: 'Year completed', type: 'datey', placeholder: 'YYYY' }];
+        { key: 'yearStart', label: 'Year started', type: 'datey', placeholder: 'YYYY' },
+        { key: 'year', label: 'Year completed', type: 'datey', placeholder: 'YYYY', validate: (v, d) => v && d.yearStart && v.slice(0, 4) < d.yearStart.slice(0, 4) ? 'Year completed cannot be earlier than the year started.' : '' }];
       const jobFields = [
         { key: 'company', label: 'Previous company or organization', required: true },
         { key: 'position', label: 'Previous position', required: true },
@@ -257,8 +258,8 @@
       const restore = () => { slot.innerHTML = r.file ? V().profile.fileCard(r.file) : ''; };
       const upload = file => {
         if (!file) return;
-        if (!/\.(pdf|docx?|rtf|txt)$/i.test(file.name)) return toast('Please choose a PDF, DOCX, DOC, RTF, or TXT file.', 'error');
-        if (file.size > 2 * 1024 * 1024) return toast('That file is larger than 2 MB, which is too large for browser storage in this prototype.', 'error', 5000);
+        const bad = resumeFileError(file);
+        if (bad) return toast(bad, 'error', 5000);
         if (reader) reader.abort();
         slot.innerHTML = V().profile.fileCard({ name: file.name, size: file.size }, true);
         const bar = $('[data-fc-bar]', slot), pct = $('[data-fc-pct]', slot), track = $('[role=progressbar]', slot);
@@ -328,7 +329,7 @@
       const draw = () => { rows.innerHTML = P.projectRows(Emp.queryProjects(emp, st), emp.projects.length); };
       const fields = [
         { key: 'title', label: 'Project title', required: true, full: true },
-        { key: 'category', label: 'Project category', required: true, suggestions: cats },
+        { key: 'category', label: 'Project category (optional)', suggestions: cats },
         { key: 'role', label: 'Employee’s role', required: true, placeholder: 'e.g. Project Lead' },
         { key: 'start', label: 'Date started', type: 'date' },
         { key: 'end', label: 'Date completed', type: 'date', validate: (v, d) => v && d.start && v < d.start ? 'Date completed cannot be earlier than the date started.' : '' },
@@ -348,6 +349,26 @@
         if (dl) { const p = emp.projects.find(x => x.id === dl.dataset.del); if (p) deleteSubRecord(emp.projects, p, p.title, 'project'); }
       });
       draw();
+    },
+
+    /** Project experience: separate from special projects. */
+    experience(body, emp) {
+      const fields = [
+        { key: 'title', label: 'Project name', required: true, full: true },
+        { key: 'location', label: 'Location', placeholder: 'e.g. Building, site or area' },
+        { key: 'city', label: 'City', placeholder: 'e.g. Quezon City' },
+        { key: 'details', label: 'Listed information', type: 'textarea', rows: 4, full: true, placeholder: 'One item per line', help: 'Type one item per line. Each line becomes a bullet.' },
+        { key: 'description', label: 'Description', type: 'textarea', rows: 4, full: true }];
+      body.innerHTML = V().profile.experience(emp.experience);
+      const open = item => editSubRecord({ list: emp.experience, item, fields, singular: 'Project Experience', size: 'lg' });
+      mountFab(body).addEventListener('click', () => open());
+      attachExport(body, emp, 'experience');
+      body.addEventListener('click', ev => {
+        const ed = ev.target.closest('[data-edit]');
+        if (ed) return open(emp.experience.find(x => x.id === ed.dataset.edit));
+        const dl = ev.target.closest('[data-del]');
+        if (dl) { const x = emp.experience.find(i => i.id === dl.dataset.del); if (x) deleteSubRecord(emp.experience, x, x.title, 'project experience'); }
+      });
     },
 
     others(body, emp) {
@@ -432,7 +453,7 @@
     V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
   }
   /*
-   * Per-section exports (certifications, conferences, organizations, special projects, others).
+   * Per-section exports (certifications, conferences, organizations, special projects, project experience, others).
    * Excel/CSV include the employee's name and position on every row; the PDF puts them in the title.
    */
   const SECTION_EXPORTS = {
@@ -448,6 +469,9 @@
     projects: { title: 'Special Projects', file: 'special-projects', empty: 'No special projects.',
       headers: ['Project', 'Project Category', 'Role', 'Date Started', 'Date Completed', 'Project Status', 'Description', 'Contributions and Achievements', 'Notes'],
       rows: emp => [...emp.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.description, p.contributions, p.notes]) },
+    experience: { title: 'Project Experience', file: 'project-experience', empty: 'No project experience.',
+      headers: ['Project', 'Location', 'City', 'Listed Information', 'Description'],
+      rows: emp => emp.experience.map(x => [x.title, x.location, x.city, M().report.bulletText(x.details), x.description]) },
     others: { title: 'Other Records', file: 'other-records', empty: 'No entries.',
       headers: ['Category', 'Entry', 'Date/Year', 'Details'],
       rows: emp => OTHER_CATEGORIES.flatMap(cat => emp.others.filter(o => (o.category || 'Other') === cat).map(o => [cat, o.title, o.date, o.details])) }

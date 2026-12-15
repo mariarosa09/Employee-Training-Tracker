@@ -2,7 +2,7 @@
  * summary), plus saving and an in-app PDF viewer. Layout only — data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, byDateDesc, colorFor, initials, plural } = App.core.utils;
+  const { esc, fmtDate, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -56,6 +56,7 @@
    * s = Employee.devSummary(e), skillGroups = Report.skillsByType(e)
    */
   async function employee(e, s, skillGroups) {
+    const otherGroups = App.views.profile.filledOthers(e);
     const P = pdf(), C = P.COLORS, r = e.resume;
     const doc = P.create({ title: `Resume — ${e.name}` });
     const img = await P.loadImage(e.photo || initialsImage(e));
@@ -84,8 +85,8 @@
     doc.stats([['Training courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences], ['Organizations', s.organizations], ['Special projects', s.projects]]);
 
     doc.heading('Educational background');
-    doc.table(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Completed'],
-      [...r.education].sort(byDateDesc('year')).map(x2 => [x2.school, x2.degree, x2.field, x2.year]), { empty: 'No education entries.', widths: [3, 3, 2.2, 1.3] });
+    doc.table(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'],
+      [...r.education].sort(byDateDesc('year')).map(x2 => [x2.school, x2.degree, x2.field, x2.yearStart, x2.year]), { empty: 'No education entries.', widths: [3, 2.8, 2.2, 1.2, 1.4] });
 
     doc.heading('Previous employment');
     if (!r.employment.length) doc.muted('No previous employment recorded.');
@@ -97,12 +98,23 @@
       doc.space(4);
     });
 
+    doc.heading('Project experience');
+    if (!e.experience.length) doc.muted('No project experience.');
+    e.experience.forEach(x2 => {
+      doc.subheading(x2.title);
+      const place = App.views.profile.placeOf(x2);
+      if (place) doc.muted(place, { after: 2 });
+      doc.bullets(listLines(x2.details), { after: 2 });
+      if (x2.description) doc.para(x2.description);
+      doc.space(4);
+    });
+
     doc.heading('Relevant skills');
     const groups = skillGroups.filter(g => g.list.length);
     if (!groups.length) doc.muted('No skills listed.');
     groups.forEach(({ type, list }) => {
       doc.subheading(type === 'Other Competency' ? 'Other competencies' : type + ' skills');
-      doc.para(list.map(k => k.name + (k.level ? ` (${k.level})` : '')).join(', '));
+      doc.bullets(list.map(k => k.name + (k.level ? ` (${k.level})` : '')));
     });
 
     doc.heading('Training history');
@@ -122,6 +134,12 @@
     doc.table(['Project', 'Category', 'Role', 'Period', 'Status'],
       [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, `${fmtDate(p.start)} – ${p.end ? fmtDate(p.end) : 'present'}`, p.status]),
       { empty: 'No special projects.', widths: [3, 2, 2, 2.2, 1.3] });
+    doc.heading('Others');
+    if (!otherGroups.length) doc.muted('No other information.');
+    otherGroups.forEach(g => {
+      doc.subheading(App.views.profile.otherLabel(g.cat));
+      doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? ` — ${o.details}` : ''}`));
+    });
     return doc.toBlob();
   }
 

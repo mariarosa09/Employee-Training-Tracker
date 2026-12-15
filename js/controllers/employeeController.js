@@ -1,7 +1,7 @@
 /* Controller: add, edit and delete employees (used by Home and the profile page). */
 (function (App) {
   'use strict';
-  const { esc, plural } = App.core.utils;
+  const { $, esc, plural, resumeFileError } = App.core.utils;
 
   const EmployeeController = {
     /** Employee ID, department and employment status are not entered (ID is generated automatically). */
@@ -19,18 +19,79 @@
       ];
     },
 
+    /**
+     * Optional resume upload inside the Add Employee dialog. Returns a function giving the chosen
+     * file ({ name, size, type, data, uploadedAt }) or null.
+     */
+    wireResumeField(form) {
+      const P = App.views.profile, toast = App.views.components.toast;
+      const box = $('[data-resume-pick]', form);
+      let picked = null, pending = null, turn = 0;
+      const draw = () => { box.innerHTML = picked ? P.pickedFile(picked) : P.uploader(null); };
+      const pick = file => {
+        if (!file) return;
+        const bad = resumeFileError(file);
+        if (bad) return toast(bad, 'error', 5000);
+        const mine = ++turn;
+        pending = new Promise(resolve => {
+          const fr = new FileReader();
+          fr.onerror = () => { if (mine === turn) toast('The file could not be read.', 'error'); resolve(); };
+          fr.onload = () => {
+            if (mine === turn) {
+              picked = { name: file.name, size: file.size, type: file.type, data: fr.result, uploadedAt: Date.now() };
+              draw();
+              $('[data-resume-file]', box).focus({ preventScroll: true });
+            }
+            resolve();
+          };
+          fr.readAsDataURL(file);
+        });
+      };
+      box.addEventListener('change', e => {
+        const input = e.target.closest('[data-resume-file]');
+        if (input) { pick(input.files[0]); input.value = ''; }
+      });
+      box.addEventListener('click', e => {
+        if (!e.target.closest('[data-act="unpick"]')) return;
+        turn++; picked = null; draw();
+        $('[data-resume-file]', box).focus({ preventScroll: true });
+      });
+      const mark = on => { const z = $('[data-dropzone]', box); if (z) z.classList.toggle('drag', on); };
+      box.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; mark(true); });
+      box.addEventListener('dragleave', e => { if (!box.contains(e.relatedTarget)) mark(false); });
+      box.addEventListener('drop', e => {
+        e.preventDefault(); mark(false);
+        const files = e.dataTransfer.files;
+        if (files.length > 1) return toast('Only one resume file can be uploaded. Drop a single file.', 'warn');
+        pick(files[0]);
+      });
+      return async () => { await pending; return picked; };
+    },
+
     openForm(emp) {
       const { modal, components } = App.views;
       const Store = App.models.store, Emp = App.models.employee, Router = App.controllers.router;
       const isNew = !emp;
+      const fields = EmployeeController.fields();
+      let getResume = null;
+      if (isNew) fields.push({ key: 'resumeFile', label: 'Resume (optional)', type: 'custom', full: true, html: `<div class="resume-pick" data-resume-pick>${App.views.profile.uploader(null)}</div>` });
       modal.form({
-        title: isNew ? 'Add Employee' : 'Edit Employee', fields: EmployeeController.fields(), size: 'lg',
+        title: isNew ? 'Add Employee' : 'Edit Employee', fields, size: 'lg',
         values: emp ? { ...emp, summary: emp.resume.summary } : {},
         submitLabel: isNew ? 'Add Employee' : 'Save Changes',
-        onSubmit(d) {
+        onReady(form) { if (isNew) getResume = EmployeeController.wireResumeField(form); },
+        async onSubmit(d) {
           if (isNew) {
+            const file = await getResume();
             const e = Emp.create(d);
-            Store.save();
+            if (file) Emp.setResumeFile(e, file);
+            let saved = Store.save();
+            if (!saved && file) {
+              // Browser storage is full: keep the employee and leave the file out.
+              Emp.setResumeFile(e, null);
+              saved = Store.save();
+              if (saved) components.toast('The resume file was not saved because browser storage is full. The employee was still added.', 'warn', 6000);
+            }
             components.toast(`${e.name} was added to the directory.`);
             Router.go('#/employee/' + e.id);
           } else {

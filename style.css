@@ -1896,13 +1896,13 @@ input[type=checkbox] { accent-color: var(--accent); }
   .print-doc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-banner {
     position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 18px;
-    border-radius: 14px; color: #fff; background: linear-gradient(120deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
+    border-radius: 14px; color: #fff; background: linear-gradient(120deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%);
   }
-  .print-banner::after { content: ""; position: absolute; right: -40px; top: -60px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .print-banner::after { content: ""; position: absolute; right: -40px; top: -60px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.05); }
   .pb-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #fff; color: #1d4ed8; font-weight: 800; font-size: 10pt; }
   .pb-name { display: flex; flex-direction: column; line-height: 1.2; }
   .pb-name strong { font-size: 11pt; }
-  .pb-name span { font-size: 8pt; color: #dbeafe; }
+  .pb-name span { font-size: 8pt; color: #fff; }
   .pb-stamp { margin-left: auto; font-size: 8.5pt; font-weight: 700; position: relative; z-index: 1; }
   .print-head { border-bottom: 0; margin-bottom: 10px; padding-bottom: 0; }
   .print-head h1 { font-size: 19pt; letter-spacing: -.01em; margin: 0; }
@@ -1912,7 +1912,7 @@ input[type=checkbox] { accent-color: var(--accent); }
   .ptable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8.5pt; margin-bottom: 12px; border: 0; }
   .ptable th, .ptable td { border: 0; border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
   /* One gradient across the whole header row (not restarted in each cell). */
-  .ptable thead tr { background: linear-gradient(90deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%); }
+  .ptable thead tr { background: linear-gradient(90deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%); }
   .ptable thead th {
     background: transparent; color: #fff;
     font-size: 7pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-bottom: 0;
@@ -1921,14 +1921,26 @@ input[type=checkbox] { accent-color: var(--accent); }
   .ptable tbody tr:nth-child(even) td { background: #f6f8ff; }
   .ptable tbody td:first-child { font-weight: 700; color: #0f172a; }
   .ptable td { color: #334155; }
-  .pnone { color: #94a3b8; }
+  .pnone { color: #64748b; }
   .pbadge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
   .pb-green { color: #15803d; background: #dcfce7; } .pb-red { color: #b91c1c; background: #fee2e2; }
   .pb-amber { color: #92400e; background: #fef3c7; } .pb-slate { color: #475569; background: #e2e8f0; }
   .pb-blue { color: #1d4ed8; background: #dbeafe; } .pb-purple { color: #7e22ce; background: #f3e8ff; }
   .pb-gray { color: #52525b; background: #f1f5f9; }
   .print-doc .stat-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; background: #fff; }
-  .print-doc .stat-grid .stat-card:first-child { background: linear-gradient(120deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%); border-color: transparent; color: #fff; }
+  .print-doc .stat-grid .stat-card:first-child { background: linear-gradient(120deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%); border-color: transparent; color: #fff; }
   .print-doc .stat-grid .stat-card:first-child * { color: #fff !important; }
   .print-foot { margin-top: 16px; padding-top: 6px; border-top: 1.5px solid #2563eb; color: #64748b; font-size: 7.5pt; }
 }
+
+/* ---------- Bulleted lists (project experience, skills, others) ---------- */
+.bullet-list { margin: 8px 0; padding-left: 20px; list-style: disc; }
+.bullet-list li { margin: 3px 0; }
+.bullet-list li::marker { color: var(--accent); }
+.report-entry + .report-entry { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+@media print { .report-entry { break-inside: avoid; } }
+
+/* ---------- Resume upload inside the Add Employee dialog ---------- */
+.field-title { font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+.resume-pick .dropzone { min-height: 150px; padding: 18px 16px; gap: 6px; font-weight: 400; }
+.resume-pick .dz-text, .resume-pick .dz-hint { font-weight: 400; }

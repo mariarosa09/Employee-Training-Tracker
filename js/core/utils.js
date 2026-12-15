@@ -87,6 +87,16 @@
   }
 
   /* ---------- Table pagination ---------- */
+  /** Split a multi-line text into list items (one per line; typed bullets such as "-" or "•" are dropped). */
+  const listLines = v => str(v).split('\n').map(l => l.replace(/^\s*[-*•·–]\s+/, '').trim()).filter(Boolean);
+
+  /** Why a file can't be stored as a resume ('' when it is fine). */
+  function resumeFileError(file) {
+    if (!/\.(pdf|docx?|rtf|txt)$/i.test(file.name)) return 'Please choose a PDF, DOCX, DOC, RTF, or TXT file.';
+    if (file.size > 2 * 1024 * 1024) return 'That file is larger than 2 MB, which is too large for browser storage in this prototype.';
+    return '';
+  }
+
   const TABLE_PAGE_SIZE = 25;
   /** Slice one page out of a list: { items, page, pages, total, from, to }. */
   function paginate(list, page = 1, per = TABLE_PAGE_SIZE) {
@@ -101,7 +111,7 @@
   }
 
   App.core.utils = {
-    TABLE_PAGE_SIZE, paginate, pageFor,
+    TABLE_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
     csvCell, toCSV, fileSafe, colorFor, initials

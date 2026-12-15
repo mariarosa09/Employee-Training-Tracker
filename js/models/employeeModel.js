@@ -27,7 +27,7 @@
           file: r.file && r.file.name ? r.file : null
         },
         conferences: arrOf(e.conferences), certifications: arrOf(e.certifications),
-        organizations: arrOf(e.organizations), projects: arrOf(e.projects),
+        organizations: arrOf(e.organizations), projects: arrOf(e.projects), experience: arrOf(e.experience),
         others: arrOf(e.others), trainings: arrOf(e.trainings)
       };
     },

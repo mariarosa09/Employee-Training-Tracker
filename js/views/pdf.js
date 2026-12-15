@@ -8,10 +8,10 @@
   const COLORS = {
     ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#2563eb',
     accentStrong: '#1d4ed8', accentSoft: '#eff4ff', head: '#f8fafc', zebra: '#f6f8ff', white: '#ffffff',
-    onBrand: '#dbeafe'
+    onBrand: '#ffffff'
   };
   /* The app's brand gradient (--brand): deep blue -> blue -> light blue. */
-  const BRAND = ['#1e40af', '#2563eb', '#3b82f6'];
+  const BRAND = ['#1e3a8a', '#1e40af', '#2563eb']; // ends at #2563eb so white text stays at 4.5:1 or better
   /* Status pills, matching the app's .badge-* colours: [text, background]. */
   const TONES = {
     green: ['#15803d', '#dcfce7'], red: ['#b91c1c', '#fee2e2'], amber: ['#92400e', '#fef3c7'], slate: ['#475569', '#e2e8f0'],
@@ -231,6 +231,19 @@
       doc.text(M, doc.y + 10, str, { size: 10, bold: true, color: COLORS.ink });
       doc.y += 16;
     };
+    /** Bulleted list; long items wrap with a hanging indent. */
+    doc.bullets = (items, { size = 10, color = COLORS.ink2, lh = 1.45, after = 6 } = {}) => {
+      const step = size * lh, indent = 14;
+      items.filter(t => clean(t).trim()).forEach(t => {
+        doc.wrap(t, size, false, W - M * 2 - indent).forEach((l, i) => {
+          doc.ensure(step);
+          if (!i) doc.roundRect(M + 4, doc.y + size * 0.52, 3.2, 3.2, 1.6, { fill: COLORS.accent });
+          doc.text(M + indent, doc.y + size, l, { size, color });
+          doc.y += step;
+        });
+      });
+      doc.y += after;
+    };
     doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
     /** App brand bar (logo tile + name) and the page title, like the app's page header. */
@@ -285,11 +298,13 @@
         cols = o.widths.map(w => w / sum * total);
       } else {
         // Natural width of each column: its longest value (headers may wrap at spaces).
+        const heads = [];
         const natural = headers.map((h, i) => {
           const sample = rows.slice(0, 80).map(r => clean(r[i]));
           const head = Math.max(...String(h).split(' ').map(word => capsWidth(word, hsize)));
-          const cell = v => (isStatusCol[i] && toneOf(v) ? pillW(v) : widthOf(v, size, i === 0));
-          return Math.max(head, ...sample.map(cell)) + pad * 2 + 1;
+          const cell = v => (isStatusCol[i] && toneOf(v) ? pillW(v) : Math.max(...v.split('\n').map(l => widthOf(l, size, i === 0))));
+          heads[i] = head + pad * 2 + 4;
+          return Math.max(heads[i], Math.max(0, ...sample.map(cell)) + pad * 2 + 1);
         });
         const sumN = natural.reduce((a, b) => a + b, 0);
         if (sumN <= total) cols = natural.map(w => w / sumN * total);
@@ -304,8 +319,13 @@
             const share = remaining / open;
             natural.forEach((w, i) => { if (!fixed[i] && w <= share) { fixed[i] = true; remaining -= w; changed = true; } });
           }
-          const sumOpen = natural.reduce((a, w, i) => a + (fixed[i] ? 0 : w), 0);
-          cols = natural.map((w, i) => (fixed[i] ? w : remaining * w / sumOpen));
+          // Every long column first gets room for its header words, then a share of what is left
+          // (by square root, so one very long column does not squeeze the others).
+          const open = natural.map((w, i) => i).filter(i => !fixed[i]);
+          const spare = Math.max(0, remaining - open.reduce((a, i) => a + heads[i], 0));
+          const weight = i => Math.sqrt(natural[i] - heads[i] + 1);
+          const sumW = open.reduce((a, i) => a + weight(i), 0);
+          cols = natural.map((w, i) => (fixed[i] ? w : heads[i] + spare * weight(i) / sumW));
         }
       }
       let zebra = 0;
@@ -380,7 +400,7 @@
       const fB = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       const imgRefs = images.map(im => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`));
       const xo = images.length ? `/XObject << ${images.map((im, i) => `/${im._name} ${imgRefs[i]} 0 R`).join(' ')} >>` : '';
-      const gs = useAlpha ? `/ExtGState << /GS1 ${add('<< /Type /ExtGState /ca 0.10 /CA 0.10 >>')} 0 R >>` : '';
+      const gs = useAlpha ? `/ExtGState << /GS1 ${add('<< /Type /ExtGState /ca 0.05 /CA 0.05 >>')} 0 R >>` : '';
       const kids = pages.map(p => {
         const content = p.join('\n');
         const c = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);

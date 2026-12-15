@@ -76,6 +76,7 @@
   /* ---------- Form fields ----------
    * Field schema: { key, label, type?, required?, full?, placeholder?, help?, options?, blank?,
    *                 suggestions?, default?, rows?, showIf?(data), validate?(value, data) }
+   * type 'custom' shows ready-made markup (html); its value is handled by the caller in onReady.
    * type 'category' expects `options` (the category list) from the controller.
    */
   const photoPreview = val => val ? `<img class="avatar avatar-xl" src="${esc(val)}" alt="Profile picture preview">` : `<span class="avatar avatar-xl avatar-empty">${icon('user')}</span>`;
@@ -84,6 +85,7 @@
     const val = value == null || value === '' ? (f.default ?? '') : value;
     const ph = f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : '';
     const req = f.required ? ' aria-required="true"' : '';
+    if (f.type === 'custom') return `<div class="field field-custom${f.full ? ' full' : ''}" data-field="${f.key}"><span class="field-title">${esc(f.label)}</span>${f.html}</div>`;
     let control;
     switch (f.type) {
       case 'textarea':
