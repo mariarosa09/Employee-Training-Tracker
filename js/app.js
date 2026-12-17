@@ -16,6 +16,8 @@
   // A file dropped outside an upload area must not make the browser navigate away to it.
   ['dragover', 'drop'].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }));
   window.addEventListener('hashchange', router.route);
+  // The address holds the current page, so the skip link moves focus instead of following its #view target.
+  document.querySelector('.skip-link').addEventListener('click', e => { e.preventDefault(); router.view().focus(); });
   window.addEventListener('beforeunload', e => {
     if (state.hasUnsavedDrafts()) { e.preventDefault(); e.returnValue = ''; }
   });

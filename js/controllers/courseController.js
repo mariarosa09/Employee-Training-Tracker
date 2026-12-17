@@ -1,4 +1,4 @@
-/* Controller: course detail — attendance checklist, drafts, saving, registrants. */
+/* Controller: course detail: attendance checklist, drafts, saving, registrants. */
 (function (App) {
   'use strict';
   const { $, esc, plural, uniqSorted, fmtDate, timeRange, debounce, paginate, pageFor } = App.core.utils;
@@ -44,6 +44,11 @@
         barEl.innerHTML = CV.saveBar(n);
       };
       const redraw = () => { drawSummary(); drawBulk(); drawRows(); drawSaveBar(); };
+      /** Rows are redrawn after a change, so put the keyboard back on the same control. */
+      const focusMark = (emp, status) => {
+        const b = [...rowsEl.querySelectorAll('[data-mark]')].find(x => x.dataset.emp === emp && x.dataset.mark === status);
+        if (b) b.focus();
+      };
       const mark = (ids, status) => {
         ids.forEach(i => { if (status) draft.map[i] = status; else delete draft.map[i]; });
         redraw();
@@ -56,7 +61,7 @@
       $('[data-action="delete"]', head).addEventListener('click', () => C().training.remove(c));
       $('[data-action="history"]', head).addEventListener('click', () => { State.resetHistoryFilters(); ui.history.courseId = c.id; C().router.go('#/history'); });
       const exportAs = kind => {
-        if (State.draftChanges(c).length) toast('Exporting saved attendance only — save your changes first to include them.', 'warn', 4500);
+        if (State.draftChanges(c).length) toast('Exporting saved attendance only. Save your changes first to include them.', 'warn', 4500);
         const ex = M().report.buildExport({ type: 'course', courseId: c.id });
         const st = Course.stats(c);
         const sub = [c.category, fmtDate(c.date), timeRange(c), c.venue, c.provider].filter(Boolean).join(' · ');
@@ -71,7 +76,7 @@
       $('[data-action="print"]', head).addEventListener('click', () => {
         const ex = M().report.buildExport({ type: 'course', courseId: c.id });
         const st = Course.stats(c);
-        V().print.print(`Attendance List — ${c.title}`, `<p class="print-meta">${esc([c.category, fmtDate(c.date), timeRange(c), c.venue, c.provider].filter(Boolean).join(' · '))}</p>
+        V().print.print(`Attendance List: ${c.title}`, `<p class="print-meta">${esc([c.category, fmtDate(c.date), timeRange(c), c.venue, c.provider].filter(Boolean).join(' · '))}</p>
           <p class="print-meta">Registered ${st.registered} · Present ${st.Present} · Late ${st.Late} · Absent ${st.Absent} · Excused ${st.Excused} · Not marked ${st.unmarked} · Attendance rate ${st.rate}%</p>` +
           V().print.table(ex.headers, ex.rows));
       });
@@ -82,8 +87,19 @@
         if (ev.target.closest('[data-action="registrants"]')) return CourseController.openRegistrants(c);
         const b = ev.target.closest('[data-mark]');
         if (!b) return;
-        const cur = draft.map[b.dataset.emp];
-        mark([b.dataset.emp], cur === b.dataset.mark ? '' : b.dataset.mark); // clicking the active status clears it
+        const { emp, mark: status } = b.dataset;
+        const had = document.activeElement === b;
+        mark([emp], draft.map[emp] === status ? '' : status); // clicking the active status clears it
+        if (had) focusMark(emp, status);
+      });
+      // Arrow keys move between the four statuses and select the one they land on.
+      rowsEl.addEventListener('keydown', ev => {
+        const group = ev.target.closest('.att-seg');
+        const to = group && V().components.arrowTarget(ev, [...group.children]);
+        if (!to) return;
+        const { emp, mark: status } = to.dataset;
+        mark([emp], status);
+        focusMark(emp, status);
       });
       rowsEl.addEventListener('change', ev => {
         const cb = ev.target.closest('[data-sel]');

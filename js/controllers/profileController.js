@@ -1,8 +1,8 @@
 /* Controller: employee profile page and all of its tabs. */
 (function (App) {
   'use strict';
-  const { ATTENDED, PROJECT_CATEGORIES, PROJECT_STATUSES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, slug, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError } = App.core.utils;
+  const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
+  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -48,7 +48,7 @@
     const Course = M().course, Att = M().attendance;
     const fields = [
       { key: 'courseId', label: 'Link to a training course', type: 'select', full: true,
-        options: [{ value: '', label: '— Not linked (external or earlier training) —' }, ...Course.newestFirst().map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
+        options: [{ value: '', label: 'Not linked (external or earlier training)' }, ...Course.newestFirst().map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
         help: 'Linking records this employee’s attendance in that course. The course and this record then stay in sync.' },
       { key: 'attendance', label: 'Attendance status', type: 'select', options: ATTENDED, showIf: d => !!d.courseId },
       { key: 'title', label: 'Training course title', required: true, full: true },
@@ -115,6 +115,18 @@
     refresh();
   }
 
+  /** Draw the timeline into its region and redraw it when a filter chip is chosen. render(items, filter) returns HTML. */
+  function bindTimeline(body, emp, render) {
+    const ui = C().state.ui, tl = $('[data-region="timeline"]', body);
+    const draw = () => { tl.innerHTML = render(M().employee.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline), ui.timeline); };
+    $$('[data-tl]', body).forEach(b => b.addEventListener('click', () => {
+      ui.timeline = b.dataset.tl;
+      $$('[data-tl]', body).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      draw();
+    }));
+    draw();
+  }
+
   /* ---------- Tabs ---------- */
   const tabs = {
     overview(body, emp) {
@@ -126,16 +138,15 @@
       body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline, counts);
       const fileLink = $('[data-act="openfile"]', body);
       if (fileLink) fileLink.addEventListener('click', () => openResumeFile(emp));
-      const tl = $('[data-region="timeline"]', body);
-      const draw = () => { tl.innerHTML = P.timeline(Emp.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline), ui.timeline); };
-      $$('[data-tl]', body).forEach(b => b.addEventListener('click', () => {
-        ui.timeline = b.dataset.tl;
-        $$('[data-tl]', body).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-        draw();
-      }));
-      draw();
+      bindTimeline(body, emp, (items, filter) => P.timelinePreview(emp, items, filter));
     },
 
+    /** Every timeline record, opened with "Show all" on the overview. */
+    timeline(body, emp) {
+      const P = V().profile;
+      body.innerHTML = P.timelinePage(C().state.ui.timeline);
+      bindTimeline(body, emp, P.timeline);
+    },
 
     /** Training records, conferences, certifications and organizations. */
     records(body, emp, key) {
@@ -180,7 +191,6 @@
         const o = emp.organizations.find(x => x.id === sel.dataset.orgstatus);
         if (!o) return;
         Emp.updateRecord(o, { status: sel.value });
-        sel.className = `inline-select st-${slug(o.status)}`;
         save();
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
@@ -322,7 +332,7 @@
 
     projects(body, emp) {
       const Emp = M().employee, P = V().profile, ui = C().state.ui;
-      const st = ui.sections.projects || (ui.sections.projects = { q: '', status: '', cat: '' });
+      const st = ui.sections.projects || (ui.sections.projects = { q: '', cat: '' });
       const cats = uniqSorted([...PROJECT_CATEGORIES, ...emp.projects.map(p => p.category)]);
       body.innerHTML = P.projects(st, cats);
       const rows = $('[data-region="rows"]', body);
@@ -332,8 +342,7 @@
         { key: 'category', label: 'Project category (optional)', suggestions: cats },
         { key: 'role', label: 'Employee’s role', required: true, placeholder: 'e.g. Project Lead' },
         { key: 'start', label: 'Date started', type: 'date' },
-        { key: 'end', label: 'Date completed', type: 'date', validate: (v, d) => v && d.start && v < d.start ? 'Date completed cannot be earlier than the date started.' : '' },
-        { key: 'status', label: 'Project status', type: 'select', options: PROJECT_STATUSES },
+        { key: 'end', label: 'Date completed (blank if ongoing)', type: 'date', validate: (v, d) => v && d.start && v < d.start ? 'Date completed cannot be earlier than the date started.' : '' },
         { key: 'description', label: 'Project description', type: 'textarea', full: true },
         { key: 'contributions', label: 'Contributions and achievements', type: 'textarea', full: true },
         { key: 'notes', label: 'Notes', type: 'textarea', full: true, rows: 2 }];
@@ -409,7 +418,7 @@
   async function previewUploaded(emp) {
     const f = emp.resume.file, D = V().docPreview;
     if (!f) return;
-    const title = `Resume — ${emp.name}`;
+    const title = `Resume: ${emp.name}`;
     try {
       const blob = await fileBlob(f);
       const dl = { label: 'Download file', icon: 'download', primary: true, run: () => V().pdfDocs.save(blob, f.name) };
@@ -424,7 +433,7 @@
   }
   /** Preview the generated resume summary (PDF viewer when available, otherwise as a page). */
   async function previewGenerated(emp) {
-    const D = V().docPreview, title = `Resume summary — ${emp.name}`;
+    const D = V().docPreview, title = `Resume summary: ${emp.name}`;
     try {
       const blob = await summaryPdf(emp);
       if (D.canShowPdf()) return V().pdfDocs.view(blob, { title, filename: summaryName(emp) });
@@ -467,8 +476,8 @@
       headers: ['Organization', 'Date Joined', 'Membership Status', 'Notes'],
       rows: emp => [...emp.organizations].sort((a, b) => norm(a.name).localeCompare(norm(b.name))).map(o => [o.name, o.joined, o.status, o.notes]) },
     projects: { title: 'Special Projects', file: 'special-projects', empty: 'No special projects.',
-      headers: ['Project', 'Project Category', 'Role', 'Date Started', 'Date Completed', 'Project Status', 'Description', 'Contributions and Achievements', 'Notes'],
-      rows: emp => [...emp.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.description, p.contributions, p.notes]) },
+      headers: ['Project', 'Project Category', 'Role', 'Date Started', 'Date Completed', 'Description', 'Contributions and Achievements', 'Notes'],
+      rows: emp => [...emp.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, p.start, p.end, p.description, p.contributions, p.notes]) },
     experience: { title: 'Project Experience', file: 'project-experience', empty: 'No project experience.',
       headers: ['Project', 'Location', 'City', 'Listed Information', 'Description'],
       rows: emp => emp.experience.map(x => [x.title, x.location, x.city, M().report.bulletText(x.details), x.description]) },
@@ -482,7 +491,7 @@
     const def = SECTION_EXPORTS[key];
     const rows = def.rows(emp);
     if (!rows.length) return toast(`There are no ${def.title.toLowerCase()} to export yet.`, 'warn');
-    const title = `${def.title} — ${emp.name}`;
+    const title = `${def.title}: ${emp.name}`;
     const filename = `${def.file}-${fileSafe(emp.name)}-${todayISO()}.csv`;
     if (kind !== 'pdf') {
       return V().print.exportSheet(kind, filename, ['Employee Name', 'Position', ...def.headers], rows.map(r => [emp.name, emp.position, ...r]), false, { title, sub: emp.position });
@@ -522,7 +531,7 @@
       $('[data-action="edit"]', head).addEventListener('click', () => C().employee.openForm(emp));
       $('[data-action="delete"]', head).addEventListener('click', () => C().employee.remove(emp));
       $('[data-action="print"]', head).addEventListener('click', () =>
-        V().print.print(`Employee Report — ${emp.name}`, P.report(emp, Emp.devSummary(emp), Report.skillsByType(emp)), [emp.position, emp.dateHired ? 'Hired ' + fmtDate(emp.dateHired) : ''].filter(Boolean).join(' · ')));
+        V().print.print(`Employee Report: ${emp.name}`, P.report(emp, Emp.devSummary(emp), Report.skillsByType(emp)), [emp.position, emp.dateHired ? 'Hired ' + fmtDate(emp.dateHired) : ''].filter(Boolean).join(' · ')));
       const body = $('[data-region="tab"]', root);
       const section = P.TAB_TO_SECTION[tab];
       if (section) tabs.records(body, emp, section); else tabs[tab](body, emp);

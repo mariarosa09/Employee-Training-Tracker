@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Employee Training Record and Resume Tracker — frontend prototype
+ * Employee Training Record and Resume Tracker: frontend prototype
  * Vanilla JavaScript + LocalStorage, organised as Model–View–Controller:
  *
  *   js/core/         shared constants and pure helpers (no DOM state)
@@ -11,6 +11,7 @@
  *
  * Scripts are plain <script> files sharing one namespace (window.App), so the app
  * still works when index.html is opened directly from disk (file://).
+ * LocalStorage belongs to one browser: several users or large uploads need a backend database.
  *
  * Data model (one JSON object in LocalStorage):
  *   employees[]   – profile, resume, conferences, certifications, organizations,
@@ -36,7 +37,6 @@ App.core.constants = Object.freeze({
   ATTENDED: ['Present', 'Late'],
   COURSE_STATUSES: ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'],
   ORG_STATUSES: ['Active', 'Inactive', 'Lapsed', 'Honorary'],
-  PROJECT_STATUSES: ['Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled'],
   PROJECT_CATEGORIES: ['Internal Initiative', 'Process Improvement', 'Research', 'Innovation', 'Passion Project', 'Community Engagement', 'Other'],
   OTHER_CATEGORIES: ['Hobby', 'Personal Interest', 'Relevant Skill', 'Personal Development', 'Other'],
   SKILL_TYPES: ['Technical', 'Professional', 'Other Competency'],

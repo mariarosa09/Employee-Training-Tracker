@@ -1,4 +1,4 @@
-/* Model: Attendance — course attendance, registrations, and the sync with employee training records. */
+/* Model: Attendance, course attendance, registrations, and the sync with employee training records. */
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED } = App.core.constants;

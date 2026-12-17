@@ -32,7 +32,7 @@
         conf: [['Regional HR Leaders Summit', '2025', 'Leadership and Management', 'Panel speaker on hybrid-work policies.'], ['People Analytics Forum', '2024-09', 'Professional Development', '']],
         cert: [['Certified Human Resource Professional', '2019', 'HR Certification Board (fictional)', 'Renewal due 2027.'], ['Workplace Investigation Certificate', '2022-03-10', 'Institute of Labor Practice (fictional)', '']],
         org: [['National HR Practitioners Network', '2016', 'Active', 'Chapter secretary 2024–2026.']],
-        proj: [['Competency Framework 2.0', 'Rebuilt the competency matrix for all job families and linked it to training plans.', 'Internal Initiative', 'Project Lead', '2025-02-03', '2025-11-28', 'Completed', 'Defined 42 competencies; adopted by every department.', '']],
+        proj: [['Competency Framework 2.0', 'Rebuilt the competency matrix for all job families and linked it to training plans.', 'Internal Initiative', 'Project Lead', '2025-02-03', '2025-11-28', 'Defined 42 competencies; adopted by every department.', '']],
         others: [['Hobby', 'Long-distance running', 'Completed two half marathons.', ''], ['Personal Development', 'Leadership book club', 'Facilitates a monthly session for managers.', '2025']],
         manual: [['Strategic HR Management Program', '2018', 'Leadership and Management', 'Completed before joining the training tracker.']]
       },
@@ -46,8 +46,8 @@
         conf: [['DevCon Philippines Regional Meetup', '2025-07', 'Technical Training', 'Attended sessions on API security.']],
         cert: [['Cloud Practitioner Foundations', '2023', 'CloudLearn Academy (fictional)', ''], ['Secure Coding Essentials', '2025-05-20', 'AppSec Institute (fictional)', '']],
         org: [['Software Engineers Guild (fictional)', '2019', 'Active', '']],
-        proj: [['Self-Service Leave Portal', 'Replaced paper leave forms with an internal web portal.', 'Process Improvement', 'Lead Developer', '2024-03-01', '2024-09-15', 'Completed', 'Cut leave processing from three days to same-day approval.', ''],
-          ['Open-source scheduling library', 'Personal project for shift scheduling in small clinics.', 'Passion Project', 'Maintainer', '2025-01-10', '', 'In Progress', '', '']],
+        proj: [['Self-Service Leave Portal', 'Replaced paper leave forms with an internal web portal.', 'Process Improvement', 'Lead Developer', '2024-03-01', '2024-09-15', 'Cut leave processing from three days to same-day approval.', ''],
+          ['Open-source scheduling library', 'Personal project for shift scheduling in small clinics.', 'Passion Project', 'Maintainer', '2025-01-10', '', '', '']],
         others: [['Hobby', 'Chess', '', ''], ['Relevant Skill', 'Technical writing', 'Writes the team’s engineering handbook.', '']],
         manual: []
       },
@@ -60,7 +60,7 @@
         conf: [['Learning and Development Conference', '2025-10', 'Professional Development', ''], ['Instructional Design Week', '2024', 'Professional Development', 'Workshop on evaluating training ROI.']],
         cert: [['Certified Training Facilitator', '2021', 'Training Professionals Association (fictional)', '']],
         org: [['Training Professionals Association (fictional)', '2020', 'Active', ''], ['Toastmasters-style Speakers Club (fictional)', '2018', 'Inactive', '']],
-        proj: [['New Hire Onboarding Revamp', 'Redesigned the first 30 days of onboarding with buddy assignments and checkpoints.', 'Internal Initiative', 'Program Designer', '2025-06-02', '', 'In Progress', '', 'Pilot with Operations first.']],
+        proj: [['New Hire Onboarding Revamp', 'Redesigned the first 30 days of onboarding with buddy assignments and checkpoints.', 'Internal Initiative', 'Program Designer', '2025-06-02', '', '', 'Pilot with Operations first.']],
         others: [['Personal Interest', 'Podcasting', 'Hosts an internal learning podcast.', ''], ['Personal Development', 'Coaching certification (in progress)', '', '2026']],
         manual: [['Train-the-Trainer Workshop', '2020', 'Professional Development', '']]
       },
@@ -72,7 +72,7 @@
         skills: [['Technical', 'Spreadsheet modeling', 'Advanced'], ['Technical', 'Accounting software', 'Intermediate'], ['Professional', 'Attention to detail', '']],
         conf: [], cert: [['Bookkeeping NC III (fictional)', '2019', 'Skills Authority (fictional)', '']],
         org: [['Junior Accountants Circle (fictional)', '2020', 'Active', '']],
-        proj: [['Month-end Close Checklist', 'Standardized the close checklist and reconciliation templates.', 'Process Improvement', 'Contributor', '2025-01-06', '2025-03-31', 'Completed', 'Close now finishes two days earlier.', '']],
+        proj: [['Month-end Close Checklist', 'Standardized the close checklist and reconciliation templates.', 'Process Improvement', 'Contributor', '2025-01-06', '2025-03-31', 'Close now finishes two days earlier.', '']],
         others: [['Hobby', 'Basketball', '', '']], manual: []
       },
       5: {
@@ -83,7 +83,7 @@
         skills: [['Technical', 'Graphic design tools', 'Intermediate'], ['Technical', 'Web analytics', 'Intermediate'], ['Professional', 'Copywriting', 'Advanced']],
         conf: [['Digital Marketing Expo', '2025-03', 'Professional Development', '']],
         cert: [['Content Marketing Fundamentals', '2024', 'MarketSkills Online (fictional)', '']],
-        org: [], proj: [['Employer Branding Campaign', 'Careers page refresh and employee story series.', 'Internal Initiative', 'Campaign Coordinator', '2026-01-12', '', 'In Progress', '', '']],
+        org: [], proj: [['Employer Branding Campaign', 'Careers page refresh and employee story series.', 'Internal Initiative', 'Campaign Coordinator', '2026-01-12', '', '', '']],
         others: [['Hobby', 'Photography', 'Shoots internal event photos.', '']], manual: []
       },
       6: {
@@ -95,7 +95,7 @@
         conf: [['Supply Chain Operations Forum', '2024-11', 'Technical Training', '']],
         cert: [['Lean Six Sigma Yellow Belt', '2021', 'Quality Institute (fictional)', '']],
         org: [['Logistics Professionals Society (fictional)', '2017', 'Lapsed', 'Renew membership in 2027.']],
-        proj: [['5S Warehouse Program', 'Introduced 5S audits in the main warehouse.', 'Process Improvement', 'Project Lead', '2023-05-01', '2023-12-15', 'Completed', 'Picking errors dropped noticeably after six months.', '']],
+        proj: [['5S Warehouse Program', 'Introduced 5S audits in the main warehouse.', 'Process Improvement', 'Project Lead', '2023-05-01', '2023-12-15', 'Picking errors dropped noticeably after six months.', '']],
         others: [['Hobby', 'Woodworking', '', '']], manual: []
       },
       7: {
@@ -111,7 +111,7 @@
         jobs: [['Cornerstone Computers (fictional)', 'Technician', '2021 – 2022', 'Hardware repair and network setup for small offices.', '']],
         skills: [['Technical', 'Network troubleshooting', 'Advanced'], ['Technical', 'Endpoint management', 'Intermediate'], ['Professional', 'Customer service', 'Advanced']],
         conf: [], cert: [['IT Support Fundamentals', '2022', 'TechPath Academy (fictional)', '']],
-        org: [], proj: [['Help Desk Knowledge Base', 'Wrote 60 self-help articles for common issues.', 'Internal Initiative', 'Author', '2025-08-04', '', 'In Progress', '', '']],
+        org: [], proj: [['Help Desk Knowledge Base', 'Wrote 60 self-help articles for common issues.', 'Internal Initiative', 'Author', '2025-08-04', '', '', '']],
         others: [['Hobby', 'Building custom keyboards', '', '']], manual: []
       },
       9: {
@@ -130,7 +130,7 @@
         conf: [['Occupational Safety Congress', '2025-05', 'Safety and Compliance', '']],
         cert: [['Basic Occupational Safety and Health', '2019', 'Safety Council (fictional)', ''], ['Standard First Aid Instructor', '2023', 'Red Shield Training (fictional)', 'Valid until 2026-12.']],
         org: [['Safety Practitioners League (fictional)', '2019', 'Active', '']],
-        proj: [['Near-Miss Reporting App', 'Simple form and dashboard for near-miss reports.', 'Innovation', 'Product Owner', '2024-02-05', '2024-06-28', 'Completed', 'Near-miss reports tripled in the first quarter.', '']],
+        proj: [['Near-Miss Reporting App', 'Simple form and dashboard for near-miss reports.', 'Innovation', 'Product Owner', '2024-02-05', '2024-06-28', 'Near-miss reports tripled in the first quarter.', '']],
         others: [['Hobby', 'Mountain hiking', '', '']], manual: []
       },
       11: {
@@ -138,7 +138,7 @@
         edu: [['Northfield State University', 'Bachelor of Science', 'Information Technology', '2023']],
         jobs: [['Brightpath Digital (fictional)', 'Front-End Developer Intern', '2023', 'Built UI components and fixed layout bugs for client websites.', 'Added keyboard navigation to the agency’s component library.']], skills: [['Technical', 'JavaScript', 'Advanced'], ['Technical', 'Accessibility testing', 'Intermediate'], ['Professional', 'Agile collaboration', '']],
         conf: [['Front-End Developers Meetup', '2026-04', 'Software and Technology', '']], cert: [], org: [],
-        proj: [['Design System Starter', 'Shared component library for internal apps.', 'Innovation', 'Developer', '2026-05-04', '', 'In Progress', '', '']],
+        proj: [['Design System Starter', 'Shared component library for internal apps.', 'Innovation', 'Developer', '2026-05-04', '', '', '']],
         others: [['Hobby', 'Digital illustration', '', '']], manual: []
       },
       12: {
@@ -158,8 +158,8 @@
       return normEmp({
         id: E(n), empId: 'EMP-' + String(n).padStart(4, '0'), name, position, department, status, dateHired,
         email: `${first}.${last}@example.com`, phone: `+63 917 000 ${String(n).padStart(4, '0')}`,
-        address: 'Sample address — fictional', emergency: '', notes: 'Fictional sample record for demonstration.',
-        isSample: true, createdAt: 1700000000000 + n, photo: App.models.samplePortraits.forNumber(n),
+        address: 'Sample address (fictional)', emergency: '', notes: 'Fictional sample record for demonstration.',
+        isSample: true, createdAt: 1700000000000 + n, photo: App.models.samplePhotos.forNumber(n),
         resume: {
           summary: d.summary, objective: d.objective, background: d.background,
           education: d.edu.map((x, i) => ({ id: r('edu', i), school: x[0], degree: x[1], field: x[2], year: x[3] })),
@@ -169,7 +169,7 @@
         conferences: d.conf.map((x, i) => ({ id: r('cf', i), title: x[0], date: x[1], category: x[2], notes: x[3] })),
         certifications: d.cert.map((x, i) => ({ id: r('ct', i), name: x[0], date: x[1], provider: x[2], notes: x[3] })),
         organizations: d.org.map((x, i) => ({ id: r('og', i), name: x[0], joined: x[1], status: x[2], notes: x[3] })),
-        projects: d.proj.map((x, i) => ({ id: r('pj', i), title: x[0], description: x[1], category: x[2], role: x[3], start: x[4], end: x[5], status: x[6], contributions: x[7], notes: x[8] })),
+        projects: d.proj.map((x, i) => ({ id: r('pj', i), title: x[0], description: x[1], category: x[2], role: x[3], start: x[4], end: x[5], contributions: x[6], notes: x[7] })),
         others: d.others.map((x, i) => ({ id: r('ot', i), category: x[0], title: x[1], details: x[2], date: x[3] })),
         trainings: d.manual.map((x, i) => ({ id: r('mt', i), courseId: null, title: x[0], date: x[1], category: x[2], notes: x[3] }))
       });

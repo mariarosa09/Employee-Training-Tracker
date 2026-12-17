@@ -33,6 +33,7 @@
   }
 
   /**
+   * The name is the link; its hit area covers the card.
    * Profile card (layout based on the supplied sample: full-bleed photo, name with
    * verified mark, short bio, stats, and a pill button).
    * item: { emp, summary } where summary = Employee.devSummary(emp)
@@ -42,14 +43,14 @@
     const media = emp.photo
       ? `<img class="pcard-photo" src="${esc(emp.photo)}" alt="" loading="lazy">`
       : `<div class="pcard-initials" style="--pc:${colorFor(emp.id)}" aria-hidden="true">${esc(initials(emp.name))}</div>`;
-    return `<article class="pcard" data-open="${esc(emp.id)}" tabindex="0" style="--i:${Math.min(i, 14)}" aria-label="${esc(emp.name)}${emp.position ? ', ' + esc(emp.position) : ''}. Open profile.">
+    return `<article class="pcard" style="--i:${Math.min(i, 14)}">
       <div class="pcard-media">${media}</div>
       <div class="pcard-top">
         <span>${sampleTag(emp.isSample)}</span>
         <div class="pcard-actions">${rowActionButtons(emp.id, emp.name)}</div>
       </div>
       <div class="pcard-body">
-        <h3 class="pcard-name"><span class="pcard-name-text">${esc(emp.name)}</span></h3>
+        <h2 class="pcard-name"><a class="pcard-name-text" href="#/employee/${esc(emp.id)}">${esc(emp.name)}</a></h2>
         <p class="pcard-pos">${icon('briefcase')}<span>${esc(emp.position) || 'No position set'}</span></p>
         <p class="pcard-bio">${bio ? esc(bio) : '<span class="pcard-bio-empty">No professional summary yet.</span>'}</p>
         <div class="pcard-stats">
@@ -65,7 +66,7 @@
       <thead><tr><th>Employee</th><th>Position</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${items.map(({ emp, summary }) => `<tr data-open="${esc(emp.id)}" class="row-click">
         <td data-label="Employee"><div class="person">${avatar(emp, 'sm')}<div><a href="#/employee/${esc(emp.id)}" class="strong-link">${esc(emp.name)}</a> ${sampleTag(emp.isSample)}</div></div></td>
-        <td data-label="Position">${esc(emp.position) || '<span class="muted">—</span>'}</td>
+        <td data-label="Position">${esc(emp.position) || '<span class="muted">Not set</span>'}</td>
         <td data-label="Trainings" class="num">${summary.trainings}</td>
         <td data-label="Certifications" class="num">${summary.certifications}</td>
         <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -73,7 +74,7 @@
 
   /** vm: { items, total, matched, viewMode, pg } (pg: pagination for cards and table) */
   function results(vm) {
-    if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`);
+    if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`, { icon: 'users' });
     if (!vm.matched) return emptyState('No matching employees', 'Try a different name or position, or clear the filter.');
     const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
     return body + pager(vm.pg, 'employees');

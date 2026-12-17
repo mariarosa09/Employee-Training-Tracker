@@ -1,21 +1,21 @@
 /* View: employee profile page and its tabs. */
 (function (App) {
   'use strict';
-  const { ORG_STATUSES, PROJECT_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
-  const { esc, plural, slug, fmtDate, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
-  const { icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager } = App.views.components;
+  const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
+  const { esc, plural, slug, fmtDate, projectPeriod, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
+  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager } = App.views.components;
 
   const TABS = [
-    ['overview', 'Overview'], ['resume', 'Resume'], ['training', 'Training Records'],
-    ['conferences', 'Conferences'], ['certifications', 'Certifications'], ['organizations', 'Organizations'],
-    ['projects', 'Special Projects'], ['experience', 'Project Experience'], ['others', 'Others']
+    ['overview', 'Overview'], ['timeline', 'Professional Development Timeline'], ['resume', 'Resume'],
+    ['training', 'Training Records'], ['experience', 'Project Experience'], ['conferences', 'Conferences'],
+    ['certifications', 'Certifications'], ['organizations', 'Organizations'], ['projects', 'Special Projects'], ['others', 'Others']
   ];
   const TIMELINE_TYPES = ['All', 'Training', 'Certification', 'Conference', 'Organization', 'Project'];
 
   /* Table/record section definitions: columns (display) and form schema. */
   const SECTIONS = {
     trainings: {
-      title: 'Employee Training Records', singular: 'Training Record', titleKey: 'title', dateKey: 'date', catFilter: true,
+      title: 'Employee Training Records', singular: 'Training Record', icon: 'book', titleKey: 'title', dateKey: 'date', catFilter: true,
       intro: 'Courses where this employee is marked Present or Late are added automatically and stay in sync with Training Records.',
       searchKeys: ['title', 'category', 'notes'],
       sortOptions: [['date-desc', 'Newest first'], ['date-asc', 'Oldest first'], ['title-asc', 'Course (A–Z)'], ['title-desc', 'Course (Z–A)']],
@@ -27,7 +27,7 @@
       ]
     },
     conferences: {
-      title: 'Conferences Attended', singular: 'Conference', titleKey: 'title', dateKey: 'date', catFilter: true,
+      title: 'Conferences Attended', singular: 'Conference', icon: 'mic', titleKey: 'title', dateKey: 'date', catFilter: true,
       searchKeys: ['title', 'category', 'notes'],
       sortOptions: [['date-desc', 'Newest first'], ['date-asc', 'Oldest first'], ['title-asc', 'Title (A–Z)'], ['title-desc', 'Title (Z–A)']],
       columns: [
@@ -41,7 +41,7 @@
         { key: 'notes', label: 'Notes', type: 'textarea', full: true }]
     },
     certifications: {
-      title: 'Certifications', singular: 'Certification', titleKey: 'name', dateKey: 'date',
+      title: 'Certifications', singular: 'Certification', icon: 'award', titleKey: 'name', dateKey: 'date',
       searchKeys: ['name', 'provider', 'notes'],
       sortOptions: [['date-desc', 'Completion date (newest)'], ['date-asc', 'Completion date (oldest)'], ['title-asc', 'Certification (A–Z)'], ['title-desc', 'Certification (Z–A)']],
       columns: [
@@ -54,12 +54,12 @@
         { key: 'notes', label: 'Notes', type: 'textarea', full: true, placeholder: 'Credential ID, validity, renewal date…' }]
     },
     organizations: {
-      title: 'Organizations', singular: 'Organization', titleKey: 'name', dateKey: 'joined', statusFilter: ORG_STATUSES,
+      title: 'Organizations', singular: 'Organization', icon: 'building', titleKey: 'name', dateKey: 'joined', statusFilter: ORG_STATUSES,
       searchKeys: ['name', 'status', 'notes'],
       sortOptions: [['title-asc', 'Organization (A–Z)'], ['title-desc', 'Organization (Z–A)'], ['date-desc', 'Date joined (newest)'], ['date-asc', 'Date joined (oldest)']],
       columns: [
         { key: 'name', label: 'Organization', strong: true }, { key: 'joined', label: 'Date Joined', fmt: 'date' },
-        { key: 'status', label: 'Status', render: o => `<label class="sr-only" for="os_${esc(o.id)}">Membership status for ${esc(o.name)}</label><select class="inline-select st-${slug(o.status)}" id="os_${esc(o.id)}" data-orgstatus="${esc(o.id)}">${optionList(ORG_STATUSES.includes(o.status) ? ORG_STATUSES : [...ORG_STATUSES, o.status], o.status)}</select>` },
+        { key: 'status', label: 'Status', render: o => `<label class="sr-only" for="os_${esc(o.id)}">Membership status for ${esc(o.name)}</label><select class="inline-select" id="os_${esc(o.id)}" data-orgstatus="${esc(o.id)}">${optionList(ORG_STATUSES.includes(o.status) ? ORG_STATUSES : [...ORG_STATUSES, o.status], o.status)}</select>` },
         { key: 'notes', label: 'Notes', cls: 'col-notes' }],
       fields: () => [
         { key: 'name', label: 'Organization name', required: true, full: true },
@@ -77,7 +77,7 @@
   const addFab = label => `<button type="button" class="fab" data-action="add" aria-label="${esc(label)}"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">${esc(label)}</span></button>`;
 
   const notFound = () => backLink('#/home', 'Employee Directory') +
-    emptyState('Employee not found', 'This employee may have been deleted.', '<a class="btn btn-primary" href="#/home">Back to directory</a>');
+    emptyState('Employee not found', 'This employee may have been deleted.', '<a class="btn btn-primary" href="#/home">Back to directory</a>', { icon: 'user', level: 1 });
 
   /** Profile header card; sub-pages get a breadcrumb back to the overview (no tab bar). */
   function page(emp, tab) {
@@ -89,7 +89,7 @@
         <div class="profile-avatar">${avatar(emp, 'xl')}</div>
         <div class="profile-id">
           <div class="profile-name-row"><h1>${esc(emp.name)}</h1>${sampleTag(emp.isSample)}</div>
-          <p class="profile-role">${esc(emp.position) || '—'}</p>
+          <p class="profile-role">${esc(emp.position) || 'No position set'}</p>
           <div class="profile-meta">
             ${emp.phone ? `<a class="meta-item" href="tel:${esc(emp.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}<span class="sr-only">Contact number: </span>${esc(emp.phone)}</a>` : ''}
             ${emp.email ? `<a class="meta-item" href="mailto:${esc(emp.email)}">${icon('mail')}<span class="sr-only">Email: </span>${esc(emp.email)}</a>` : ''}
@@ -110,11 +110,14 @@
 
   /* ---------- Overview ---------- */
   const SECTION_CARDS = [
-    ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'],
+    ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'], ['experience', 'Project experience', 'briefcase'],
     ['certifications', 'Certifications', 'award'], ['conferences', 'Conferences', 'mic'], ['organizations', 'Organizations', 'building'],
-    ['projects', 'Special projects', 'star'], ['experience', 'Project experience', 'briefcase'], ['others', 'Others', 'folder']
+    ['projects', 'Special projects', 'star'], ['others', 'Others', 'folder']
   ];
   const COUNT_SUBS = { training: 'Courses attended', certifications: 'Credentials earned', conferences: 'Events attended', organizations: 'Memberships', projects: 'Initiatives', experience: 'Sites and work done', others: 'Interests and more' };
+  /** Records shown in the overview timeline before "Show all". */
+  const TIMELINE_LIMIT = 5;
+  const timelineChips = filter => `<div class="chips" role="group" aria-label="Filter timeline by category">${TIMELINE_TYPES.map(t => `<button type="button" class="chip${filter === t ? ' on' : ''}" data-tl="${t}" aria-pressed="${filter === t}">${t === 'All' ? 'All records' : t}</button>`).join('')}</div>`;
   function overview(emp, sum, categories, timelineFilter, counts) {
     const r = emp.resume;
     const subs = {
@@ -132,8 +135,8 @@
       </nav>
       <div class="grid-2">
         <section class="card">
-          <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">Chronological, newest first. Filter by record type.</p></div></div>
-          <div class="chips" role="group" aria-label="Filter timeline by category">${TIMELINE_TYPES.map(t => `<button type="button" class="chip${timelineFilter === t ? ' on' : ''}" data-tl="${t}" aria-pressed="${timelineFilter === t}">${t === 'All' ? 'All records' : t}</button>`).join('')}</div>
+          <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">The ${TIMELINE_LIMIT} most recent records. Filter by record type.</p></div></div>
+          ${timelineChips(timelineFilter)}
           <div data-region="timeline"></div>
         </section>
         <section class="card">
@@ -149,6 +152,19 @@
           </dl>
         </section>
       </div>`;
+  }
+  /** The newest records, with a link to the full timeline page when there are more. */
+  function timelinePreview(emp, items, filter) {
+    const more = items.length > TIMELINE_LIMIT;
+    return timeline(items.slice(0, TIMELINE_LIMIT), filter) +
+      (more ? `<a class="btn btn-secondary tl-all" href="#/employee/${esc(emp.id)}/timeline"><span>Show all ${items.length} ${filter === 'All' ? '' : filter.toLowerCase() + ' '}records</span></a>` : '');
+  }
+  /** Full timeline page. */
+  function timelinePage(filter) {
+    return `<section class="card">
+      <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">Every record, newest first. Filter by record type.</p></div></div>
+      ${timelineChips(filter)}
+      <div data-region="timeline"></div></section>`;
   }
   function timeline(items, filter) {
     if (!items.length) return `<p class="muted small">No ${filter === 'All' ? '' : filter.toLowerCase() + ' '}records yet.</p>`;
@@ -168,7 +184,7 @@
     if (col.render) return col.render(item);
     const v = item[col.key];
     if (col.fmt === 'date') return esc(fmtDate(v));
-    if (!v) return '<span class="muted">—</span>';
+    if (!v) return '<span class="muted">Not set</span>';
     return col.strong ? `<strong>${esc(v)}</strong>` : esc(v);
   }
   function recordSection(def, key, st, cats) {
@@ -185,7 +201,7 @@
       <div data-region="rows"></div></section>`;
   }
   function recordRows(def, items, total, pg) {
-    if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, 'Use the + button to add the first one.');
+    if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, 'Use the + button to add the first one.', '', { icon: def.icon });
     if (!items.length) return emptyState('No matching records', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table table-cards">
       <thead><tr>${def.columns.map(c => `<th>${esc(c.label)}</th>`).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
@@ -260,7 +276,7 @@
         <div class="section-head"><div><h2>Educational Background</h2></div>
           <button type="button" class="icon-btn icon-add tip" data-act="add-edu" aria-label="Add education" data-tip="Add education">${icon('plus')}</button></div>
         ${r.education.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>School / Institution</th><th>Degree / Qualification</th><th>Field of Study</th><th>Year Started</th><th>Year Completed</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>${[...r.education].sort(byDateDesc('year')).map(x => `<tr><td data-label="School"><strong>${esc(x.school)}</strong></td><td data-label="Degree">${esc(x.degree)}</td><td data-label="Field of study">${esc(x.field) || '—'}</td><td data-label="Year started">${esc(x.yearStart) || '—'}</td><td data-label="Year completed">${esc(x.year) || '—'}</td>
+          <tbody>${[...r.education].sort(byDateDesc('year')).map(x => `<tr><td data-label="School"><strong>${esc(x.school)}</strong></td><td data-label="Degree">${esc(x.degree)}</td><td data-label="Field of study">${esc(x.field) || 'Not set'}</td><td data-label="Year started">${esc(x.yearStart) || 'Not set'}</td><td data-label="Year completed">${esc(x.year) || 'Not set'}</td>
             <td class="col-actions">${rowActions('edu:' + x.id)}</td></tr>`).join('')}</tbody></table></div>`
         : '<p class="muted small">No education entries yet.</p>'}
       </section>
@@ -289,16 +305,15 @@
       <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div>${exportBtn('special projects')}</div>
       ${addFab('Add special project')}
       <div class="toolbar">${searchBox('data-filter="q"', 'Search projects', st.q)}
-        <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select>
-        <select data-filter="status" aria-label="Filter by project status">${optionList(PROJECT_STATUSES, st.status, 'All statuses')}</select></div>
+        <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select></div>
       <div data-region="rows"></div></section>`;
   }
   function projectRows(items, total) {
-    if (!total) return emptyState('No special projects yet', 'Document initiatives and notable projects with the + button.');
-    if (!items.length) return emptyState('No matching projects');
+    if (!total) return emptyState('No special projects yet', 'Document initiatives and notable projects with the + button.', '', { icon: 'star' });
+    if (!items.length) return emptyState('No matching projects', 'Try a different search or filter.');
     return `<div class="project-grid">${items.map(p => `<article class="project">
-      <div class="project-head"><div><span class="tag">${esc(p.category || 'Uncategorized')}</span><h3>${esc(p.title)}</h3></div>${statusBadge(p.status || 'Planned')}</div>
-      <p class="project-meta">${icon('user')}<span>${esc(p.role) || '—'}</span>${icon('calendar')}<span>${esc(fmtDate(p.start))} – ${p.end ? esc(fmtDate(p.end)) : (p.status === 'Completed' ? '—' : 'present')}</span></p>
+      <div class="project-head"><div><span class="tag">${esc(p.category || 'Uncategorized')}</span><h3>${esc(p.title)}</h3></div></div>
+      <p class="project-meta">${icon('user')}<span>${esc(p.role) || 'Not set'}</span>${icon('calendar')}<span>${esc(projectPeriod(p))}</span></p>
       ${p.description ? `<p class="pre">${esc(p.description)}</p>` : ''}
       ${p.contributions ? `<h4 class="h4">Contributions and achievements</h4><p class="pre">${esc(p.contributions)}</p>` : ''}
       ${p.notes ? `<h4 class="h4">Notes</h4><p class="pre muted">${esc(p.notes)}</p>` : ''}
@@ -318,7 +333,7 @@
         ${bulletList(x.details)}
         ${x.description ? `<p class="pre">${esc(x.description)}</p>` : ''}
         <div class="project-foot">${rowActions(x.id)}</div></article>`).join('')}</div>`
-      : emptyState('No project experience yet', 'Use the + button to add the first one.')}</section>`;
+      : emptyState('No project experience yet', 'Use the + button to add the first one.', '', { icon: 'briefcase' })}</section>`;
   }
 
   /* ---------- Others ---------- */
@@ -351,18 +366,18 @@
           <div class="stat-card"><span class="stat-label">Conferences</span><span class="stat-value">${s.conferences}</span></div>
           <div class="stat-card"><span class="stat-label">Organizations</span><span class="stat-value">${s.organizations}</span></div>
           <div class="stat-card"><span class="stat-label">Special projects</span><span class="stat-value">${s.projects}</span></div>
-          <div class="stat-card"><span class="stat-label">Most recent training</span><span class="stat-title small">${s.latest ? esc(s.latest.title) : '—'}</span><span class="muted small">${s.latest ? esc(fmtDate(s.latest.date)) : ''}</span></div>
+          <div class="stat-card"><span class="stat-label">Most recent training</span><span class="stat-title small">${s.latest ? esc(s.latest.title) : 'None yet'}</span><span class="muted small">${s.latest ? esc(fmtDate(s.latest.date)) : ''}</span></div>
         </div></section>
       <section class="card report-section"><h2>Training history</h2>
-        ${tbl(['Training Course', 'Date/Year Completed', 'Training Category', 'Attendance', 'Notes'], [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.courseId ? t.attendance : 'Manual entry', t.notes]), 'No training records.')}</section>
+        ${tbl(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.notes]), 'No training records.')}</section>
       <section class="card report-section"><h2>Certifications</h2>
         ${tbl(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], [...e.certifications].sort(byDateDesc('date')).map(c => [c.name, fmtDate(c.date), c.provider, c.notes]), 'No certifications.')}</section>
       <section class="card report-section"><h2>Conferences attended</h2>
         ${tbl(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], [...e.conferences].sort(byDateDesc('date')).map(c => [c.title, fmtDate(c.date), c.category, c.notes]), 'No conferences.')}</section>
       <section class="card report-section"><h2>Organizations</h2>
-        ${tbl(['Organization', 'Date Joined', 'Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]), 'No organizations.')}</section>
+        ${tbl(['Organization', 'Date Joined', 'Membership Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]), 'No organizations.')}</section>
       <section class="card report-section"><h2>Special projects</h2>
-        ${tbl(['Project', 'Category', 'Role', 'Period', 'Status'], [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, `${fmtDate(p.start)} – ${p.end ? fmtDate(p.end) : 'present'}`, p.status]), 'No special projects.')}</section>
+        ${tbl(['Project', 'Category', 'Role', 'Period'], [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, projectPeriod(p)]), 'No special projects.')}</section>
       <section class="card report-section"><h2>Project experience</h2>
         ${e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${bulletList(x.details)}${x.description ? `<p class="pre">${esc(x.description)}</p>` : ''}</div>`).join('') || '<p class="muted small">No project experience.</p>'}</section>
       <section class="card report-section"><h2>Resume information</h2>
@@ -377,9 +392,9 @@
         ${skillGroups.map(({ type, list }) => list.length ? `<h4 class="h4">${type === 'Other Competency' ? 'Other competencies' : type + ' skills'}</h4><ul class="bullet-list">${list.map(x => `<li>${esc(x.name)}${x.level ? ` (${esc(x.level)})` : ''}</li>`).join('')}</ul>` : '').join('') || '<p class="muted small">No skills listed.</p>'}
       </section>
       <section class="card report-section"><h2>Others</h2>
-        ${otherGroups.map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4><ul class="bullet-list">${g.items.map(o => `<li><strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? ` — ${esc(o.details)}` : ''}</li>`).join('')}</ul>`).join('') || '<p class="muted small">No other information.</p>'}
+        ${otherGroups.map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4><ul class="bullet-list">${g.items.map(o => `<li><strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}</li>`).join('')}</ul>`).join('') || '<p class="muted small">No other information.</p>'}
       </section>`;
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, fileCard, pickedFile, uploader, otherLabel, filledOthers, placeOf, experience, recordSection, recordRows, resume, projects, projectRows, others, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, filledOthers, placeOf, experience, recordSection, recordRows, resume, projects, projectRows, others, report };
 })(window.App);

@@ -1,4 +1,4 @@
-/* Controller: Home tab — employee directory filtered by position and sorted by name. */
+/* Controller: Home tab, employee directory filtered by position and sorted by name. */
 (function (App) {
   'use strict';
   const { $, debounce, paginate, pageFor, TABLE_PAGE_SIZE } = App.core.utils;
@@ -51,10 +51,6 @@
         const dl = t.closest('[data-del]'); if (dl) { ev.preventDefault(); return C.employee.remove(Emp.byId(dl.dataset.del)); }
         if (t.closest('a')) return;
         const op = t.closest('[data-open]'); if (op) open(op.dataset.open);
-      });
-      resultsEl.addEventListener('keydown', ev => {
-        const card = ev.target.closest('.pcard');
-        if (card && ev.target === card && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(card.dataset.open); }
       });
       // Staggered entrance for the first render only (not while typing in the search box)
       resultsEl.classList.add('stagger');

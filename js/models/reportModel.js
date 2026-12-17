@@ -1,4 +1,4 @@
-/* Model: Report — statistics, report data and export datasets (no HTML). */
+/* Model: Report, statistics, report data and export datasets (no HTML). */
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED, SKILL_TYPES } = App.core.constants;
@@ -91,14 +91,14 @@
         ...[...e.trainings].sort(byDateDesc('date')).map(t => [t.title, t.date, t.category, t.courseId ? t.attendance : 'Manual entry', t.notes]), [],
         ['Certifications'], ['Certification', 'Date/Year Completed', 'Provider', 'Notes'], ...e.certifications.map(c => [c.name, c.date, c.provider, c.notes]), [],
         ['Conferences attended'], ['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], ...e.conferences.map(c => [c.title, c.date, c.category, c.notes]), [],
-        ['Organizations'], ['Organization', 'Date Joined', 'Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
-        ['Special projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Status', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.status, p.contributions]), [],
+        ['Organizations'], ['Organization', 'Date Joined', 'Membership Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
+        ['Special projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.contributions]), [],
         ['Project experience'], ['Project', 'Location', 'City', 'Listed Information', 'Description'], ...e.experience.map(x => [x.title, x.location, x.city, Report.bulletText(x.details), x.description]), [],
         ['Others'], ['Category', 'Entry', 'Date/Year', 'Details'], ...e.others.map(o => [o.category || 'Other', o.title, o.date, o.details]), [],
-        ['Resume — summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
-        ['Resume — education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), [],
-        ['Resume — previous employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
-        ['Resume — skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
+        ['Resume: summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
+        ['Resume: education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), [],
+        ['Resume: previous employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
+        ['Resume: skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
       ];
     },
     /** Multi-line text as "• item" lines, for table cells. */
@@ -117,7 +117,7 @@
       const empOk = e => !o.pos || e.position === o.pos;
       const parts = [];
       [['cat', 'Category'], ['year', 'Year'], ['pos', 'Position'], ['status', 'Attendance status'], ['cstatus', 'Course status']].forEach(([k, l]) => { if (o[k]) parts.push(`${l}: ${o[k]}`); });
-      const filterText = parts.length ? 'Filters — ' + parts.join(' · ') : 'No filters applied (all records)';
+      const filterText = parts.length ? 'Filtered by ' + parts.join(' · ') : 'No filters applied (all records)';
       const H = Att().historyHeaders;
 
       if (o.type === 'courses') {
@@ -136,7 +136,7 @@
           .filter(e => !o.status || (o.status === 'Not marked' ? !att[e.id] : att[e.id] === o.status))
           .sort((a, b) => a.name.localeCompare(b.name))
           .map(e => { const rec = e.trainings.find(t => t.courseId === c.id); return [e.name, e.position, c.title, c.category, c.date, att[e.id] || 'Not marked', rec ? rec.notes : '']; });
-        return { title: `Attendance List — ${c.title}`, filterText, headers: H, rows, filename: `attendance-${fileSafe(c.title)}-${c.date || todayISO()}.csv` };
+        return { title: `Attendance List: ${c.title}`, filterText, headers: H, rows, filename: `attendance-${fileSafe(c.title)}-${c.date || todayISO()}.csv` };
       }
       if (o.type === 'histories') {
         const emps = o.empId ? [Emp().byId(o.empId)].filter(Boolean) : Emp().all();
@@ -152,7 +152,7 @@
         });
         const one = o.empId && emps[0];
         return {
-          title: one ? `Training History — ${one.name}` : 'Employee Training Histories', filterText,
+          title: one ? `Training History: ${one.name}` : 'Employee Training Histories', filterText,
           filename: one ? `training-history-${fileSafe(one.name)}-${todayISO()}.csv` : `employee-training-histories-${todayISO()}.csv`,
           headers: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Notes'], rows
         };

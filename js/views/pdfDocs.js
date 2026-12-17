@@ -1,8 +1,8 @@
 /* View: the PDF documents the app can produce (tables, sectioned reports, employee resume
- * summary), plus saving and an in-app PDF viewer. Layout only — data comes from models. */
+ * summary), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
+  const { esc, fmtDate, projectPeriod, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -58,7 +58,7 @@
   async function employee(e, s, skillGroups) {
     const otherGroups = App.views.profile.filledOthers(e);
     const P = pdf(), C = P.COLORS, r = e.resume;
-    const doc = P.create({ title: `Resume — ${e.name}` });
+    const doc = P.create({ title: `Resume: ${e.name}` });
     const img = await P.loadImage(e.photo || initialsImage(e));
     doc.brandBar();
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
@@ -91,7 +91,7 @@
     doc.heading('Previous employment');
     if (!r.employment.length) doc.muted('No previous employment recorded.');
     r.employment.forEach(j => {
-      doc.subheading(`${j.position}${j.company ? ' — ' + j.company : ''}`);
+      doc.subheading(`${j.position}${j.company ? ', ' + j.company : ''}`);
       if (j.period) doc.muted(j.period, { after: 2 });
       if (j.responsibilities) doc.para(j.responsibilities);
       if (j.experience) doc.para(j.experience);
@@ -118,9 +118,9 @@
     });
 
     doc.heading('Training history');
-    doc.table(['Training Course', 'Date/Year Completed', 'Training Category', 'Attendance', 'Notes'],
-      [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.courseId ? t.attendance : 'Manual entry', t.notes]),
-      { empty: 'No training records.', widths: [3, 1.6, 2, 1.4, 2.6] });
+    doc.table(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'],
+      [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.notes]),
+      { empty: 'No training records.', widths: [3, 1.6, 2.2, 2.6] });
     doc.heading('Certifications');
     doc.table(['Certification', 'Date/Year Completed', 'Provider', 'Notes'],
       [...e.certifications].sort(byDateDesc('date')).map(c => [c.name, fmtDate(c.date), c.provider, c.notes]), { empty: 'No certifications.', widths: [3, 1.6, 2.4, 2.6] });
@@ -128,17 +128,17 @@
     doc.table(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'],
       [...e.conferences].sort(byDateDesc('date')).map(c => [c.title, fmtDate(c.date), c.category, c.notes]), { empty: 'No conferences.', widths: [3, 1.6, 2.2, 2.6] });
     doc.heading('Organizations');
-    doc.table(['Organization', 'Date Joined', 'Status', 'Notes'],
+    doc.table(['Organization', 'Date Joined', 'Membership Status', 'Notes'],
       e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]), { empty: 'No organizations.', widths: [3, 1.6, 1.4, 3] });
     doc.heading('Special projects');
-    doc.table(['Project', 'Category', 'Role', 'Period', 'Status'],
-      [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, `${fmtDate(p.start)} – ${p.end ? fmtDate(p.end) : 'present'}`, p.status]),
-      { empty: 'No special projects.', widths: [3, 2, 2, 2.2, 1.3] });
+    doc.table(['Project', 'Category', 'Role', 'Period'],
+      [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, projectPeriod(p)]),
+      { empty: 'No special projects.', widths: [3, 2, 2, 2.4] });
     doc.heading('Others');
     if (!otherGroups.length) doc.muted('No other information.');
     otherGroups.forEach(g => {
       doc.subheading(App.views.profile.otherLabel(g.cat));
-      doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? ` — ${o.details}` : ''}`));
+      doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? `: ${o.details}` : ''}`));
     });
     return doc.toBlob();
   }

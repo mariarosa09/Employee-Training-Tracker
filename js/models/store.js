@@ -1,4 +1,4 @@
-/* Model: Store — owns the single data object and its persistence in LocalStorage. */
+/* Model: Store. Owns the single data object and its persistence in LocalStorage. */
 (function (App) {
   'use strict';
   const { STORAGE_KEY, DEFAULT_CATEGORIES, ATT_STATUSES } = App.core.constants;
@@ -44,10 +44,9 @@
       try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOK = false; }
       if (raw) {
         try {
-          this.replace(this.normalize(JSON.parse(raw)));
-          const portraits = App.models.samplePortraits.applyTo(this.db);
+          const photos = this.replace(this.normalize(JSON.parse(raw)));
           const jobs = App.models.sampleData.fillEmployment(this.db);
-          if (portraits || jobs) this.save();
+          if (photos || jobs) this.save();
           return;
         } catch (e) {
           try { localStorage.setItem(STORAGE_KEY + '.unreadable-backup', raw); } catch (_) { /* ignore */ }
@@ -58,10 +57,12 @@
       this.save();
     },
 
-    /** Replace all data (already normalised) and re-run attendance sync. */
+    /** Replace all data (already normalised) and re-run attendance sync. Returns true if sample photos were updated. */
     replace(data) {
+      const photos = App.models.samplePhotos.applyTo(data);
       this.db = data;
       App.models.attendance.syncAll();
+      return photos;
     },
     resetToSample() { this.replace(App.models.sampleData.build()); },
 

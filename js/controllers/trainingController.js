@@ -1,4 +1,4 @@
-/* Controller: Training Records — course directory, course form, categories. */
+/* Controller: Training Records, course directory, course form, categories. */
 (function (App) {
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
@@ -19,12 +19,12 @@
     if (s.q) parts.push(`Search: “${s.q}”`);
     [['cat', 'Category'], ['status', 'Status'], ['year', 'Year'], ['from', 'From'], ['to', 'To']].forEach(([k, l]) => { if (s[k]) parts.push(`${l}: ${/^\d{4}-\d{2}-\d{2}$/.test(s[k]) ? fmtDate(s[k]) : s[k]}`); });
     const ex = M().report.buildExport({ type: 'courses', list });
-    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: 'Training Records', sub: parts.length ? 'Filters — ' + parts.join(' · ') : 'All training courses' });
+    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: 'Training Records', sub: parts.length ? 'Filtered by ' + parts.join(' · ') : 'All training courses' });
     // The PDF keeps the columns that fit on a landscape page.
     const keep = ['Training Course', 'Training Category', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %'];
     const idx = keep.map(h => ex.headers.indexOf(h));
     V().pdfDocs.save(V().pdfDocs.table({
-      title: 'Training Records', sub: parts.length ? 'Filters — ' + parts.join(' · ') : 'All training courses',
+      title: 'Training Records', sub: parts.length ? 'Filtered by ' + parts.join(' · ') : 'All training courses',
       headers: keep, rows: ex.rows.map(r => idx.map(i => r[i])), landscape: true
     }), ex.filename.replace(/\.csv$/, '.pdf'));
   }

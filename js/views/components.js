@@ -1,4 +1,4 @@
-/* View: shared components — icons, avatars, badges, headers, empty states, bars, toasts. */
+/* View: shared components, icons, avatars, badges, headers, empty states, bars, toasts. */
 (function (App) {
   'use strict';
   const { $, esc, slug, colorFor, initials } = App.core.utils;
@@ -66,13 +66,14 @@
   function searchBox(attrs, placeholder, value = '') {
     return `<div class="search">${icon('search')}<input type="search" ${attrs} placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" value="${esc(value)}" autocomplete="off"></div>`;
   }
-  function emptyState(title, text = '', action = '') {
-    return `<div class="empty"><div class="empty-icon">${icon('search')}</div><h3>${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+  /** opts.icon: what is missing (the search icon is for "no matches"); opts.level: 1 when it is the whole page. */
+  function emptyState(title, text = '', action = '', { icon: ic = 'search', level = 2 } = {}) {
+    return `<div class="empty"><div class="empty-icon">${icon(ic)}</div><h${level}>${esc(title)}</h${level}>${text ? `<p>${text}</p>` : ''}${action}</div>`;
   }
-  /** Page title with its last word set in the serif italic accent (e.g. Training *Records*). */
+  /** Page title with its last word in the blue gradient. */
   function accentTitle(title) {
     const i = title.lastIndexOf(' ');
-    return i < 0 ? `<span class="serif-accent">${esc(title)}</span>` : `${esc(title.slice(0, i))} <span class="serif-accent">${esc(title.slice(i + 1))}</span>`;
+    return i < 0 ? `<span class="title-accent">${esc(title)}</span>` : `${esc(title.slice(0, i))} <span class="title-accent">${esc(title.slice(i + 1))}</span>`;
   }
   function pageHeader(title, sub = '', actions = '') {
     return `<div class="page-head"><div><h1>${accentTitle(title)}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;
@@ -90,6 +91,16 @@
         <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, (i.value / max) * 100)}%"></div></div>
         <div class="bar-val">${esc(i.value)}${i.sub ? `<span class="muted small"> ${esc(i.sub)}</span>` : ''}</div>
       </div>`).join('')}</div>`;
+  }
+  /** Arrow keys, Home and End inside a radio group or tab list: returns the item to move to, or null. */
+  function arrowTarget(ev, items) {
+    const i = items.indexOf(ev.target);
+    if (i < 0) return null;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+    const to = step ? (i + step + items.length) % items.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1 : -1;
+    if (to < 0) return null;
+    ev.preventDefault();
+    return items[to];
   }
   /** Pagination bar shown below a table. pg comes from utils.paginate. */
   function pager(pg, noun = 'records') {
@@ -151,6 +162,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, toast, filterButton, filterPanel
+    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, arrowTarget, toast, filterButton, filterPanel
   };
 })(window.App);

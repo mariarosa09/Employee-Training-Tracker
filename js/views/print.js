@@ -10,10 +10,10 @@
     const tone = statusCol && App.views.pdf && App.views.pdf.toneOf(v);
     if (tone) return `<span class="pbadge pb-${tone}">${esc(v)}</span>`;
     const text = isoDate(v) ? fmtDate(v) : (v == null ? '' : String(v));
-    return text.trim() ? esc(text) : '<span class="pnone">—</span>';
+    return text.trim() ? esc(text) : '<span class="pnone">Not set</span>';
   }
   function table(headers, rows, cls = 'ptable') {
-    const status = headers.map(h => /status|attendance/i.test(h));
+    const status = headers.map(App.core.utils.isPillColumn);
     return `<table class="${cls}"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
   }

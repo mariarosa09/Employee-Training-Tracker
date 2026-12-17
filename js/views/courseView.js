@@ -1,4 +1,4 @@
-/* View: course detail page — attendance checklist, summary, save bar, registrants dialog. */
+/* View: course detail page: attendance checklist, summary, save bar, registrants dialog. */
 (function (App) {
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
@@ -6,7 +6,7 @@
   const { icon, avatar, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, pager } = App.views.components;
 
   const notFound = () => backLink('#/training', 'Training Records') +
-    emptyState('Training course not found', 'It may have been deleted.', '<a class="btn btn-primary" href="#/training">Back to Training Records</a>');
+    emptyState('Training course not found', 'It may have been deleted.', '<a class="btn btn-primary" href="#/training">Back to Training Records</a>', { icon: 'book', level: 1 });
 
   /** vm: { c, af, positions } */
   function page({ c, af, positions }) {
@@ -60,11 +60,11 @@
         <div class="summary-main">
           <div class="mini-stats">
             <div><span class="ms-val">${st.registered}</span><span class="ms-lbl">Registered</span></div>
-            <div class="ms-present"><span class="ms-val">${st.Present}</span><span class="ms-lbl">Present</span></div>
-            <div class="ms-absent"><span class="ms-val">${st.Absent}</span><span class="ms-lbl">Absent</span></div>
-            <div class="ms-late"><span class="ms-val">${st.Late}</span><span class="ms-lbl">Late</span></div>
-            <div class="ms-excused"><span class="ms-val">${st.Excused}</span><span class="ms-lbl">Excused</span></div>
-            <div class="ms-none"><span class="ms-val">${st.unmarked}</span><span class="ms-lbl">Not marked</span></div>
+            <div><span class="ms-val">${st.Present}</span><span class="ms-lbl">Present</span></div>
+            <div><span class="ms-val">${st.Absent}</span><span class="ms-lbl">Absent</span></div>
+            <div><span class="ms-val">${st.Late}</span><span class="ms-lbl">Late</span></div>
+            <div><span class="ms-val">${st.Excused}</span><span class="ms-lbl">Excused</span></div>
+            <div><span class="ms-val">${st.unmarked}</span><span class="ms-lbl">Not marked</span></div>
           </div>
           <div class="stack-bar" aria-hidden="true">${st.registered ? segs.filter(x => x[1]).map(([k, v]) => `<div class="seg-${slug(k)}" style="width:${(v / st.registered) * 100}%" title="${k}: ${v}"></div>`).join('') : ''}</div>
           <div class="stack-legend">${segs.map(([k, v]) => `<span><i class="dot seg-${slug(k)}"></i>${k} ${v}${st.registered ? ` (${pct(v, st.registered)}%)` : ''}</span>`).join('')}</div>
@@ -85,16 +85,16 @@
 
   /** rows: [{ e, cur, changed, selected }] */
   function rows(list, registeredCount, pg) {
-    if (!registeredCount) return emptyState('No registered employees', 'Register employees for this course to take attendance.', '<button type="button" class="btn btn-primary" data-action="registrants">Manage registrants</button>');
+    if (!registeredCount) return emptyState('No registered employees', 'Register employees for this course to take attendance.', '<button type="button" class="btn btn-primary" data-action="registrants">Manage registrants</button>', { icon: 'users' });
     if (!list.length) return emptyState('No matching employees', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table att-table">
       <thead><tr><th class="col-check"><span class="sr-only">Select</span></th><th>Employee</th><th>Position</th><th>Attendance Status</th></tr></thead>
       <tbody>${list.map(({ e, cur, changed, selected }) => `<tr class="${changed ? 'changed' : ''}">
-          <td class="col-check"><input type="checkbox" data-sel="${esc(e.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(e.name)}"></td>
+          <td class="col-check"><label class="check-hit"><input type="checkbox" data-sel="${esc(e.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(e.name)}"></label></td>
           <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a>${changed ? '<span class="changed-tag">Unsaved</span>' : ''}</div></div></td>
           <td data-label="Position">${esc(e.position)}</td>
           <td data-label="Attendance"><div class="att-seg" role="radiogroup" aria-label="Attendance for ${esc(e.name)}">
-            ${ATT_STATUSES.map(s => `<button type="button" role="radio" aria-checked="${cur === s}" class="att-btn att-${slug(s)}${cur === s ? ' on' : ''}" data-mark="${s}" data-emp="${esc(e.id)}">${s}</button>`).join('')}
+            ${ATT_STATUSES.map((s, i) => `<button type="button" role="radio" aria-checked="${cur === s}" tabindex="${cur === s || (!cur && !i) ? 0 : -1}" class="att-btn att-${slug(s)}${cur === s ? ' on' : ''}" data-mark="${s}" data-emp="${esc(e.id)}">${s}</button>`).join('')}
           </div></td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}`;
   }
 

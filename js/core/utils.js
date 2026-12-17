@@ -1,4 +1,4 @@
-/* Core utilities — small pure helpers shared by models, views and controllers. */
+/* Core utilities: small pure helpers shared by models, views and controllers. */
 (function (App) {
   'use strict';
 
@@ -35,7 +35,7 @@
   }
   function fmtDate(d) {
     const s = str(d);
-    if (!s) return '—';
+    if (!s) return 'Not set';
     if (/^\d{4}$/.test(s)) return s;
     if (/^\d{4}-\d{2}$/.test(s)) {
       const dt = new Date(s + '-01T00:00:00');
@@ -110,7 +110,17 @@
     return holder.page || 1;
   }
 
+  /** Dates of a special project: "Feb 3, 2025 – Nov 28, 2025", or "From Feb 3, 2025" without an end date. */
+  function projectPeriod(p) {
+    if (p.start && p.end) return `${fmtDate(p.start)} – ${fmtDate(p.end)}`;
+    if (p.start) return `From ${fmtDate(p.start)}`;
+    return p.end ? `Until ${fmtDate(p.end)}` : 'Not set';
+  }
+  /** Export columns whose values are drawn as coloured status pills. Organization membership stays plain text. */
+  const isPillColumn = header => /status|attendance/i.test(header) && !/membership/i.test(header);
+
   App.core.utils = {
+    projectPeriod, isPillColumn,
     TABLE_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,

@@ -46,7 +46,7 @@
   }
 
   function rows(list, matched, total, s, pg) {
-    if (!total) return emptyState('No attendance recorded yet', 'Open a training course in Training Records to check attendance.');
+    if (!total) return emptyState('No attendance recorded yet', 'Open a training course in Training Records to check attendance.', '', { icon: 'history' });
     if (!matched) return emptyState('No matching attendance records', 'Try different filters or reset them.');
     const th = (k, l) => `<th aria-sort="${s.sort === k ? (s.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-sort${s.sort === k ? ' on' : ''}" data-sort="${k}">${l}<span class="sort-ind" aria-hidden="true">${s.sort === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></th>`;
     return `<div class="table-wrap"><table class="table table-cards">

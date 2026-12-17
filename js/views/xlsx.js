@@ -97,7 +97,7 @@
     blocks.forEach(b => {
       if (b.kind === 'note') { row(() => cellXml(0, b.text, X.note)); mergeRow(); return; }
       if (b.title) { row(() => cellXml(0, b.title, X.section), { ht: 22 }); mergeRow(); }
-      const status = b.headers.map(h => /status|attendance$/i.test(h));
+      const status = b.headers.map(App.core.utils.isPillColumn);
       row(() => b.headers.map((h, i) => { fit(i, h); return cellXml(i, h, X.head); }).join(''), { ht: 24 });
       const headRow = r;
       if (!b.rows.length) { row(() => cellXml(0, 'No records.', X.note)); mergeRow(); }

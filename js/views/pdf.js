@@ -290,7 +290,7 @@
       const size = o.size || (headers.length > 10 ? 6.5 : headers.length > 7 ? 7.5 : 8.5);
       const hsize = Math.max(5.8, size - 1.4);
       const pad = 5, lh = size * 1.32, total = W - M * 2;
-      const isStatusCol = headers.map(h => /status|attendance/i.test(h));
+      const isStatusCol = headers.map(App.core.utils.isPillColumn);
       const pillW = v => widthOf(String(v), size - 1, true) + 14;
       let cols;
       if (o.widths) {
@@ -347,7 +347,7 @@
       };
       const drawRow = vals => {
         const pills = vals.map((v, i) => isStatusCol[i] && toneOf(v) && pillW(v) <= cols[i] - pad);
-        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || '—', size, i === 0, cols[i] - pad * 2)));
+        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || 'Not set', size, i === 0, cols[i] - pad * 2)));
         const h = Math.max(size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
         if (doc.ensure(h)) drawHead();
         if (zebra++ % 2) doc.rect(M, doc.y, total, h, { fill: COLORS.zebra });

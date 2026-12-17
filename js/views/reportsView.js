@@ -1,4 +1,4 @@
-/* View: Reports — training statistics and employee development reports. */
+/* View: Reports, training statistics and employee development reports. */
 (function (App) {
   'use strict';
   const { esc, pct, plural, fmtDate } = App.core.utils;
@@ -9,9 +9,9 @@
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
        <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
       `<div class="seg seg-tabs" role="tablist" aria-label="Report type">
-        <button type="button" role="tab" data-rtab="training" class="${tab === 'training' ? 'on' : ''}" aria-selected="${tab === 'training'}">Training Reports</button>
-        <button type="button" role="tab" data-rtab="employee" class="${tab === 'employee' ? 'on' : ''}" aria-selected="${tab === 'employee'}">Employee Reports</button>
-      </div><div data-region="report"></div>`;
+        <button type="button" role="tab" id="tab-training" aria-controls="reportPanel" tabindex="${tab === 'training' ? 0 : -1}" data-rtab="training" class="${tab === 'training' ? 'on' : ''}" aria-selected="${tab === 'training'}">Training Reports</button>
+        <button type="button" role="tab" id="tab-employee" aria-controls="reportPanel" tabindex="${tab === 'employee' ? 0 : -1}" data-rtab="employee" class="${tab === 'employee' ? 'on' : ''}" aria-selected="${tab === 'employee'}">Employee Reports</button>
+      </div><div data-region="report" id="reportPanel" role="tabpanel" aria-labelledby="tab-${tab === 'training' ? 'training' : 'employee'}"></div>`;
   }
 
   /** d = Report.training(year) */
@@ -20,7 +20,7 @@
     return `
       <div class="toolbar report-toolbar"><label class="inline-label">Year <select data-filter="year">${optionList(years, year, 'All years')}</select></label></div>
       <div class="stat-grid stat-grid-4">
-        <div class="stat-card"><span class="stat-label">Training courses conducted</span><span class="stat-value">${d.conducted}</span><span class="muted small">${plural(d.courses.length, 'course')} in scope</span></div>
+        <div class="stat-card"><span class="stat-label">Training courses conducted</span><span class="stat-value">${d.conducted}</span><span class="muted small">of ${plural(d.courses.length, 'course')}</span></div>
         <div class="stat-card"><span class="stat-label">Employee attendance records</span><span class="stat-value">${d.marked}</span><span class="muted small">${d.totals.registered} registrations</span></div>
         <div class="stat-card"><span class="stat-label">Attended (Present + Late)</span><span class="stat-value">${d.attended}</span><span class="muted small">${d.totals.Absent} absent · ${d.totals.Excused} excused</span></div>
         <div class="stat-card"><span class="stat-label">Overall attendance rate</span><span class="stat-value">${d.rate}%</span><div class="mini-progress"><div style="width:${d.rate}%"></div></div></div>
@@ -44,7 +44,7 @@
   /** vm: { emps, empId, positions, pos } */
   function employeeToolbar(vm) {
     return `<div class="toolbar report-toolbar">
-        <label class="inline-label grow">Employee <select data-filter="empId">${optionList(vm.emps.map(e => ({ value: e.id, label: e.position ? `${e.name} · ${e.position}` : e.name })), vm.empId, 'All employees — summary table')}</select></label>
+        <label class="inline-label grow">Employee <select data-filter="empId">${optionList(vm.emps.map(e => ({ value: e.id, label: e.position ? `${e.name} · ${e.position}` : e.name })), vm.empId, 'All employees (summary table)')}</select></label>
         ${vm.empId ? '' : `<label class="inline-label">Position <select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`}
       </div><div data-region="emp"></div>`;
   }
@@ -55,7 +55,7 @@
       <tbody>${rows.map(({ e, s }) => `<tr class="row-click" data-pick="${esc(e.id)}"><td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><button type="button" class="link-btn strong" data-pick="${esc(e.id)}">${esc(e.name)}</button><div class="muted small">${esc(e.position)}</div></div></div></td>
         <td class="num" data-label="Trainings">${s.trainings}</td><td class="num" data-label="Certifications">${s.certifications}</td><td class="num" data-label="Conferences">${s.conferences}</td>
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
-        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees in this position')}</section>`;
+        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : '<span class="muted">None yet</span>'}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees to show', 'Choose another position, or add employees in the Employee Directory.', '', { icon: 'users' })}</section>`;
   }
   const employeeDoc = html => `<div class="report-doc">${html}</div>`;
 

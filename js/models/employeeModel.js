@@ -1,4 +1,4 @@
-/* Model: Employee — employee profiles and their professional development records. */
+/* Model: Employee, employee profiles and their professional development records. */
 (function (App) {
   'use strict';
   const { str, norm, uid, uniqSorted, byName, byDateDesc, dateKey } = App.core.utils;
@@ -97,7 +97,7 @@
       emp.certifications.forEach(c => it.push({ type: 'Certification', date: c.date, title: c.name, sub: c.provider }));
       emp.conferences.forEach(c => it.push({ type: 'Conference', date: c.date, title: c.title, sub: c.category }));
       emp.organizations.forEach(o => it.push({ type: 'Organization', date: o.joined, title: `Joined ${o.name}`, sub: o.status }));
-      emp.projects.forEach(p => it.push({ type: 'Project', date: p.start, title: p.title, sub: [p.role, p.status].filter(Boolean).join(' · ') }));
+      emp.projects.forEach(p => it.push({ type: 'Project', date: p.start, title: p.title, sub: p.role }));
       return it.sort((a, b) => dateKey(b.date).localeCompare(dateKey(a.date)));
     },
 
@@ -124,7 +124,7 @@
       const q = norm(st.q);
       return emp.projects.filter(p =>
         (!q || ['title', 'description', 'category', 'role', 'contributions', 'notes'].some(k => norm(p[k]).includes(q))) &&
-        (!st.status || p.status === st.status) && (!st.cat || p.category === st.cat)).sort(byDateDesc('start'));
+        (!st.cat || p.category === st.cat)).sort(byDateDesc('start'));
     },
     otherGroups(emp, categories) {
       return categories.map(cat => ({ cat, items: emp.others.filter(o => (o.category || 'Other') === cat) }));

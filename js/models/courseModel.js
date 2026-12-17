@@ -1,4 +1,4 @@
-/* Model: Course — training courses and training categories. */
+/* Model: Course, training courses and training categories. */
 (function (App) {
   'use strict';
   const { COURSE_STATUSES, ATT_STATUSES } = App.core.constants;

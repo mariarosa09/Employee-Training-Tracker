@@ -15,7 +15,7 @@
     if (s.q) parts.push(`Employee search “${s.q}”`);
     if (s.courseQ) parts.push(`Course search “${s.courseQ}”`);
     [['status', 'Status'], ['cat', 'Category'], ['year', 'Year'], ['pos', 'Position']].forEach(([k, l]) => { if (s[k]) parts.push(`${l}: ${s[k]}`); });
-    return parts.length ? 'Filters — ' + parts.join(' · ') : 'All records';
+    return parts.length ? 'Filtered by ' + parts.join(' · ') : 'All records';
   }
 
   const activeCount = s => ['courseQ', 'status', 'cat', 'year', 'pos'].filter(k => s[k]).length;

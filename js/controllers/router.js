@@ -2,7 +2,24 @@
 (function (App) {
   'use strict';
   const { $, $$ } = App.core.utils;
+  const APP_NAME = document.title;
+  const PAGE_TITLES = { home: 'Employee Directory', training: 'Training Records', history: 'Attendance History', reports: 'Reports' };
   let lastRouteKey = '';
+
+  /** Browser tab title for a route, e.g. "Certifications, Bea Ramos | ...". */
+  function pageTitle(page, id, tab) {
+    if (page === 'employee') {
+      const emp = App.models.employee.byId(id);
+      if (!emp) return 'Employee not found';
+      const t = App.views.profile.TABS.find(x => x[0] === tab);
+      return t && tab !== 'overview' ? `${t[1]}, ${emp.name}` : emp.name;
+    }
+    if (page === 'course') {
+      const c = App.models.course.byId(id);
+      return c ? c.title : 'Training course not found';
+    }
+    return PAGE_TITLES[page] || PAGE_TITLES.home;
+  }
 
   const Router = {
     view: () => $('#view'),
@@ -18,6 +35,7 @@
       else if (page === 'history') C.history.show();
       else if (page === 'reports') C.reports.show();
       else { nav = 'home'; C.home.show(); }
+      document.title = `${pageTitle(page, parts[1], parts[2])} | ${APP_NAME}`;
       $$('[data-nav]').forEach(a => {
         const on = a.dataset.nav === nav;
         a.classList.toggle('active', on);
