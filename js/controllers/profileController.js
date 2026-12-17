@@ -535,7 +535,8 @@
     if (kind !== 'pdf') {
       return V().print.exportSheet(kind, filename, def.headers, rows, false, { title, sub: emp.position });
     }
-    V().pdfDocs.save(V().pdfDocs.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
+    const D = V().pdfDocs;
+    D.save(key === 'experience' ? D.experience(emp, title) : D.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
   }
   /** Wire a section's Export button to the Excel / CSV / PDF menu. */
   function attachExport(body, emp, key) {

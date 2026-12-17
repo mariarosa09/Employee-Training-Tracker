@@ -16,6 +16,22 @@
     return doc.toBlob();
   }
 
+  /** Project experience as text, one block per project: title, place, "item | item | item", description. */
+  function experience(emp, title) {
+    const doc = pdf().create({ title });
+    doc.titleBlock(title, emp.position, [plural(emp.experience.length, 'record')]);
+    emp.experience.forEach((x, i) => {
+      doc.ensure(70);
+      if (i) { doc.line(doc.M, doc.y, doc.W - doc.M, doc.y); doc.y += 14; }
+      doc.para(x.title, { size: 12, bold: true, color: pdf().COLORS.ink, after: 1 });
+      doc.para(App.views.profile.placeOf(x), { size: 9.5, color: pdf().COLORS.muted, after: 4 });
+      doc.para(listLines(x.details).join(' | '), { after: 4 });
+      doc.para(x.description, { after: 4 });
+      doc.y += 8;
+    });
+    return doc.toBlob();
+  }
+
   /** Sectioned CSV-style rows (section title row, header row, data rows, blank row …). */
   function sectioned(title, rows, sub = '') {
     const wide = rows.some(r => r.length > 6);
@@ -148,5 +164,5 @@
     return m;
   }
 
-  App.views.pdfDocs = { table, sectioned, employee, save, view };
+  App.views.pdfDocs = { table, experience, sectioned, employee, save, view };
 })(window.App);
