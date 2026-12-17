@@ -86,7 +86,6 @@
       .map(w => w[0].toUpperCase()).join('') || '?';
   }
 
-  /* ---------- Table pagination ---------- */
   /** Split a multi-line text into list items (one per line; typed bullets such as "-" or "•" are dropped). */
   const listLines = v => str(v).split('\n').map(l => l.replace(/^\s*[-*•·–]\s+/, '').trim()).filter(Boolean);
 
@@ -97,9 +96,11 @@
     return '';
   }
 
-  const TABLE_PAGE_SIZE = 25;
+  /* ---------- Pagination ---------- */
+  /** Entries per page in every list. The directory's photo cards set their own size. */
+  const LIST_PAGE_SIZE = 15;
   /** Slice one page out of a list: { items, page, pages, total, from, to }. */
-  function paginate(list, page = 1, per = TABLE_PAGE_SIZE) {
+  function paginate(list, page = 1, per = LIST_PAGE_SIZE) {
     const pages = Math.max(1, Math.ceil(list.length / per));
     const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
     return { items: list.slice((p - 1) * per, p * per), page: p, pages, total: list.length, from: list.length ? (p - 1) * per + 1 : 0, to: Math.min(p * per, list.length) };
@@ -128,7 +129,7 @@
 
   App.core.utils = {
     dropEmptyColumns,    projectPeriod, isPillColumn,
-    TABLE_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
+    LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
     csvCell, toCSV, fileSafe, colorFor, initials

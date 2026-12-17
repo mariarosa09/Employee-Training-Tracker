@@ -1,7 +1,7 @@
 /* Controller: Home tab, employee directory with search, position filter and sorting. */
 (function (App) {
   'use strict';
-  const { $, debounce, paginate, pageFor, TABLE_PAGE_SIZE } = App.core.utils;
+  const { $, debounce, paginate, pageFor, LIST_PAGE_SIZE } = App.core.utils;
   const CARD_PAGE_SIZE = 12;
   const { PAGE_SIZE } = App.core.constants;
 
@@ -26,8 +26,8 @@
 
       const draw = () => {
         const list = Emp.directory({ q: s.q, pos: s.pos, sort: s.sort });
-        // Table view pages 25 rows at a time; the card grid 12 cards at a time.
-        const pg = paginate(list, pageFor(s, JSON.stringify([s.q, s.pos, s.sort, viewMode])), viewMode === 'table' ? TABLE_PAGE_SIZE : CARD_PAGE_SIZE);
+        // The table shows 15 rows per page, the photo cards 12.
+        const pg = paginate(list, pageFor(s, JSON.stringify([s.q, s.pos, s.sort, viewMode])), viewMode === 'table' ? LIST_PAGE_SIZE : CARD_PAGE_SIZE);
         const items = pg.items.map(emp => ({ emp, summary: Emp.devSummary(emp) }));
         lineEl.innerHTML = V.resultLine(list.length, Emp.all().length, !!(s.q || s.pos), s.sort);
         resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode, pg });

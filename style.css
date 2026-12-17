@@ -446,17 +446,15 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); c
   aspect-ratio: 4 / 5.4; min-height: 340px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   box-shadow: var(--shadow);
-  transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease), filter .25s var(--ease);
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
 }
-/* The pointed-at card lifts, grows and gets a blue ring; its neighbours step back. */
-.pcard:hover { z-index: 2; transform: translateY(-8px) scale(1.03); border-color: transparent; box-shadow: 0 0 0 4px var(--accent), 0 30px 50px -16px rgba(30, 64, 175, .6); }
-@media (hover: hover) { .emp-grid:has(.pcard:hover) .pcard:not(:hover) { filter: saturate(.55) brightness(.94); } }
+.pcard:hover { transform: translateY(-4px); border-color: var(--accent-line); box-shadow: var(--shadow-hover); }
 .pcard:has(.pcard-name-text:focus-visible) { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
 .pcard-name-text:focus-visible { outline: none; }
 .pcard-name-text::after { content: ""; position: absolute; inset: 0; }
 .pcard-media { position: absolute; inset: 0; z-index: -1; }
 .pcard-photo { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
-.pcard:hover .pcard-photo { transform: scale(1.06); }
+.pcard:hover .pcard-photo { transform: scale(1.04); }
 .pcard-initials {
   width: 100%; height: 100%; display: grid; place-items: center; padding-bottom: 40%;
   font-size: 4.2rem; font-weight: 800; letter-spacing: -.02em; color: rgba(255, 255, 255, .92);
@@ -650,11 +648,11 @@ a.meta-item:hover { color: var(--accent-strong); }
 .project-meta span { margin-right: 6px; }
 .project-foot { margin-top: auto; display: flex; justify-content: flex-end; padding-top: 6px; }
 .others-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
-.others-group { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 14px; }
+.others-group { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
 .others-head { display: flex; justify-content: space-between; align-items: center; }
 .others-head .h3 { margin: 0; }
 .others-list { list-style: none; margin: 8px 0 0; padding: 0; }
-.others-list li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.others-list li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .others-list li p { margin: 2px 0 0; color: var(--ink-2); }
 
 /* ---------- Course detail & attendance ---------- */
@@ -815,13 +813,9 @@ a.meta-item:hover { color: var(--accent-strong); }
 .toast-root { position: fixed; right: 20px; bottom: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, calc(100vw - 40px)); }
 .toast {
   background: rgba(15, 23, 42, .95); color: #fff; padding: 12px 15px; border-radius: 12px; box-shadow: var(--shadow-lg);
-  display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; animation: rise .22s var(--ease); transition: opacity .35s, transform .35s;
+  font-size: .9rem; animation: rise .22s var(--ease); transition: opacity .35s, transform .35s;
 }
 .toast.out { opacity: 0; transform: translateY(6px); transition-duration: .2s; }
-.toast-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: #6ccb94; }
-.toast-error .toast-dot { background: #f0705d; }
-.toast-warn .toast-dot { background: #e8b04b; }
-.toast-info .toast-dot { background: #60a5fa; }
 
 @media (prefers-reduced-transparency: reduce) {
   .modal-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(15, 23, 42, .7); }
@@ -1015,6 +1009,15 @@ select[data-cs] { display: none !important; }
 .cselect-chev { width: 16px; height: 16px; color: var(--muted); transition: transform .22s var(--ease); }
 .cselect-btn.open .cselect-chev { transform: rotate(180deg); }
 .cselect-btn.inline-select { width: auto; min-height: 32px; padding: 4px 8px 4px 10px; font-size: .88rem; }
+/* Organization status: a coloured pill that opens the list of statuses */
+.org-status { --os-ink: var(--st-slate); --os-bg: var(--st-slate-bg); }
+.org-status.os-active { --os-ink: var(--st-green); --os-bg: var(--st-green-bg); }
+.org-status.os-inactive { --os-ink: var(--st-red); --os-bg: var(--st-red-bg); }
+.org-status.os-lapsed { --os-ink: var(--st-amber); --os-bg: var(--st-amber-bg); }
+.org-status.os-honorary { --os-ink: var(--st-blue); --os-bg: var(--st-blue-bg); }
+.cselect-btn.org-status { padding-left: 13px; border-radius: 999px; font-weight: 600; color: var(--os-ink); background-color: var(--os-bg); border-color: transparent; }
+.cselect-btn.org-status:hover { border-color: currentColor; }
+.cselect-btn.org-status:focus-visible, .cselect-btn.org-status.open { border-color: currentColor; box-shadow: 0 0 0 4px var(--accent-ring); }
 .cselect-btn.inline-select .cselect-chev { width: 14px; height: 14px; color: currentColor; }
 .field.invalid .cselect-btn { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(220, 38, 38, .12); }
 .cselect-pop {

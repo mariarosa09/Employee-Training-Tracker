@@ -121,6 +121,8 @@
       </div>
     </nav>`;
   }
+  /** The pager for card lists and timelines: only shown when there is more than one page. */
+  const pagerIfMany = (pg, noun) => (pg && pg.pages > 1 ? pager(pg, noun) : '');
   /** Handle a click on a pager button inside container: sets holder.page and redraws. Returns true if handled. */
   function onPagerClick(ev, holder, redraw, container) {
     const b = ev.target.closest('[data-page]');
@@ -160,7 +162,7 @@
     const t = document.createElement('div');
     t.className = 'toast toast-' + type;
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    t.innerHTML = `<span class="toast-dot" aria-hidden="true"></span><span>${esc(msg)}</span>`;
+    t.innerHTML = esc(msg);
     $('#toastRoot').appendChild(t);
     setTimeout(() => t.classList.add('out'), ms);
     setTimeout(() => t.remove(), ms + 400);
@@ -168,6 +170,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, kpi
+    backLink, rowActions, rowActionButtons, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, kpi
   };
 })(window.App);

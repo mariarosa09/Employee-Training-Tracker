@@ -3,7 +3,7 @@
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
   const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
-  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, sortButton } = App.views.components;
+  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton } = App.views.components;
 
   const TABS = [
     ['overview', 'Overview'], ['timeline', 'Professional Development Timeline'], ['resume', 'Resume'],
@@ -12,6 +12,8 @@
   ];
   const TIMELINE_TYPES = ['All', 'Training', 'Certification', 'Conference', 'Organization', 'Project'];
 
+  /** Colour class of an organization's status pill, e.g. os-active. */
+  const orgStatusClass = status => 'org-status os-' + slug(status || 'none');
   /* Table/record section definitions: columns (display) and form schema. */
   const SECTIONS = {
     trainings: {
@@ -59,7 +61,7 @@
       sortOptions: [['title-asc', 'Organization (A–Z)', 'list'], ['title-desc', 'Organization (Z–A)', 'list'], ['date-desc', 'Date joined (newest)', 'calendar'], ['date-asc', 'Date joined (oldest)', 'history']],
       columns: [
         { key: 'name', label: 'Organization', strong: true }, { key: 'joined', label: 'Date Joined', fmt: 'date' },
-        { key: 'status', label: 'Status', render: o => `<label class="sr-only" for="os_${esc(o.id)}">Membership status for ${esc(o.name)}</label><select class="inline-select" id="os_${esc(o.id)}" data-orgstatus="${esc(o.id)}">${optionList(ORG_STATUSES.includes(o.status) ? ORG_STATUSES : [...ORG_STATUSES, o.status], o.status)}</select>` },
+        { key: 'status', label: 'Status', render: o => `<label class="sr-only" for="os_${esc(o.id)}">Membership status for ${esc(o.name)}</label><select class="inline-select ${orgStatusClass(o.status)}" id="os_${esc(o.id)}" data-orgstatus="${esc(o.id)}">${optionList(ORG_STATUSES.includes(o.status) ? ORG_STATUSES : [...ORG_STATUSES, o.status], o.status)}</select>` },
         { key: 'notes', label: 'Notes', cls: 'col-notes' }],
       fields: () => [
         { key: 'name', label: 'Organization name', required: true, full: true },
@@ -170,7 +172,8 @@
       ${timelineChips(filter)}
       <div data-region="timeline"></div></section>`;
   }
-  function timeline(items, filter) {
+  /** pg is set on the full timeline page only. */
+  function timeline(items, filter, pg) {
     if (!items.length) return `<p class="muted small">No ${filter === 'All' ? '' : filter.toLowerCase() + ' '}records yet.</p>`;
     let lastYear = null;
     return `<ol class="timeline">${items.map(i => {
@@ -180,7 +183,7 @@
       return `${head}<li class="tl-item tl-${slug(i.type)}"><span class="tl-dot" aria-hidden="true"></span>
         <div class="tl-body"><div class="tl-top"><span class="tl-type">${esc(i.type)}</span><span class="tl-date">${esc(fmtDate(i.date))}</span></div>
         <div class="tl-title">${esc(i.title)}</div>${i.sub ? `<div class="tl-sub">${esc(i.sub)}</div>` : ''}</div></li>`;
-    }).join('')}</ol>`;
+    }).join('')}</ol>${pagerIfMany(pg, 'records')}`;
   }
 
   /* ---------- Record sections ---------- */
@@ -312,7 +315,7 @@
         <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select></div>
       <div data-region="rows"></div></section>`;
   }
-  function projectRows(items, total) {
+  function projectRows(items, total, pg) {
     if (!total) return emptyState('No special projects yet', 'Document initiatives and notable projects with the + button.', '', { icon: 'star' });
     if (!items.length) return emptyState('No matching projects', 'Try a different search or filter.');
     return `<div class="project-grid">${items.map(p => `<article class="project">
@@ -321,38 +324,44 @@
       ${p.description ? `<p class="pre">${esc(p.description)}</p>` : ''}
       ${p.contributions ? `<h4 class="h4">Contributions and achievements</h4><p class="pre">${esc(p.contributions)}</p>` : ''}
       ${p.notes ? `<h4 class="h4">Notes</h4><p class="pre muted">${esc(p.notes)}</p>` : ''}
-      <div class="project-foot">${rowActions(p.id)}</div></article>`).join('')}</div>`;
+      <div class="project-foot">${rowActions(p.id)}</div></article>`).join('')}</div>${pagerIfMany(pg, 'projects')}`;
   }
 
   /* ---------- Project experience (separate from special projects) ---------- */
   const placeOf = x => [x.location, x.city].filter(Boolean).join(', ');
   const bulletList = v => { const l = listLines(v); return l.length ? `<ul class="bullet-list">${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''; };
-  function experience(items) {
+  function experience() {
     return `<section class="card">
       <div class="section-head"><div><h2>Project Experience</h2><p class="muted small">Projects this employee has worked on, with the location, key information, and a description.</p></div>${exportBtn('project experience')}</div>
       ${addFab('Add project experience')}
-      ${items.length ? `<div class="project-grid">${items.map(x => `<article class="project">
+      <div data-region="rows"></div></section>`;
+  }
+  function experienceRows(items, pg) {
+    if (!items.length) return emptyState('No project experience yet', 'Use the + button to add the first one.', '', { icon: 'briefcase' });
+    return `<div class="project-grid">${items.map(x => `<article class="project">
         <div class="project-head"><h3>${esc(x.title)}</h3></div>
         ${placeOf(x) ? `<p class="project-meta">${icon('pin')}<span>${esc(placeOf(x))}</span></p>` : ''}
         ${bulletList(x.details)}
         ${x.description ? `<p class="pre">${esc(x.description)}</p>` : ''}
-        <div class="project-foot">${rowActions(x.id)}</div></article>`).join('')}</div>`
-      : emptyState('No project experience yet', 'Use the + button to add the first one.', '', { icon: 'briefcase' })}</section>`;
+        <div class="project-foot">${rowActions(x.id)}</div></article>`).join('')}</div>${pagerIfMany(pg, 'projects')}`;
   }
 
   /* ---------- Others ---------- */
   const otherLabel = cat => (cat === 'Hobby' ? 'Hobbies' : cat === 'Other' ? 'Other Information' : cat === 'Personal Development' ? cat : cat + (cat.endsWith('s') ? '' : 's'));
   /** An employee's Others entries by category, without the empty categories. */
   const filledOthers = e => OTHER_CATEGORIES.map(cat => ({ cat, items: e.others.filter(o => (o.category || 'Other') === cat) })).filter(g => g.items.length);
-  function others(groups) {
+  function others() {
     return `<section class="card">
       <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div>${exportBtn('other records')}</div>
       ${addFab('Add entry')}
-      <div class="others-grid">${groups.map(g => `<div class="others-group">
+      <div data-region="rows"></div></section>`;
+  }
+  function otherCards(groups, pg) {
+    return `<div class="others-grid">${groups.map(g => `<div class="others-group">
         <div class="others-head"><h3 class="h3">${esc(otherLabel(g.cat))}</h3>
           <button type="button" class="icon-btn" data-addcat="${esc(g.cat)}" title="Add to ${esc(g.cat)}" aria-label="Add to ${esc(g.cat)}">${icon('plus')}</button></div>
         ${g.items.length ? `<ul class="others-list">${g.items.map(o => `<li><div><strong>${esc(o.title)}</strong>${o.date ? `<span class="muted small"> · ${esc(fmtDate(o.date))}</span>` : ''}${o.details ? `<p class="small pre">${esc(o.details)}</p>` : ''}</div>${rowActions(o.id)}</li>`).join('')}</ul>`
-        : '<p class="muted small">Nothing added yet.</p>'}</div>`).join('')}</div></section>`;
+        : '<p class="muted small">Nothing added yet.</p>'}</div>`).join('')}</div>${pagerIfMany(pg, 'entries')}`;
   }
 
   /* ---------- Printable employee report (also used by Reports) ---------- */
@@ -393,5 +402,5 @@
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, experience, recordSection, recordRows, resume, projects, projectRows, others, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
 })(window.App);

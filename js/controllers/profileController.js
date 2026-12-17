@@ -115,10 +115,16 @@
     refresh();
   }
 
-  /** Draw the timeline into its region and redraw it when a filter chip is chosen. render(items, filter) returns HTML. */
-  function bindTimeline(body, emp, render) {
+  /** Draw the timeline into its region and redraw it when a filter chip is chosen. render(items, filter, pg) returns HTML; paged splits it into pages. */
+  function bindTimeline(body, emp, render, paged) {
     const ui = C().state.ui, tl = $('[data-region="timeline"]', body);
-    const draw = () => { tl.innerHTML = render(M().employee.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline), ui.timeline); };
+    const page = {};
+    const draw = () => {
+      const items = M().employee.timelineItems(emp).filter(i => ui.timeline === 'All' || i.type === ui.timeline);
+      const pg = paged && paginate(items, pageFor(page, ui.timeline));
+      tl.innerHTML = render(pg ? pg.items : items, ui.timeline, pg);
+    };
+    if (paged) tl.addEventListener('click', ev => V().components.onPagerClick(ev, page, draw, tl));
     $$('[data-tl]', body).forEach(b => b.addEventListener('click', () => {
       ui.timeline = b.dataset.tl;
       $$('[data-tl]', body).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -145,7 +151,7 @@
     timeline(body, emp) {
       const P = V().profile;
       body.innerHTML = P.timelinePage(C().state.ui.timeline);
-      bindTimeline(body, emp, P.timeline);
+      bindTimeline(body, emp, P.timeline, true);
     },
 
     /** Training records, conferences, certifications and organizations. */
@@ -191,6 +197,7 @@
         const o = emp.organizations.find(x => x.id === sel.dataset.orgstatus);
         if (!o) return;
         Emp.updateRecord(o, { status: sel.value });
+        sel.className = 'inline-select ' + V().profile.orgStatusClass(o.status);
         save();
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
@@ -339,7 +346,10 @@
       const cats = uniqSorted([...PROJECT_CATEGORIES, ...emp.projects.map(p => p.category)]);
       body.innerHTML = P.projects(st, cats);
       const rows = $('[data-region="rows"]', body);
-      const draw = () => { rows.innerHTML = P.projectRows(Emp.queryProjects(emp, st), emp.projects.length); };
+      const draw = () => {
+        const pg = paginate(Emp.queryProjects(emp, st), pageFor(st, JSON.stringify([emp.id, st.q, st.cat])));
+        rows.innerHTML = P.projectRows(pg.items, emp.projects.length, pg);
+      };
       const fields = [
         { key: 'title', label: 'Project title', required: true, full: true },
         { key: 'category', label: 'Project category (optional)', suggestions: cats },
@@ -355,6 +365,7 @@
       mountFab(body).addEventListener('click', () => open());
       attachExport(body, emp, 'projects');
       rows.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, st, draw, rows)) return;
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(emp.projects.find(p => p.id === ed.dataset.edit));
         const dl = ev.target.closest('[data-del]');
@@ -371,16 +382,25 @@
         { key: 'city', label: 'City', placeholder: 'e.g. Quezon City' },
         { key: 'details', label: 'Listed information', type: 'textarea', rows: 4, full: true, placeholder: 'One item per line', help: 'Type one item per line. Each line becomes a bullet.' },
         { key: 'description', label: 'Description', type: 'textarea', rows: 4, full: true }];
-      body.innerHTML = V().profile.experience(emp.experience);
+      const P = V().profile, ui = C().state.ui;
+      const st = ui.sections.experience || (ui.sections.experience = {});
+      body.innerHTML = P.experience();
+      const rows = $('[data-region="rows"]', body);
+      const draw = () => {
+        const pg = paginate(emp.experience, pageFor(st, emp.id));
+        rows.innerHTML = P.experienceRows(pg.items, pg);
+      };
       const open = item => editSubRecord({ list: emp.experience, item, fields, singular: 'Project Experience', size: 'lg' });
       mountFab(body).addEventListener('click', () => open());
       attachExport(body, emp, 'experience');
-      body.addEventListener('click', ev => {
+      rows.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, st, draw, rows)) return;
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(emp.experience.find(x => x.id === ed.dataset.edit));
         const dl = ev.target.closest('[data-del]');
         if (dl) { const x = emp.experience.find(i => i.id === dl.dataset.del); if (x) deleteSubRecord(emp.experience, x, x.title, 'project experience'); }
       });
+      draw();
     },
 
     others(body, emp) {
@@ -389,7 +409,17 @@
         { key: 'title', label: 'Entry', required: true, placeholder: 'e.g. Marathon running' },
         { key: 'date', label: 'Date or year (optional)', type: 'datey' },
         { key: 'details', label: 'Details', type: 'textarea', full: true }];
-      body.innerHTML = V().profile.others(M().employee.otherGroups(emp, OTHER_CATEGORIES));
+      const P = V().profile, ui = C().state.ui;
+      const st = ui.sections.others || (ui.sections.others = {});
+      body.innerHTML = P.others();
+      const rows = $('[data-region="rows"]', body);
+      const draw = () => {
+        const groups = M().employee.otherGroups(emp, OTHER_CATEGORIES);
+        const pg = paginate(groups.flatMap(g => g.items), pageFor(st, emp.id));
+        // With several pages, each one shows only the categories that have entries on it.
+        const shown = groups.map(g => ({ ...g, items: g.items.filter(o => pg.items.includes(o)) })).filter(g => pg.pages === 1 || g.items.length);
+        rows.innerHTML = P.otherCards(shown, pg);
+      };
       const open = (item, cat) => editSubRecord({
         list: emp.others, item, singular: 'Entry',
         fields: item ? fields : fields.map(f => f.key === 'category' ? { ...f, default: cat || 'Hobby' } : f),
@@ -397,7 +427,8 @@
       });
       mountFab(body).addEventListener('click', () => open());
       attachExport(body, emp, 'others');
-      body.addEventListener('click', ev => {
+      rows.addEventListener('click', ev => {
+        if (V().components.onPagerClick(ev, st, draw, rows)) return;
         const ac = ev.target.closest('[data-addcat]');
         if (ac) return open(null, ac.dataset.addcat);
         const ed = ev.target.closest('[data-edit]');
@@ -405,6 +436,7 @@
         const dl = ev.target.closest('[data-del]');
         if (dl) { const o = emp.others.find(x => x.id === dl.dataset.del); if (o) deleteSubRecord(emp.others, o, o.title, 'entry'); }
       });
+      draw();
     }
   };
 
