@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
-  const { esc, plural, slug, fmtDate, projectPeriod, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
+  const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
   const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager } = App.views.components;
 
   const TABS = [
@@ -83,17 +83,22 @@
   function page(emp, tab) {
     const label = (TABS.find(t => t[0] === tab) || [])[1];
     const iconBtn = (action, ic, text, cls = '') => `<button type="button" class="icon-btn outline tip${cls}" data-action="${action}" aria-label="${text}" data-tip="${text}">${icon(ic)}</button>`;
+    const sep = '<span class="crumb-sep" aria-hidden="true">/</span>';
     return `
-      ${backLink('#/home', 'Employee Directory')}
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="#/home">${icon('back')}<span>Employee Directory</span></a>${sep}
+        ${tab === 'overview' ? `<span aria-current="page">${esc(emp.name)}</span>` : `<a href="#/employee/${esc(emp.id)}">${esc(emp.name)}</a>${sep}<span aria-current="page">${esc(label)}</span>`}
+      </nav>
       <section class="card profile-head">
         <div class="profile-avatar">${avatar(emp, 'xl')}</div>
         <div class="profile-id">
           <div class="profile-name-row"><h1>${esc(emp.name)}</h1>${sampleTag(emp.isSample)}</div>
           <p class="profile-role">${esc(emp.position) || 'No position set'}</p>
-          <div class="profile-meta">
+        </div>
+        <div class="profile-meta">
             ${emp.phone ? `<a class="meta-item" href="tel:${esc(emp.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}<span class="sr-only">Contact number: </span>${esc(emp.phone)}</a>` : ''}
             ${emp.email ? `<a class="meta-item" href="mailto:${esc(emp.email)}">${icon('mail')}<span class="sr-only">Email: </span>${esc(emp.email)}</a>` : ''}
-            ${emp.dateHired ? `<span class="meta-item">${icon('calendar')}Hired ${esc(fmtDate(emp.dateHired))}</span>` : ''}</div>
+            ${emp.dateHired ? `<span class="meta-item">${icon('calendar')}Hired ${esc(fmtDate(emp.dateHired))}</span>` : ''}
         </div>
         <div class="profile-actions">
           <button type="button" class="btn btn-primary" data-action="resume">${icon('resume')}<span>View resume</span>${icon('chevronDown', 'btn-chev')}</button>
@@ -104,7 +109,6 @@
           ${iconBtn('delete', 'trash', 'Delete employee', ' danger')}
         </div>
       </section>
-      ${tab === 'overview' ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/employee/${esc(emp.id)}">${icon('back')}<span>Overview</span></a><span class="crumb-sep" aria-hidden="true">/</span><span aria-current="page">${esc(label)}</span></nav>`}
       <div data-region="tab" class="tab-body"></div>`;
   }
 
@@ -133,7 +137,7 @@
           <span class="sec-text"><span class="sec-label">${l}</span><span class="sec-sub">${esc(subs[k] || COUNT_SUBS[k])}</span></span>
           ${subs[k] ? icon('chevronRight', 'sec-go') : `<span class="sec-val">${counts[k] || 0}</span>`}</a>`).join('')}
       </nav>
-      <div class="grid-2">
+      <div class="grid-2 overview-grid">
         <section class="card">
           <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">The ${TIMELINE_LIMIT} most recent records. Filter by record type.</p></div></div>
           ${timelineChips(timelineFilter)}
@@ -143,7 +147,7 @@
           <div class="section-head"><div><h2>Training by category</h2><p class="muted small">Completed training records.</p></div></div>
           ${barList(categories, { empty: 'No training records yet.' })}
           <div class="divider"></div>
-          <h3 class="h3">Resume at a glance</h3>
+          <h2 class="glance-title">Resume at a glance</h2>
           <dl class="mini-dl">
             <div><dt>Education</dt><dd>${plural(emp.resume.education.length, 'entry', 'entries')}</dd></div>
             <div><dt>Previous employment</dt><dd>${plural(emp.resume.employment.length, 'record')}</dd></div>
@@ -337,7 +341,7 @@
   }
 
   /* ---------- Others ---------- */
-  const otherLabel = cat => (cat === 'Hobby' ? 'Hobbies' : cat === 'Other' ? 'Other information' : cat === 'Personal Development' ? cat : cat + (cat.endsWith('s') ? '' : 's'));
+  const otherLabel = cat => (cat === 'Hobby' ? 'Hobbies' : cat === 'Other' ? 'Other Information' : cat === 'Personal Development' ? cat : cat + (cat.endsWith('s') ? '' : 's'));
   /** An employee's Others entries by category, without the empty categories. */
   const filledOthers = e => OTHER_CATEGORIES.map(cat => ({ cat, items: e.others.filter(o => (o.category || 'Other') === cat) })).filter(g => g.items.length);
   function others(groups) {
@@ -352,49 +356,42 @@
   }
 
   /* ---------- Printable employee report (also used by Reports) ---------- */
+  const skillLabel = type => (type === 'Other Competency' ? 'Other Competencies' : type + ' Skills');
+  /** Sections, columns and cells without data are left out. */
   function report(e, s, skillGroups) {
-    const r = e.resume, otherGroups = filledOthers(e);
-    const tbl = (headers, rows, empty) => rows.length ? `<div class="table-wrap">${App.views.print.table(headers, rows, 'table ptable')}</div>` : `<p class="muted small">${empty}</p>`;
+    const r = e.resume;
+    const section = (title, html) => (html ? `<section class="card report-section"><h2>${title}</h2>${html}</section>` : '');
+    const tbl = (headers, list) => {
+      if (!list.length) return '';
+      const t = dropEmptyColumns(headers, list);
+      return `<div class="table-wrap">${App.views.print.table(t.headers, t.rows, 'table ptable', '')}</div>`;
+    };
+    const newest = (list, key) => [...list].sort(byDateDesc(key));
+    const part = (title, html) => (html ? `<h3 class="h3">${title}</h3>${html}` : '');
+    const text = v => (v ? `<p class="pre">${esc(v)}</p>` : '');
+    const bullets = items => `<ul class="bullet-list">${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    const stats = [['Training Courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences], ['Organizations', s.organizations], ['Special Projects', s.projects]]
+      .filter(x => x[1]).map(([l, v]) => `<div class="stat-card"><span class="stat-label">${l}</span><span class="stat-value">${v}</span></div>`).join('') +
+      (s.latest ? `<div class="stat-card"><span class="stat-label">Most Recent Training</span><span class="stat-title small">${esc(s.latest.title)}</span><span class="muted small">${esc(fmtDate(s.latest.date))}</span></div>` : '');
+    const role = [esc(e.position), e.dateHired ? 'Hired ' + esc(fmtDate(e.dateHired)) : ''].filter(Boolean).join(' · ');
+    const contact = [e.email, e.phone].filter(Boolean).map(esc).join(' · ');
     return `
       <section class="card report-section"><div class="report-id">${avatar(e, 'lg')}<div><h2>${esc(e.name)} ${sampleTag(e.isSample)}</h2>
-        <p class="muted">${esc(e.position) || 'No position set'}${e.dateHired ? ' · Hired ' + esc(fmtDate(e.dateHired)) : ''}</p>
-        <p class="muted small">${[e.email, e.phone].filter(Boolean).map(esc).join(' · ')}</p></div></div></section>
-      <section class="card report-section"><h2>Professional development summary</h2>
-        <div class="stat-grid stat-grid-6 compact">
-          <div class="stat-card"><span class="stat-label">Training courses</span><span class="stat-value">${s.trainings}</span></div>
-          <div class="stat-card"><span class="stat-label">Certifications</span><span class="stat-value">${s.certifications}</span></div>
-          <div class="stat-card"><span class="stat-label">Conferences</span><span class="stat-value">${s.conferences}</span></div>
-          <div class="stat-card"><span class="stat-label">Organizations</span><span class="stat-value">${s.organizations}</span></div>
-          <div class="stat-card"><span class="stat-label">Special projects</span><span class="stat-value">${s.projects}</span></div>
-          <div class="stat-card"><span class="stat-label">Most recent training</span><span class="stat-title small">${s.latest ? esc(s.latest.title) : 'None yet'}</span><span class="muted small">${s.latest ? esc(fmtDate(s.latest.date)) : ''}</span></div>
-        </div></section>
-      <section class="card report-section"><h2>Training history</h2>
-        ${tbl(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.notes]), 'No training records.')}</section>
-      <section class="card report-section"><h2>Certifications</h2>
-        ${tbl(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], [...e.certifications].sort(byDateDesc('date')).map(c => [c.name, fmtDate(c.date), c.provider, c.notes]), 'No certifications.')}</section>
-      <section class="card report-section"><h2>Conferences attended</h2>
-        ${tbl(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], [...e.conferences].sort(byDateDesc('date')).map(c => [c.title, fmtDate(c.date), c.category, c.notes]), 'No conferences.')}</section>
-      <section class="card report-section"><h2>Organizations</h2>
-        ${tbl(['Organization', 'Date Joined', 'Membership Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]), 'No organizations.')}</section>
-      <section class="card report-section"><h2>Special projects</h2>
-        ${tbl(['Project', 'Category', 'Role', 'Period'], [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, projectPeriod(p)]), 'No special projects.')}</section>
-      <section class="card report-section"><h2>Project experience</h2>
-        ${e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${bulletList(x.details)}${x.description ? `<p class="pre">${esc(x.description)}</p>` : ''}</div>`).join('') || '<p class="muted small">No project experience.</p>'}</section>
-      <section class="card report-section"><h2>Resume information</h2>
-        <h3 class="h3">Professional summary</h3><p class="pre">${r.summary ? esc(r.summary) : '<span class="muted">Not provided.</span>'}</p>
-        ${r.objective ? `<h3 class="h3">Career objectives</h3><p class="pre">${esc(r.objective)}</p>` : ''}
-        ${r.background ? `<h3 class="h3">Relevant professional background</h3><p class="pre">${esc(r.background)}</p>` : ''}
-        <h3 class="h3">Educational background</h3>
-        ${tbl(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), 'No education entries.')}
-        <h3 class="h3">Previous employment</h3>
-        ${tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, x.period, x.responsibilities]), 'No previous employment recorded.')}
-        <h3 class="h3">Relevant skills</h3>
-        ${skillGroups.map(({ type, list }) => list.length ? `<h4 class="h4">${type === 'Other Competency' ? 'Other competencies' : type + ' skills'}</h4><ul class="bullet-list">${list.map(x => `<li>${esc(x.name)}${x.level ? ` (${esc(x.level)})` : ''}</li>`).join('')}</ul>` : '').join('') || '<p class="muted small">No skills listed.</p>'}
-      </section>
-      <section class="card report-section"><h2>Others</h2>
-        ${otherGroups.map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4><ul class="bullet-list">${g.items.map(o => `<li><strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}</li>`).join('')}</ul>`).join('') || '<p class="muted small">No other information.</p>'}
-      </section>`;
+        ${role ? `<p class="muted">${role}</p>` : ''}${contact ? `<p class="muted small">${contact}</p>` : ''}</div></div></section>` +
+      section('Professional Development Summary', stats && `<div class="stat-grid stat-grid-6 compact">${stats}</div>`) +
+      section('Training History', tbl(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], newest(e.trainings, 'date').map(t => [t.title, fmtDate(t.date), t.category, t.notes]))) +
+      section('Certifications', tbl(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], newest(e.certifications, 'date').map(c => [c.name, fmtDate(c.date), c.provider, c.notes]))) +
+      section('Conferences Attended', tbl(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], newest(e.conferences, 'date').map(c => [c.title, fmtDate(c.date), c.category, c.notes]))) +
+      section('Organizations', tbl(['Organization', 'Date Joined', 'Membership Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]))) +
+      section('Special Projects', tbl(['Project', 'Category', 'Role', 'Period'], newest(e.projects, 'start').map(p => [p.title, p.category, p.role, projectPeriod(p, '')]))) +
+      section('Project Experience', e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${bulletList(x.details)}${text(x.description)}</div>`).join('')) +
+      section('Resume Information',
+        part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
+        part('Educational Background', tbl(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]))) +
+        part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, x.period, x.responsibilities]))) +
+        part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '')))}`).join(''))) +
+      section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, filledOthers, placeOf, experience, recordSection, recordRows, resume, projects, projectRows, others, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, experience, recordSection, recordRows, resume, projects, projectRows, others, report };
 })(window.App);

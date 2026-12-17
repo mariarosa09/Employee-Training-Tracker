@@ -2,7 +2,7 @@
  * summary), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, projectPeriod, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
+  const { esc, fmtDate, projectPeriod, dropEmptyColumns, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -64,7 +64,7 @@
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
 
     doc.image(img, M, top, size, true);
-    doc.text(x, top + 8, 'RESUME SUMMARY', { size: 7.5, bold: true, color: C.accent });
+    doc.text(x, top + 8, 'Resume Summary', { size: 8.5, bold: true, color: C.accent });
     let y = top + 30;
     doc.wrap(e.name, 20, true, w).forEach(l => { doc.text(x, y, l, { size: 20, bold: true }); y += 23; });
     if (e.position) { doc.text(x, y - 2, e.position, { size: 11, color: C.ink2 }); y += 16; }
@@ -76,70 +76,61 @@
     doc.line(M, doc.y, doc.W - M, doc.y);
     doc.y += 8;
 
-    doc.heading('Professional summary');
-    doc.para(r.summary || 'Not provided.', { color: r.summary ? C.ink2 : C.muted });
-    if (r.objective) { doc.subheading('Career objectives'); doc.para(r.objective); }
-    if (r.background) { doc.subheading('Relevant professional background'); doc.para(r.background); }
+    // Only what the profile contains: empty sections, columns and cells are left out.
+    const section = (title, list, draw) => { if (list.length) { doc.heading(title); draw(list); } };
+    const grid = (headers, widths, rowOf) => list => {
+      const t = dropEmptyColumns(headers, list.map(rowOf), widths);
+      doc.table(t.headers, t.rows, { widths: t.widths, blank: '' });
+    };
+    const newest = (list, key) => [...list].sort(byDateDesc(key));
 
-    doc.heading('Professional development');
-    doc.stats([['Training courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences], ['Organizations', s.organizations], ['Special projects', s.projects]]);
+    if (r.summary) { doc.heading('Professional Summary'); doc.para(r.summary); }
+    if (r.objective) { doc.heading('Career Objectives'); doc.para(r.objective); }
+    if (r.background) { doc.heading('Relevant Professional Background'); doc.para(r.background); }
 
-    doc.heading('Educational background');
-    doc.table(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'],
-      [...r.education].sort(byDateDesc('year')).map(x2 => [x2.school, x2.degree, x2.field, x2.yearStart, x2.year]), { empty: 'No education entries.', widths: [3, 2.8, 2.2, 1.2, 1.4] });
+    section('Professional Development', [['Training Courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences],
+      ['Organizations', s.organizations], ['Special Projects', s.projects]].filter(x2 => x2[1]), doc.stats);
 
-    doc.heading('Previous employment');
-    if (!r.employment.length) doc.muted('No previous employment recorded.');
-    r.employment.forEach(j => {
-      doc.subheading(`${j.position}${j.company ? ', ' + j.company : ''}`);
+    section('Educational Background', newest(r.education, 'year'),
+      grid(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], [3, 2.8, 2.2, 1.2, 1.4],
+        x2 => [x2.school, x2.degree, x2.field, x2.yearStart, x2.year]));
+
+    section('Previous Employment', r.employment, list => list.forEach(j => {
+      doc.subheading([j.position, j.company].filter(Boolean).join(', '));
       if (j.period) doc.muted(j.period, { after: 2 });
       if (j.responsibilities) doc.para(j.responsibilities);
       if (j.experience) doc.para(j.experience);
       doc.space(4);
-    });
+    }));
 
-    doc.heading('Project experience');
-    if (!e.experience.length) doc.muted('No project experience.');
-    e.experience.forEach(x2 => {
+    section('Project Experience', e.experience, list => list.forEach(x2 => {
       doc.subheading(x2.title);
       const place = App.views.profile.placeOf(x2);
       if (place) doc.muted(place, { after: 2 });
       doc.bullets(listLines(x2.details), { after: 2 });
       if (x2.description) doc.para(x2.description);
       doc.space(4);
-    });
+    }));
 
-    doc.heading('Relevant skills');
-    const groups = skillGroups.filter(g => g.list.length);
-    if (!groups.length) doc.muted('No skills listed.');
-    groups.forEach(({ type, list }) => {
-      doc.subheading(type === 'Other Competency' ? 'Other competencies' : type + ' skills');
+    section('Relevant Skills', skillGroups.filter(g => g.list.length), groups => groups.forEach(({ type, list }) => {
+      doc.subheading(App.views.profile.skillLabel(type));
       doc.bullets(list.map(k => k.name + (k.level ? ` (${k.level})` : '')));
-    });
+    }));
 
-    doc.heading('Training history');
-    doc.table(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'],
-      [...e.trainings].sort(byDateDesc('date')).map(t => [t.title, fmtDate(t.date), t.category, t.notes]),
-      { empty: 'No training records.', widths: [3, 1.6, 2.2, 2.6] });
-    doc.heading('Certifications');
-    doc.table(['Certification', 'Date/Year Completed', 'Provider', 'Notes'],
-      [...e.certifications].sort(byDateDesc('date')).map(c => [c.name, fmtDate(c.date), c.provider, c.notes]), { empty: 'No certifications.', widths: [3, 1.6, 2.4, 2.6] });
-    doc.heading('Conferences attended');
-    doc.table(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'],
-      [...e.conferences].sort(byDateDesc('date')).map(c => [c.title, fmtDate(c.date), c.category, c.notes]), { empty: 'No conferences.', widths: [3, 1.6, 2.2, 2.6] });
-    doc.heading('Organizations');
-    doc.table(['Organization', 'Date Joined', 'Membership Status', 'Notes'],
-      e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]), { empty: 'No organizations.', widths: [3, 1.6, 1.4, 3] });
-    doc.heading('Special projects');
-    doc.table(['Project', 'Category', 'Role', 'Period'],
-      [...e.projects].sort(byDateDesc('start')).map(p => [p.title, p.category, p.role, projectPeriod(p)]),
-      { empty: 'No special projects.', widths: [3, 2, 2, 2.4] });
-    doc.heading('Others');
-    if (!otherGroups.length) doc.muted('No other information.');
-    otherGroups.forEach(g => {
+    section('Training History', newest(e.trainings, 'date'),
+      grid(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], [3, 1.6, 2.2, 2.6], t => [t.title, fmtDate(t.date), t.category, t.notes]));
+    section('Certifications', newest(e.certifications, 'date'),
+      grid(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], [3, 1.6, 2.4, 2.6], c => [c.name, fmtDate(c.date), c.provider, c.notes]));
+    section('Conferences Attended', newest(e.conferences, 'date'),
+      grid(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], [3, 1.6, 2.2, 2.6], c => [c.title, fmtDate(c.date), c.category, c.notes]));
+    section('Organizations', e.organizations,
+      grid(['Organization', 'Date Joined', 'Membership Status', 'Notes'], [3, 1.6, 1.4, 3], o => [o.name, fmtDate(o.joined), o.status, o.notes]));
+    section('Special Projects', newest(e.projects, 'start'),
+      grid(['Project', 'Category', 'Role', 'Period'], [3, 2, 2, 2.4], p => [p.title, p.category, p.role, projectPeriod(p, '')]));
+    section('Others', otherGroups, groups => groups.forEach(g => {
       doc.subheading(App.views.profile.otherLabel(g.cat));
       doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? `: ${o.details}` : ''}`));
-    });
+    }));
     return doc.toBlob();
   }
 

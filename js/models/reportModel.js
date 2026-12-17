@@ -59,12 +59,12 @@
         ['Total registrations', d.totals.registered], ['Total employee attendance records (marked)', d.marked],
         ['Attended (Present + Late)', d.attended], ['Present', d.totals.Present], ['Late', d.totals.Late], ['Absent', d.totals.Absent], ['Excused', d.totals.Excused],
         ['Overall attendance rate', d.rate + '%'], []);
-      out.push(['Most attended training courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'],
+      out.push(['Most Attended Training Courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'],
         ...d.most.map(({ c, st }) => [c.title, c.category, c.date, st.registered, st.attended, st.rate + '%']), []);
-      out.push(['Training participation by position'], ['Position', 'Attendance records (Present + Late)', 'Employees who participated', 'Headcount', 'Participation %'],
+      out.push(['Training Participation by Position'], ['Position', 'Attendance Records (Present + Late)', 'Employees Who Participated', 'Headcount', 'Participation %'],
         ...d.byPos.map(g => [g.label, g.value, g.participants, g.headcount, pct(g.participants, g.headcount) + '%']), []);
-      out.push(['Training records by category'], ['Training Category', 'Employee training records'], ...d.byCat.map(g => [g.label, g.value]), []);
-      out.push(['Training attendance trends by year'], ['Year', 'Courses', 'Present', 'Late', 'Absent', 'Excused', 'Attendance % of marked'],
+      out.push(['Training Records by Category'], ['Training Category', 'Employee Training Records'], ...d.byCat.map(g => [g.label, g.value]), []);
+      out.push(['Training Attendance Trends by Year'], ['Year', 'Courses', 'Present', 'Late', 'Absent', 'Excused', 'Attendance % of Marked'],
         ...d.byYear.map(([y, o]) => { const m = o.Present + o.Late + o.Absent + o.Excused; return [y, o.courses, o.Present, o.Late, o.Absent, o.Excused, pct(o.Present + o.Late, m) + '%']; }));
       return out;
     },
@@ -81,23 +81,23 @@
       const s = Emp().devSummary(e), r = e.resume;
       return [
         ['Employee Report', e.name, `Generated ${new Date().toLocaleString()}`], [],
-        ['Employee information'], ['Field', 'Value'],
+        ['Employee Information'], ['Field', 'Value'],
         ['Employee Name', e.name], ['Position', e.position],
         ['Date Hired', e.dateHired], ['Email', e.email], ['Contact Number', e.phone], [],
-        ['Professional development summary'], ['Metric', 'Value'],
+        ['Professional Development Summary'], ['Metric', 'Value'],
         ['Training courses attended', s.trainings], ['Certifications', s.certifications], ['Conferences attended', s.conferences],
         ['Organizations', s.organizations], ['Special projects', s.projects], ['Most recent training', s.latest ? `${s.latest.title} (${s.latest.date})` : ''], [],
-        ['Training history'], ['Training Course', 'Date/Year Completed', 'Training Category', 'Attendance Status', 'Notes'],
+        ['Training History'], ['Training Course', 'Date/Year Completed', 'Training Category', 'Attendance Status', 'Notes'],
         ...[...e.trainings].sort(byDateDesc('date')).map(t => [t.title, t.date, t.category, t.courseId ? t.attendance : 'Manual entry', t.notes]), [],
         ['Certifications'], ['Certification', 'Date/Year Completed', 'Provider', 'Notes'], ...e.certifications.map(c => [c.name, c.date, c.provider, c.notes]), [],
-        ['Conferences attended'], ['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], ...e.conferences.map(c => [c.title, c.date, c.category, c.notes]), [],
+        ['Conferences Attended'], ['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], ...e.conferences.map(c => [c.title, c.date, c.category, c.notes]), [],
         ['Organizations'], ['Organization', 'Date Joined', 'Membership Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
-        ['Special projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.contributions]), [],
-        ['Project experience'], ['Project', 'Location', 'City', 'Listed Information', 'Description'], ...e.experience.map(x => [x.title, x.location, x.city, Report.bulletText(x.details), x.description]), [],
+        ['Special Projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.contributions]), [],
+        ['Project Experience'], ['Project', 'Location', 'City', 'Listed Information', 'Description'], ...e.experience.map(x => [x.title, x.location, x.city, Report.bulletText(x.details), x.description]), [],
         ['Others'], ['Category', 'Entry', 'Date/Year', 'Details'], ...e.others.map(o => [o.category || 'Other', o.title, o.date, o.details]), [],
-        ['Resume: summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
-        ['Resume: education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), [],
-        ['Resume: previous employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
+        ['Resume: Summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
+        ['Resume: Education'], ['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], ...r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]), [],
+        ['Resume: Previous Employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
         ['Resume: skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
       ];
     },
@@ -130,7 +130,7 @@
       }
       if (o.type === 'course') {
         const c = Course().byId(o.courseId);
-        if (!c) return { title: 'Course attendance list', filterText, headers: H, rows: [], filename: 'attendance.csv' };
+        if (!c) return { title: 'Course Attendance List', filterText, headers: H, rows: [], filename: 'attendance.csv' };
         const att = db().attendance[c.id] || {};
         const rows = c.registered.map(id => Emp().byId(id)).filter(Boolean).filter(empOk)
           .filter(e => !o.status || (o.status === 'Not marked' ? !att[e.id] : att[e.id] === o.status))

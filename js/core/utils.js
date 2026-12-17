@@ -111,16 +111,23 @@
   }
 
   /** Dates of a special project: "Feb 3, 2025 – Nov 28, 2025", or "From Feb 3, 2025" without an end date. */
-  function projectPeriod(p) {
+  function projectPeriod(p, none = 'Not set') {
     if (p.start && p.end) return `${fmtDate(p.start)} – ${fmtDate(p.end)}`;
     if (p.start) return `From ${fmtDate(p.start)}`;
-    return p.end ? `Until ${fmtDate(p.end)}` : 'Not set';
+    return p.end ? `Until ${fmtDate(p.end)}` : none;
   }
   /** Export columns whose values are drawn as coloured status pills. Organization membership stays plain text. */
   const isPillColumn = header => /status|attendance/i.test(header) && !/membership/i.test(header);
 
+  /** Remove the columns that are blank in every row. Returns { headers, rows, widths }. */
+  function dropEmptyColumns(headers, rows, widths) {
+    const keep = headers.map((_, i) => rows.some(r => str(r[i])));
+    const pick = a => a && a.filter((_, i) => keep[i]);
+    return { headers: pick(headers), rows: rows.map(pick), widths: pick(widths) };
+  }
+
   App.core.utils = {
-    projectPeriod, isPillColumn,
+    dropEmptyColumns,    projectPeriod, isPillColumn,
     TABLE_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,

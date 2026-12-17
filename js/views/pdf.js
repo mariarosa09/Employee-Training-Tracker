@@ -164,10 +164,10 @@
       return w;
     };
     /** Upper-case, letter-spaced label (like the app's table headers and stat labels). */
-    doc.caps = (x, y, str, { size = 6.8, color = COLORS.muted, spacing = 0.45 } = {}) => {
-      ops.push(`BT /F2 ${n(size)} Tf ${n(spacing)} Tc ${rgb(color)} rg ${n(x)} ${Y(y)} Td (${pdfString(String(str).toUpperCase())}) Tj 0 Tc ET`);
+    doc.headerText = (x, y, str, { size = 6.8, color = COLORS.muted, spacing = 0.15 } = {}) => {
+      ops.push(`BT /F2 ${n(size)} Tf ${n(spacing)} Tc ${rgb(color)} rg ${n(x)} ${Y(y)} Td (${pdfString(String(str))}) Tj 0 Tc ET`);
     };
-    const capsWidth = (s, size, spacing = 0.45) => widthOf(String(s).toUpperCase(), size, true) + spacing * String(s).length;
+    const headerWidth = (s, size, spacing = 0.15) => widthOf(String(s), size, true) + spacing * String(s).length;
     doc.line = (x1, y1, x2, y2, { color = COLORS.line, lw = 0.6 } = {}) => {
       ops.push(`${rgb(color)} RG ${n(lw)} w ${n(x1)} ${Y(y1)} m ${n(x2)} ${Y(y2)} l S`);
     };
@@ -282,13 +282,13 @@
     };
 
     /**
-     * Table styled like the app's tables: upper-case muted header on a light band, row dividers,
+     * Table styled like the app's tables: header on a blue band, row dividers,
      * bold first column, and status values as coloured pills. The header repeats on every page.
-     * opts: { size, widths (relative weights), empty }
+     * opts: { size, widths (relative weights), empty, blank (text for an empty cell, default "Not set") }
      */
     doc.table = (headers, rows, o = {}) => {
       const size = o.size || (headers.length > 10 ? 6.5 : headers.length > 7 ? 7.5 : 8.5);
-      const hsize = Math.max(5.8, size - 1.4);
+      const hsize = Math.max(6.2, size - 0.7);
       const pad = 5, lh = size * 1.32, total = W - M * 2;
       const isStatusCol = headers.map(App.core.utils.isPillColumn);
       const pillW = v => widthOf(String(v), size - 1, true) + 14;
@@ -301,7 +301,7 @@
         const heads = [];
         const natural = headers.map((h, i) => {
           const sample = rows.slice(0, 80).map(r => clean(r[i]));
-          const head = Math.max(...String(h).split(' ').map(word => capsWidth(word, hsize)));
+          const head = Math.max(...String(h).split(' ').map(word => headerWidth(word, hsize)));
           const cell = v => (isStatusCol[i] && toneOf(v) ? pillW(v) : Math.max(...v.split('\n').map(l => widthOf(l, size, i === 0))));
           heads[i] = head + pad * 2 + 4;
           return Math.max(heads[i], Math.max(0, ...sample.map(cell)) + pad * 2 + 1);
@@ -333,21 +333,21 @@
         // Wrap at spaces only; allow for the letter spacing of the longest word.
         const lines = headers.map((h, i) => {
           const longest = Math.max(...String(h).split(' ').map(w => w.length));
-          return doc.wrap(String(h).toUpperCase(), hsize, true, cols[i] - pad * 2 - longest * 0.45);
+          return doc.wrap(String(h), hsize, true, cols[i] - pad * 2 - longest * 0.15);
         });
         const h = Math.max(...lines.map(l => l.length)) * (hsize * 1.35) + pad * 2 + 2;
         doc.gradient(M, doc.y, total, h, 6);
         zebra = 0;
         let x = M;
         lines.forEach((ls, i) => {
-          ls.forEach((l, j) => doc.caps(x + pad, doc.y + pad + 1 + hsize + j * hsize * 1.35, l, { size: hsize, color: COLORS.white }));
+          ls.forEach((l, j) => doc.headerText(x + pad, doc.y + pad + 1 + hsize + j * hsize * 1.35, l, { size: hsize, color: COLORS.white }));
           x += cols[i];
         });
         doc.y += h;
       };
       const drawRow = vals => {
         const pills = vals.map((v, i) => isStatusCol[i] && toneOf(v) && pillW(v) <= cols[i] - pad);
-        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || 'Not set', size, i === 0, cols[i] - pad * 2)));
+        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || (o.blank ?? 'Not set'), size, i === 0, cols[i] - pad * 2)));
         const h = Math.max(size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
         if (doc.ensure(h)) drawHead();
         if (zebra++ % 2) doc.rect(M, doc.y, total, h, { fill: COLORS.zebra });
@@ -371,7 +371,7 @@
 
     /** Row of stat cards like the app's (white card, thin border, muted label, large value). */
     doc.stats = items => {
-      const gap = 8, w = (W - M * 2 - gap * (items.length - 1)) / items.length, h = 52;
+      const gap = 8, per = Math.max(items.length, 3), w = (W - M * 2 - gap * (per - 1)) / per, h = 52;
       doc.ensure(h + 10);
       items.forEach(([label, value], i) => {
         const x = M + i * (w + gap);
