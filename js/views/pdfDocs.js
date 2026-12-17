@@ -1,5 +1,4 @@
-/* View: the PDF documents the app can produce (tables, sectioned reports, employee resume
- * summary), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
+/* View: the PDF documents the app can produce (tables, sectioned reports, employee resume), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
   const { esc, fmtDate, projectPeriod, jobPeriod, byDateDesc, colorFor, initials, plural, listLines, educationLines, newestEducation } = App.core.utils;
@@ -16,18 +15,23 @@
     return doc.toBlob();
   }
 
-  /** Project experience as text, one block per project: title, place, "item | item | item", description. */
+  /** One project experience entry as text: title, place, "item | item | item", description. Blank parts are skipped. */
+  function projectEntry(doc, x, titleSize = 10) {
+    doc.ensure(70);
+    doc.para(x.title, { size: titleSize, bold: true, color: pdf().COLORS.ink, after: 1 });
+    doc.para(App.views.profile.placeOf(x), { size: 9.5, color: pdf().COLORS.muted, after: 4 });
+    doc.para(listLines(x.details).join(' | '), { after: 4 });
+    doc.para(x.description, { after: 4 });
+    doc.y += 8;
+  }
+  /** Project experience on its own, with a line between projects. */
   function experience(emp, title) {
     const doc = pdf().create({ title });
     doc.titleBlock(title, emp.position, [plural(emp.experience.length, 'record')]);
     emp.experience.forEach((x, i) => {
-      doc.ensure(70);
+      doc.ensure(84);
       if (i) { doc.line(doc.M, doc.y, doc.W - doc.M, doc.y); doc.y += 14; }
-      doc.para(x.title, { size: 12, bold: true, color: pdf().COLORS.ink, after: 1 });
-      doc.para(App.views.profile.placeOf(x), { size: 9.5, color: pdf().COLORS.muted, after: 4 });
-      doc.para(listLines(x.details).join(' | '), { after: 4 });
-      doc.para(x.description, { after: 4 });
-      doc.y += 8;
+      projectEntry(doc, x, 12);
     });
     return doc.toBlob();
   }
@@ -78,8 +82,7 @@
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
 
     doc.image(img, M, top, size, true);
-    doc.text(x, top + 8, 'Resume Summary', { size: 8.5, bold: true, color: C.accent });
-    let y = top + 30;
+    let y = top + 20;
     doc.wrap(e.name, 20, true, w).forEach(l => { doc.text(x, y, l, { size: 20, bold: true }); y += 23; });
     if (e.position) { doc.text(x, y - 2, e.position, { size: 11, color: C.ink2 }); y += 16; }
     const contact = [e.email, e.phone].filter(Boolean).join('   ·   ');
@@ -99,10 +102,13 @@
     if (r.objective) { doc.heading('Career Objectives'); doc.para(r.objective); }
     if (r.background) { doc.heading('Relevant Professional Background'); doc.para(r.background); }
 
-    section('Educational Background', newestEducation(r.education), list => doc.cards(list.map(x2 => {
+    section('Educational Background', newestEducation(r.education), list => list.forEach(x2 => {
       const l = educationLines(x2);
-      return { title: l.title, lines: [l.years, l.place] };
-    })));
+      doc.subheading(l.title);
+      if (l.years) doc.para(l.years, { after: 1 });
+      if (l.place) doc.para(l.place, { after: 1 });
+      doc.space(7);
+    }));
 
     section('Previous Employment', r.employment, list => list.forEach(j => {
       doc.subheading([j.position, j.company].filter(Boolean).join(', '));
@@ -113,14 +119,7 @@
       doc.space(4);
     }));
 
-    section('Project Experience', e.experience, list => list.forEach(x2 => {
-      doc.subheading(x2.title);
-      const place = App.views.profile.placeOf(x2);
-      if (place) doc.muted(place, { after: 2 });
-      doc.bullets(listLines(x2.details), { after: 2 });
-      if (x2.description) doc.para(x2.description);
-      doc.space(4);
-    }));
+    section('Project Experience', e.experience, list => list.forEach(x2 => projectEntry(doc, x2)));
 
     section('Relevant Skills', skillGroups.filter(g => g.list.length), groups => groups.forEach(({ type, list }) => {
       doc.subheading(App.views.profile.skillLabel(type));

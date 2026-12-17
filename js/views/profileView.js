@@ -277,7 +277,7 @@
   const resumeCard = (ic, title, html, actions = '') => `<article class="summary-card">
       <div class="summary-card-head">${ic ? `<span class="summary-ico" aria-hidden="true">${icon(ic)}</span>` : ''}<h3>${title}</h3>${actions}</div>
       ${html}</article>`;
-  /** Degree (Field of Study) / years / University, country. Also used in the printed report. */
+  /** Degree (Field of Study) / years / University, country. */
   function eduCard(x, actions) {
     const l = educationLines(x);
     return resumeCard('', esc(l.title), `<div class="entry-lines">${l.years ? `<p>${esc(l.years)}</p>` : ''}${l.place ? `<p>${esc(l.place)}</p>` : ''}</div>`, actions);
@@ -342,7 +342,7 @@
     if (!items.length) return emptyState('No matching projects', 'Try a different search or filter.');
     return `<div class="project-grid">${items.map(p => `<article class="project">
       <div class="project-head"><div><span class="tag">${esc(p.category || 'Uncategorized')}</span><h3>${esc(p.title)}</h3></div></div>
-      <p class="project-meta">${icon('user')}<span>${esc(p.role) || 'Not set'}</span>${icon('calendar')}<span>${esc(projectPeriod(p))}</span></p>
+      ${p.role || p.start || p.end ? `<p class="project-meta">${p.role ? `${icon('user')}<span>${esc(p.role)}</span>` : ''}${p.start || p.end ? `${icon('calendar')}<span>${esc(projectPeriod(p))}</span>` : ''}</p>` : ''}
       ${p.description ? `<p class="pre">${esc(p.description)}</p>` : ''}
       ${p.contributions ? `<h4 class="h4">Contributions and achievements</h4><p class="pre">${esc(p.contributions)}</p>` : ''}
       ${p.notes ? `<h4 class="h4">Notes</h4><p class="pre muted">${esc(p.notes)}</p>` : ''}
@@ -411,10 +411,10 @@
       section('Conferences Attended', tbl(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], newest(e.conferences, 'date').map(c => [c.title, fmtDate(c.date), c.category, c.notes]))) +
       section('Organizations', tbl(['Organization', 'Date Joined', 'Membership Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]))) +
       section('Special Projects', tbl(['Project', 'Category', 'Role', 'Period'], newest(e.projects, 'start').map(p => [p.title, p.category, p.role, projectPeriod(p, '')]))) +
-      section('Project Experience', e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${bulletList(x.details)}${text(x.description)}</div>`).join('')) +
+      section('Project Experience', e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${text(listLines(x.details).join(' | '))}${text(x.description)}</div>`).join('')) +
       section('Resume Information',
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
-        part('Educational Background', r.education.length ? `<div class="summary-cards entry-cards">${newestEducation(r.education).map(x => eduCard(x)).join('')}</div>` : '') +
+        part('Educational Background', newestEducation(r.education).map(x => { const l = educationLines(x); return `<div class="report-entry"><h4 class="h4">${esc(l.title)}</h4>${text(l.years)}${text(l.place)}</div>`; }).join('')) +
         part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities]))) +
         part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '')))}`).join(''))) +
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));

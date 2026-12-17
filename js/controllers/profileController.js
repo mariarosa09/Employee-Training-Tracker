@@ -356,7 +356,7 @@
       const fields = [
         { key: 'title', label: 'Project title', required: true, full: true },
         { key: 'category', label: 'Project category (optional)', suggestions: cats },
-        { key: 'role', label: 'Employee’s role', required: true, placeholder: 'e.g. Project Lead' },
+        { key: 'role', label: 'Employee’s role (optional)', placeholder: 'e.g. Project Lead' },
         { key: 'start', label: 'Date started', type: 'date' },
         { key: 'end', label: 'Date completed (blank if ongoing)', type: 'date', validate: (v, d) => v && d.start && v < d.start ? 'Date completed cannot be earlier than the date started.' : '' },
         { key: 'description', label: 'Project description', type: 'textarea', full: true },
@@ -408,8 +408,8 @@
 
     others(body, emp) {
       const fields = [
+        { key: 'title', label: 'Entry', required: true, full: true, placeholder: 'e.g. Marathon running' },
         { key: 'category', label: 'Category', type: 'select', options: OTHER_CATEGORIES },
-        { key: 'title', label: 'Entry', required: true, placeholder: 'e.g. Marathon running' },
         { key: 'date', label: 'Date or year (optional)', type: 'datey' },
         { key: 'details', label: 'Details', type: 'textarea', full: true }];
       const P = V().profile, ui = C().state.ui;
@@ -521,8 +521,8 @@
       headers: ['Project', 'Location', 'City', 'Listed Information', 'Description'],
       rows: emp => emp.experience.map(x => [x.title, x.location, x.city, M().report.bulletText(x.details), x.description]) },
     others: { title: 'Other Records', file: 'other-records', empty: 'No entries.',
-      headers: ['Category', 'Entry', 'Date/Year', 'Details'],
-      rows: emp => OTHER_CATEGORIES.flatMap(cat => emp.others.filter(o => (o.category || 'Other') === cat).map(o => [cat, o.title, o.date, o.details])) }
+      headers: ['Entry', 'Category', 'Date/Year', 'Details'],
+      rows: emp => OTHER_CATEGORIES.flatMap(cat => emp.others.filter(o => (o.category || 'Other') === cat).map(o => [o.title, cat, o.date, o.details])) }
   };
   /** Export one profile section as 'xlsx', 'csv' or 'pdf'. */
   function exportSection(emp, key, kind) {

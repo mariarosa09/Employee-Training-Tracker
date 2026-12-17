@@ -14,7 +14,6 @@
 
   /* Shape */
   --radius: 24px;
-  --radius-card: 0;          /* white page cards have square corners */
   --radius-md: 18px;
   --radius-sm: 12px;
 
@@ -709,6 +708,15 @@ a.meta-item:hover { color: var(--accent-strong); }
 .att-btn.on.att-absent { background: var(--st-red-fill); color: #fff; }
 .att-btn.on.att-late { background: var(--st-amber-fill); color: #fff; }
 .att-btn.on.att-excused { background: var(--st-slate-fill); color: #fff; }
+/* The label always keeps its space, so marking attendance never moves the table */
+.changed-tag.is-off { visibility: hidden; }
+/* Set column widths: the name gets all the room the other columns do not need */
+@media (min-width: 701px) {
+  .att-table { table-layout: fixed; }
+  .att-table th:nth-child(1) { width: 56px; }
+  .att-table th:nth-child(3) { width: 21%; }
+  .att-table th:nth-child(4) { width: 304px; }
+}
 .att-table tr.changed td { background: var(--st-amber-bg); }
 .changed-tag { margin-left: 8px; font-size: .75rem; font-weight: 700; color: var(--warn); background: var(--st-amber-bg); padding: 1px 6px; border-radius: 5px; text-transform: uppercase; letter-spacing: .04em; }
 
@@ -905,7 +913,7 @@ a.meta-item:hover { color: var(--accent-strong); }
   .table-cards thead { display: none; }
   .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
   .table-wrap:has(.table-cards) { border: 0; overflow: visible; }
-  .table-cards tr { border: 1px solid var(--line); border-radius: var(--radius-card); margin-bottom: 10px; padding: 8px 12px; background: var(--surface); box-shadow: var(--shadow); }
+  .table-cards tr { border: 1px solid var(--line); border-radius: var(--radius-md); margin-bottom: 10px; padding: 8px 12px; background: var(--surface); box-shadow: var(--shadow); }
   .table-cards td { border: 0; padding: 5px 0; display: grid; grid-template-columns: 120px 1fr; gap: 10px; text-align: left !important; }
   .table-cards td::before { content: attr(data-label); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; padding-top: 2px; }
   .table-cards td > .badge { justify-self: start; }
@@ -1410,7 +1418,7 @@ h2, .modal-head h2 { font-weight: 600; }
 .strong-link:hover, .link-btn.strong:hover { color: var(--accent-strong); }
 
 /* Cards & surfaces */
-.card { border-radius: var(--radius-card); padding: 24px 26px; border-color: var(--card-line); }
+.card { border-radius: var(--radius); padding: 24px 26px; border-color: var(--card-line); }
 @media (max-width: 700px) { .card { padding: 18px; } }
 .section-head h2, .card > h2 { font-size: 1.14rem; font-weight: 600; }
 .table-wrap { border-radius: var(--radius-md); }
@@ -1418,12 +1426,11 @@ h2, .modal-head h2 { font-weight: 600; }
 .table-card { background: var(--tint) var(--surface-2); padding: 20px 14px 14px; }
 .table-card > :is(h2, .section-head, .result-count, .focus-chips) { padding-inline: 8px; }
 .table-card > h2 + p { padding-inline: 8px; margin-bottom: 14px; }
-.table-card .table-wrap { background: var(--surface); border: 0; border-radius: var(--radius-card); }
+.table-card .table-wrap { background: var(--surface); border: 0; }
 .table-card > .table-wrap:first-child { margin-top: -6px; }
-.table-card .empty { background: var(--surface); border-radius: var(--radius-card); }
+.table-card .empty { background: var(--surface); border-radius: var(--radius-md); }
 .table-card .pager { padding: 0 8px; }
-.stat-card, .sec-card { border-radius: var(--radius-card); }
-.file-card, .dropzone { border-radius: 20px; }
+.stat-card, .sec-card, .file-card, .dropzone { border-radius: 20px; }
 .stat-card, .sec-card, .att-stat { border-color: var(--card-line); }
 .stat-card { padding: 16px 18px; gap: 6px; }
 .stat-label { font-size: .88rem; font-weight: 500; color: var(--accent-strong); }
@@ -1528,7 +1535,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .att-stat {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
   padding: 14px 16px 15px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
-  background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--radius-card);
+  background: var(--surface); border: 1px solid var(--card-line); border-radius: 20px;
   box-shadow: var(--shadow); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease), background .18s var(--ease);
 }
 .att-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
@@ -1570,7 +1577,6 @@ input[type=checkbox] { accent-color: var(--accent); }
 .entry-lines { display: grid; gap: 2px; }
 .entry-cards .summary-card-head { align-items: flex-start; }
 .entry-cards .summary-card-head h3 { display: flex; align-items: center; min-height: 34px; line-height: 1.35; }
-.report-section .entry-cards .summary-card-head h3 { min-height: 0; }
 @media print { .summary-card { break-inside: avoid; } }
 
 /* Course titles read like the other columns (normal weight, ink colour), still clickable */

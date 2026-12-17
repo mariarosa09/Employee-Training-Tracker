@@ -51,7 +51,7 @@
   function summary(st, dirty) {
     const segs = [['Present', st.Present], ['Late', st.Late], ['Excused', st.Excused], ['Absent', st.Absent], ['Not marked', st.unmarked]];
     const R = 34, C = 2 * Math.PI * R;
-    return `<div class="section-head"><div><h2>Attendance Summary</h2><p class="muted small">${dirty ? '<strong class="warn-text">Preview includes unsaved changes.</strong> ' : ''}Attendance rate counts Present and Late.</p></div></div>
+    return `<div class="section-head"><div><h2>Attendance Summary</h2><p class="muted small">${dirty ? '<strong class="warn-text">Preview includes unsaved changes.</strong>' : 'Attendance rate counts Present and Late.'}</p></div></div>
       <div class="summary-layout">
         <div class="ring-wrap" role="img" aria-label="Attendance rate ${st.rate} percent">
           <svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="${R}" class="ring-bg"/>${st.rate > 0 ? `<circle cx="40" cy="40" r="${R}" class="ring-fg" stroke-dasharray="${(st.rate / 100) * C} ${C}" transform="rotate(-90 40 40)"/>` : ''}</svg>
@@ -91,7 +91,7 @@
       <thead><tr><th class="col-check"><span class="sr-only">Select</span></th><th>Employee</th><th>Position</th><th>Attendance Status</th></tr></thead>
       <tbody>${list.map(({ e, cur, changed, selected }) => `<tr class="${changed ? 'changed' : ''}">
           <td class="col-check"><label class="check-hit"><input type="checkbox" data-sel="${esc(e.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(e.name)}"></label></td>
-          <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a>${changed ? '<span class="changed-tag">Unsaved</span>' : ''}</div></div></td>
+          <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a><span class="changed-tag${changed ? '' : ' is-off'}">Unsaved</span></div></div></td>
           <td data-label="Position">${esc(e.position)}</td>
           <td data-label="Attendance"><div class="att-seg" role="radiogroup" aria-label="Attendance for ${esc(e.name)}">
             ${ATT_STATUSES.map((s, i) => `<button type="button" role="radio" aria-checked="${cur === s}" tabindex="${cur === s || (!cur && !i) ? 0 : -1}" class="att-btn att-${slug(s)}${cur === s ? ' on' : ''}" data-mark="${s}" data-emp="${esc(e.id)}">${s}</button>`).join('')}

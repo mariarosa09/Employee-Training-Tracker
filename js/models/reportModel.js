@@ -94,7 +94,7 @@
         ['Organizations'], ['Organization', 'Date Joined', 'Membership Status', 'Notes'], ...e.organizations.map(o => [o.name, o.joined, o.status, o.notes]), [],
         ['Special Projects'], ['Project', 'Category', 'Role', 'Date Started', 'Date Completed', 'Contributions'], ...e.projects.map(p => [p.title, p.category, p.role, p.start, p.end, p.contributions]), [],
         ['Project Experience'], ['Project', 'Location', 'City', 'Listed Information', 'Description'], ...e.experience.map(x => [x.title, x.location, x.city, Report.bulletText(x.details), x.description]), [],
-        ['Others'], ['Category', 'Entry', 'Date/Year', 'Details'], ...e.others.map(o => [o.category || 'Other', o.title, o.date, o.details]), [],
+        ['Others'], ['Entry', 'Category', 'Date/Year', 'Details'], ...e.others.map(o => [o.title, o.category || 'Other', o.date, o.details]), [],
         ['Resume: Summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
         ['Resume: Education'], ['Degree (Field of Study)', 'Year Started-Year Ended', 'University, Country'], ...newestEducation(r.education).map(x => { const l = educationLines(x); return [l.title, l.years, l.place]; }), [],
         ['Resume: Previous Employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities, x.experience]), [],

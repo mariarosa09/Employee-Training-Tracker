@@ -76,7 +76,7 @@
         { key: 'category', label: 'Training category', type: 'category', required: true, options: Course.categories() },
         { key: 'status', label: 'Training status', type: 'select', options: COURSE_STATUSES },
         { key: 'description', label: 'Description', type: 'textarea', full: true },
-        { key: 'provider', label: 'Training provider or organizer', suggestions: Course.providers() },
+        { key: 'provider', label: 'Training provider or organizer', full: true, suggestions: Course.providers() },
         { key: 'venue', label: 'Venue or location', suggestions: Course.venues() },
         { key: 'date', label: 'Training date', type: 'date', required: true },
         { key: 'start', label: 'Start time', type: 'time' },
@@ -84,7 +84,7 @@
         { key: 'notes', label: 'Additional notes', type: 'textarea', full: true, help: 'Notes are copied to the training records of employees who attend.' }];
       V().modal.form({
         title: isNew ? 'Add Training Course' : 'Edit Training Course', fields, size: 'lg',
-        values: c || { status: 'Upcoming', category: 'Technical Training' },
+        values: c || { status: 'Upcoming' },
         submitLabel: isNew ? 'Add Training Course' : 'Save Changes',
         resolveCategory: n => Course.ensureCategory(n),
         onReady(form) {

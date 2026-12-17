@@ -237,29 +237,6 @@
       });
       doc.y += after;
     };
-    /**
-     * Rounded cards like the app's summary cards, two per row at a fixed width. items: [{ title, lines }].
-     * Cards in a row share one height, and a row is never split across pages.
-     */
-    doc.cards = items => {
-      const pad = 12, gap = 10, cw = (W - M * 2 - gap) / 2, w = cw - pad * 2;
-      const all = items.map(({ title, lines }) => {
-        const rows = [...doc.wrap(title, 10.5, true, w).map(t => ({ t, size: 10.5, bold: true, color: COLORS.ink })),
-          ...lines.filter(Boolean).flatMap(l => doc.wrap(l, 9.5, false, w).map(t => ({ t, size: 9.5, color: COLORS.ink2 })))];
-        return { rows, h: rows.reduce((a, r) => a + r.size * 1.5, 0) + pad * 2 - 3 };
-      });
-      for (let i = 0; i < all.length; i += 2) {
-        const pair = all.slice(i, i + 2), h = Math.max(...pair.map(c => c.h));
-        doc.ensure(h);
-        pair.forEach((c, k) => {
-          const x = M + k * (cw + gap);
-          doc.roundRect(x, doc.y, cw, h, 9, { fill: COLORS.head, stroke: COLORS.line });
-          let y = doc.y + pad - 1;
-          c.rows.forEach(({ t, ...o }) => { doc.text(x + pad, y + o.size, t, o); y += o.size * 1.5; });
-        });
-        doc.y += h + gap;
-      }
-    };
     doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
     doc.titleBlock = (title, sub, meta) => {
