@@ -45,12 +45,20 @@
       return 'EMP-' + String(max + 1).padStart(4, '0');
     },
 
-    /** Directory listing: search by name or position, filter by position, always sorted A–Z by name. */
-    directory({ q = '', pos = '' } = {}) {
+    /** Directory listing: search by name or position, filter by position, then sort (ties go A–Z by name). */
+    directory({ q = '', pos = '', sort = 'name-asc' } = {}) {
       const s = norm(q);
+      const most = key => (a, b) => b[key].length - a[key].length;
+      const sorters = {
+        'name-asc': byName, 'name-desc': (a, b) => byName(b, a),
+        // Employees without a position go last.
+        position: (a, b) => !a.position - !b.position || a.position.localeCompare(b.position),
+        trainings: most('trainings'), certifications: most('certifications'), hired: byDateDesc('dateHired')
+      };
+      const by = sorters[sort] || byName;
       return db().employees
         .filter(e => (!s || norm(e.name).includes(s) || norm(e.position).includes(s)) && (!pos || e.position === pos))
-        .sort(byName);
+        .sort((a, b) => by(a, b) || byName(a, b));
     },
 
     /** Profile fields from the employee form; `summary` goes to the resume. */

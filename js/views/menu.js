@@ -1,5 +1,6 @@
 /* View: small dropdown menu (menu button pattern) for Download / Export choices.
- * attach(button, items) where items() returns [{ label, sub?, icon?, run }] or { heading }. */
+ * attach(button, items) where items() returns [{ label, sub?, icon?, run }] or { heading }.
+ * Items with a `checked` flag become a single-choice list with a tick (used by attachSort). */
 (function (App) {
   'use strict';
   const { esc, uid } = App.core.utils;
@@ -27,8 +28,8 @@
     const list = items();
     pop.innerHTML = list.map((it, i) => it.heading
       ? `<li role="presentation" class="menu-heading">${esc(it.heading)}</li>`
-      : `<li role="none"><button type="button" role="menuitem" tabindex="-1" class="menu-item" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ''}>
-          ${it.icon ? `<span class="menu-ico">${icon(it.icon)}</span>` : ''}<span class="menu-text"><span class="menu-label">${esc(it.label)}</span>${it.sub ? `<span class="menu-sub">${esc(it.sub)}</span>` : ''}</span></button></li>`).join('');
+      : `<li role="none"><button type="button" role="${'checked' in it ? `menuitemradio" aria-checked="${it.checked}` : 'menuitem'}" tabindex="-1" class="menu-item" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ''}>
+          ${it.icon ? `<span class="menu-ico">${icon(it.icon)}</span>` : ''}<span class="menu-text"><span class="menu-label">${esc(it.label)}</span>${it.sub ? `<span class="menu-sub">${esc(it.sub)}</span>` : ''}</span>${'checked' in it ? icon('check', 'menu-tick') : ''}</button></li>`).join('');
     document.body.appendChild(pop);
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', pop.id);
@@ -43,7 +44,7 @@
     } else pop.style.top = (r.bottom + 6) + 'px';
     cur = { btn, pop, list };
     const buttons = () => [...pop.querySelectorAll('.menu-item:not([aria-disabled])')];
-    if (viaKey) (buttons()[0] || pop).focus();
+    if (viaKey) (pop.querySelector('[aria-checked="true"]') || buttons()[0] || pop).focus();
     pop.addEventListener('click', e => {
       const b = e.target.closest('.menu-item');
       if (!b || b.hasAttribute('aria-disabled')) return;
@@ -71,6 +72,21 @@
     });
   }
 
+  /**
+   * Sort popup for an icon-only button. options: [[value, label, icon?]]; get() returns the current value, set(value) applies a new one.
+   * The current choice is part of the button's accessible name.
+   */
+  function attachSort(btn, { options, get, set }) {
+    const refresh = () => {
+      const on = options.find(o => o[0] === get()) || options[0];
+      btn.setAttribute('aria-label', `Sort ${btn.dataset.what}, now by ${on[1]}`);
+    };
+    attach(btn, () => [{ heading: 'Sort by' }, ...options.map(([value, label, ic]) => ({
+      label, icon: ic, checked: value === get(), run: () => { set(value); refresh(); }
+    }))]);
+    refresh();
+  }
+
   document.addEventListener('pointerdown', e => { if (cur && !cur.pop.contains(e.target) && !cur.btn.contains(e.target)) close(); }, true);
   window.addEventListener('scroll', e => { if (cur && !cur.pop.contains(e.target)) close(); }, true);
   window.addEventListener('resize', () => close());
@@ -83,5 +99,5 @@
     { label: 'CSV file', sub: 'Plain data for any spreadsheet app', icon: 'sheet', run: csv },
     { label: 'PDF document', sub: 'Ready to share or print', icon: 'file', run: pdf }];
 
-  App.views.menu = { attach, close, exportItems };
+  App.views.menu = { attach, attachSort, close, exportItems };
 })(window.App);

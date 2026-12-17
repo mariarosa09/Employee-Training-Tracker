@@ -1,4 +1,4 @@
-/* Controller: Home tab, employee directory filtered by position and sorted by name. */
+/* Controller: Home tab, employee directory with search, position filter and sorting. */
 (function (App) {
   'use strict';
   const { $, debounce, paginate, pageFor, TABLE_PAGE_SIZE } = App.core.utils;
@@ -25,17 +25,18 @@
       const resultsEl = $('[data-region="results"]', root);
 
       const draw = () => {
-        const list = Emp.directory({ q: s.q, pos: s.pos });
+        const list = Emp.directory({ q: s.q, pos: s.pos, sort: s.sort });
         // Table view pages 25 rows at a time; the card grid 12 cards at a time.
-        const pg = paginate(list, pageFor(s, JSON.stringify([s.q, s.pos, viewMode])), viewMode === 'table' ? TABLE_PAGE_SIZE : CARD_PAGE_SIZE);
+        const pg = paginate(list, pageFor(s, JSON.stringify([s.q, s.pos, s.sort, viewMode])), viewMode === 'table' ? TABLE_PAGE_SIZE : CARD_PAGE_SIZE);
         const items = pg.items.map(emp => ({ emp, summary: Emp.devSummary(emp) }));
-        lineEl.innerHTML = V.resultLine(list.length, Emp.all().length, !!(s.q || s.pos));
+        lineEl.innerHTML = V.resultLine(list.length, Emp.all().length, !!(s.q || s.pos), s.sort);
         resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode, pg });
       };
       const open = id => C.router.go('#/employee/' + id);
 
       $('[data-filter="q"]', root).addEventListener('input', debounce(e => { s.q = e.target.value; s.limit = PAGE_SIZE; draw(); }, 80));
       $('[data-filter="pos"]', root).addEventListener('change', e => { s.pos = e.target.value; s.limit = PAGE_SIZE; draw(); });
+      App.views.menu.attachSort($('[data-action="sort"]', root), { options: V.SORTS, get: () => s.sort, set: v => { s.sort = v; draw(); } });
       root.querySelectorAll('[data-viewmode]').forEach(b => b.addEventListener('click', () => {
         Store.prefs().homeView = b.dataset.viewmode; Store.save(); HomeController.show();
       }));

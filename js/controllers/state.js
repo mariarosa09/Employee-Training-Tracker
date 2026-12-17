@@ -5,7 +5,7 @@
   const db = () => App.models.store.db;
 
   const ui = {
-    home: { q: '', pos: '', limit: PAGE_SIZE },
+    home: { q: '', pos: '', sort: 'name-asc', limit: PAGE_SIZE },
     sections: {},
     timeline: 'All',
     training: { q: '', cat: '', status: '', year: '', from: '', to: '', sort: 'date-desc' },

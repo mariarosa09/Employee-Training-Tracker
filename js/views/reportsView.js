@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { esc, pct, plural, fmtDate } = App.core.utils;
-  const { icon, avatar, optionList, emptyState, pageHeader, barList, pager } = App.views.components;
+  const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, kpi } = App.views.components;
 
   function page(tab) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
@@ -20,10 +20,10 @@
     return `
       <div class="toolbar report-toolbar"><label class="inline-label">Year <select data-filter="year">${optionList(years, year, 'All years')}</select></label></div>
       <div class="stat-grid stat-grid-4">
-        <div class="stat-card"><span class="stat-label">Training courses conducted</span><span class="stat-value">${d.conducted}</span><span class="muted small">of ${plural(d.courses.length, 'course')}</span></div>
-        <div class="stat-card"><span class="stat-label">Employee attendance records</span><span class="stat-value">${d.marked}</span><span class="muted small">${d.totals.registered} registrations</span></div>
-        <div class="stat-card"><span class="stat-label">Attended (Present + Late)</span><span class="stat-value">${d.attended}</span><span class="muted small">${d.totals.Absent} absent · ${d.totals.Excused} excused</span></div>
-        <div class="stat-card"><span class="stat-label">Overall attendance rate</span><span class="stat-value">${d.rate}%</span><div class="mini-progress"><div style="width:${d.rate}%"></div></div></div>
+        ${kpi('book', 'Training courses conducted', d.conducted, `<span class="muted small">of ${plural(d.courses.length, 'course')}</span>`)}
+        ${kpi('users', 'Employee attendance records', d.marked, `<span class="muted small">${d.totals.registered} registrations</span>`)}
+        ${kpi('check', 'Attended (Present + Late)', d.attended, `<span class="muted small">${d.totals.Absent} absent · ${d.totals.Excused} excused</span>`)}
+        ${kpi('chart', 'Overall attendance rate', d.rate + '%', `<div class="mini-progress"><div style="width:${d.rate}%"></div></div>`)}
       </div>
       <div class="grid-2">
         <section class="card"><h2>Most attended training courses</h2>
@@ -50,7 +50,7 @@
   }
   /** rows from Report.employeeSummaryRows */
   function employeeSummary(rows, pg) {
-    return `<section class="card"><h2>Employee professional development summary</h2><p class="muted small">Sorted by name. Select an employee to see their full report: training history, certifications, conferences, development summary, and resume information.</p>
+    return `<section class="card table-card"><h2>Employee professional development summary</h2><p class="muted small">Sorted by name. Select an employee to see their full report: training history, certifications, conferences, development summary, and resume information.</p>
       ${rows.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>Employee</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="num">Conferences</th><th class="num">Organizations</th><th class="num">Projects</th><th>Most recent training</th></tr></thead>
       <tbody>${rows.map(({ e, s }) => `<tr class="row-click" data-pick="${esc(e.id)}"><td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><button type="button" class="link-btn strong" data-pick="${esc(e.id)}">${esc(e.name)}</button><div class="muted small">${esc(e.position)}</div></div></div></td>
         <td class="num" data-label="Trainings">${s.trainings}</td><td class="num" data-label="Certifications">${s.certifications}</td><td class="num" data-label="Conferences">${s.conferences}</td>

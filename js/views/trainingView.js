@@ -3,7 +3,7 @@
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
   const { esc, plural, fmtDate, timeRange } = App.core.utils;
-  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel, pager } = App.views.components;
+  const { icon, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel, pager, kpi } = App.views.components;
 
   /** vm: { s, total, upcoming, completed, totals:{attended,registered}, rate, cats, years } */
   function page(vm) {
@@ -11,12 +11,12 @@
     return pageHeader('Training Records', 'Manage training courses, registrations, and attendance. Attendance automatically updates each employee’s training history.',
       `<button type="button" class="btn btn-ghost" data-action="categories">${icon('tag')}<span>Categories</span></button>`) +
       `<div class="stat-grid stat-grid-4">
-        <div class="stat-card"><span class="stat-label">Training courses</span><span class="stat-value">${vm.total}</span></div>
-        <div class="stat-card"><span class="stat-label">Upcoming</span><span class="stat-value">${vm.upcoming}</span></div>
-        <div class="stat-card"><span class="stat-label">Completed</span><span class="stat-value">${vm.completed}</span></div>
-        <div class="stat-card"><span class="stat-label">Overall attendance rate</span><span class="stat-value">${vm.rate}%</span><span class="muted small">${vm.totals.attended} attended of ${vm.totals.registered} registrations</span></div>
+        ${kpi('book', 'Training courses', vm.total)}
+        ${kpi('calendar', 'Upcoming', vm.upcoming)}
+        ${kpi('check', 'Completed', vm.completed)}
+        ${kpi('chart', 'Overall attendance rate', vm.rate + '%', `<span class="muted small">${vm.totals.attended} attended of ${vm.totals.registered} registrations</span>`)}
       </div>
-      <section class="card">
+      <section class="card table-card">
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search courses, providers, venues', s.q)}
           ${filterButton('courseFilters', vm.filtersOpen, vm.activeFilters)}

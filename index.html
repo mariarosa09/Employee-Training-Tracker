@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Employee Training Record and Resume Tracker. Manage employee profiles, resumes, training courses, and attendance.">
   <title>Employee Training Record and Resume Tracker</title>
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#1e40af">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
   <script>
     /* Apply the saved theme before first paint (light by default). */
     (function () { var t = 'light'; try { t = localStorage.getItem('etrt.theme') || 'light'; } catch (e) { /* storage blocked */ } document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,7 +24,7 @@
     <!-- Desktop sidebar -->
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">TR</div>
+        <img class="brand-mark" src="assets/logo.png" width="46" height="46" alt="">
         <div class="brand-text">
           <div class="brand-title">Training Record</div>
           <div class="brand-sub">&amp; Resume Tracker</div>
@@ -50,7 +52,7 @@
       <!-- Mobile top bar -->
       <header class="topbar">
         <div class="brand brand-compact">
-          <div class="brand-mark" aria-hidden="true">TR</div>
+          <img class="brand-mark" src="assets/logo.png" width="46" height="46" alt="">
           <div class="brand-title">Training Record &amp; Resume Tracker</div>
         </div>
         <div class="topbar-actions">

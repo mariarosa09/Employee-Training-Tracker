@@ -111,7 +111,7 @@
     exportYears() {
       return uniqSorted([...db().courses.map(c => yearOf(c.date)), ...db().employees.flatMap(e => e.trainings.map(t => yearOf(t.date)))]).reverse();
     },
-    /** Build an export dataset: { title, filterText, filename, headers, rows }. */
+    /** Build an export dataset: { title, filterText, filename, headers, rows }. o.hideStatus leaves the attendance column out of training histories. */
     buildExport(o) {
       const yearOk = d => !o.year || yearOf(d) === o.year;
       const empOk = e => !o.pos || e.position === o.pos;
@@ -151,10 +151,12 @@
           });
         });
         const one = o.empId && emps[0];
+        const headers = ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Notes'];
+        const dropStatus = r => r.filter((_, i) => !o.hideStatus || headers[i] !== 'Attendance Status');
         return {
           title: one ? `Training History: ${one.name}` : 'Employee Training Histories', filterText,
           filename: one ? `training-history-${fileSafe(one.name)}-${todayISO()}.csv` : `employee-training-histories-${todayISO()}.csv`,
-          headers: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date/Year Completed', 'Attendance Status', 'Notes'], rows
+          headers: dropStatus(headers), rows: rows.map(dropStatus)
         };
       }
       // consolidated attendance

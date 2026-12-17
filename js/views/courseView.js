@@ -34,7 +34,7 @@
         </div>
       </section>
       <section class="card" data-region="summary" aria-live="polite"></section>
-      <section class="card">
+      <section class="card table-card">
         <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each registered employee, then save. Present and Late count as attended and are added to the employee’s training records.</p></div>
           <button type="button" class="btn btn-secondary" data-action="registrants">${icon('users')}<span>Manage registrants (${c.registered.length})</span></button></div>
         <div class="toolbar toolbar-wrap">

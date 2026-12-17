@@ -194,6 +194,9 @@
         save();
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
+      V().menu.attachSort($('[data-action="sort"]', body), {
+        options: def.sortOptions, get: () => st.sort, set: v => { st.sort = v; draw(); }
+      });
       draw();
     },
 
@@ -408,8 +411,8 @@
   /* ---------- Resume and downloads ---------- */
   const isPdf = f => !!f && /\.pdf$/i.test(f.name);
   const fileBlob = async f => (await fetch(f.data)).blob();
-  /** Generated resume summary (same information as the printed employee report). */
-  const summaryPdf = emp => V().pdfDocs.employee(emp, M().employee.devSummary(emp), M().report.skillsByType(emp));
+  /** Generated resume summary. */
+  const summaryPdf = emp => V().pdfDocs.employee(emp, M().report.skillsByType(emp));
   const summaryName = emp => `resume-summary-${fileSafe(emp.name)}.pdf`;
 
   const noPreview = (name, msg) => `<div class="doc-empty">${V().components.icon('file')}<h3>${esc(name)}</h3><p>${msg}</p></div>`;
@@ -454,7 +457,7 @@
       { label: 'Generated resume', sub: 'Summary built from this profile', icon: 'file', run: () => previewGenerated(emp) }
     ];
   }
-  function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id }); }
+  function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id, hideStatus: true }); }
   /** Export this employee's training record as CSV or PDF. */
   function exportTraining(emp, kind) {
     const ex = trainingExport(emp);

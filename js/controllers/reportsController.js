@@ -94,7 +94,7 @@
           `training-report${s.year ? '-' + s.year : ''}-${todayISO()}.pdf`);
       } else if (s.empId) {
         const e = Emp.byId(s.empId);
-        D.save(await D.employee(e, Emp.devSummary(e), Report.skillsByType(e)), `employee-report-${fileSafe(e.name)}-${todayISO()}.pdf`);
+        D.save(await D.employee(e, Report.skillsByType(e)), `employee-report-${fileSafe(e.name)}-${todayISO()}.pdf`);
       } else {
         D.save(D.table({ title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions',
           headers: Report.employeeSummaryHeaders, rows: Report.employeeSummaryRows(s.pos).map(r => r.cells) }), `employee-development-summary-${todayISO()}.pdf`);

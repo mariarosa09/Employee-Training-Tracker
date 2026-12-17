@@ -7,8 +7,7 @@
   /* Same palette as the app (style.css tokens). */
   const COLORS = {
     ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#2563eb',
-    accentStrong: '#1d4ed8', accentSoft: '#eff4ff', head: '#f8fafc', zebra: '#f6f8ff', white: '#ffffff',
-    onBrand: '#ffffff'
+    accentStrong: '#1d4ed8', accentSoft: '#eff4ff', head: '#f8fafc', zebra: '#f6f8ff', white: '#ffffff'
   };
   /* The app's brand gradient (--brand): deep blue -> blue -> light blue. */
   const BRAND = ['#1e3a8a', '#1e40af', '#2563eb']; // ends at #2563eb so white text stays at 4.5:1 or better
@@ -103,15 +102,9 @@
    */
   function create(opts = {}) {
     const [W, H] = opts.landscape ? [A4[1], A4[0]] : A4;
-    const M = 40, FOOT = 30;
+    const M = 40;
     const pages = [], images = [];
-    let ops = null, useAlpha = false;
-    /** Circle path (centre cx, cy in top-left coordinates). */
-    const circle = (cx, cy, r) => {
-      const k = 0.5523 * r, X = cx, Yc = H - cy;
-      return `${n(X + r)} ${n(Yc)} m ${n(X + r)} ${n(Yc + k)} ${n(X + k)} ${n(Yc + r)} ${n(X)} ${n(Yc + r)} c ${n(X - k)} ${n(Yc + r)} ${n(X - r)} ${n(Yc + k)} ${n(X - r)} ${n(Yc)} c ` +
-        `${n(X - r)} ${n(Yc - k)} ${n(X - k)} ${n(Yc - r)} ${n(X)} ${n(Yc - r)} c ${n(X + k)} ${n(Yc - r)} ${n(X + r)} ${n(Yc - k)} ${n(X + r)} ${n(Yc)} c h`;
-    };
+    let ops = null;
     const doc = { W, H, M, y: M, width: W - M * 2, title: opts.title || 'Document' };
 
     doc.addPage = () => { ops = []; pages.push(ops); doc.y = M; };
@@ -207,7 +200,7 @@
       });
       return lines;
     };
-    doc.ensure = h => { if (doc.y + h > H - M - FOOT) { doc.addPage(); return true; } return false; };
+    doc.ensure = h => { if (doc.y + h > H - M) { doc.addPage(); return true; } return false; };
     doc.space = h => { doc.y += h; };
 
     /** Paragraph at the current position; wraps and breaks across pages. */
@@ -246,23 +239,7 @@
     };
     doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
-    /** App brand bar (logo tile + name) and the page title, like the app's page header. */
-    doc.brandBar = () => {
-      const y0 = doc.y - 12, h = 50, x0 = M, w0 = W - M * 2;
-      doc.gradient(x0, y0, w0, h, 12);
-      // Soft highlight circles, like the app's hero cards.
-      ops.push(`q ${roundPath(x0, y0, w0, h, 12)} W n 1 1 1 rg /GS1 gs ${circle(x0 + w0 - 60, y0 - 8, 52)} f ${circle(x0 + w0 - 150, y0 + h + 20, 40)} f Q`);
-      useAlpha = true;
-      doc.roundRect(x0 + 14, y0 + 12, 26, 26, 8, { fill: COLORS.white });
-      doc.text(x0 + 27 - widthOf('TR', 9.5, true) / 2, y0 + 28.6, 'TR', { size: 9.5, bold: true, color: COLORS.accentStrong });
-      doc.text(x0 + 50, y0 + 22.5, 'Training Record', { size: 10.5, bold: true, color: COLORS.white });
-      doc.text(x0 + 50, y0 + 34, '& Resume Tracker', { size: 8, color: COLORS.onBrand });
-      const stamp = 'Generated ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-      doc.text(x0 + w0 - 16 - widthOf(stamp, 8.5, true), y0 + 29, stamp, { size: 8.5, bold: true, color: COLORS.white });
-      doc.y = y0 + h + 22;
-    };
     doc.titleBlock = (title, sub, meta) => {
-      doc.brandBar();
       doc.wrap(title, 20, true, W - M * 2).forEach(l => { doc.text(M, doc.y + 20, l, { size: 20, bold: true }); doc.y += 25; });
       if (sub) doc.para(sub, { size: 10, color: COLORS.muted, after: 2 });
       const chips = (meta || []).filter(Boolean);
@@ -369,42 +346,18 @@
       doc.y += 14;
     };
 
-    /** Row of stat cards like the app's (white card, thin border, muted label, large value). */
-    doc.stats = items => {
-      const gap = 8, per = Math.max(items.length, 3), w = (W - M * 2 - gap * (per - 1)) / per, h = 52;
-      doc.ensure(h + 10);
-      items.forEach(([label, value], i) => {
-        const x = M + i * (w + gap);
-        const lead = i === 0;
-        if (lead) doc.gradient(x, doc.y, w, h, 9);
-        else doc.roundRect(x, doc.y, w, h, 9, { fill: COLORS.white, stroke: COLORS.line });
-        doc.text(x + 11, doc.y + 17, doc.wrap(label, 7.5, false, w - 18)[0], { size: 7.5, color: lead ? COLORS.onBrand : COLORS.muted });
-        doc.text(x + 11, doc.y + 40, String(value), { size: 17, bold: true, color: lead ? COLORS.white : COLORS.ink });
-      });
-      doc.y += h + 12;
-    };
-    /** Finish: add footers and return a Blob. */
+    /** Finish and return a Blob. */
     doc.toBlob = () => {
-      const stamp = new Date().toLocaleString();
-      pages.forEach((p, i) => {
-        ops = p;
-        doc.line(M, H - M + 6, W - M, H - M + 6, { color: COLORS.accent, lw: 1.2 });
-        doc.gradient(M, H - M + 13, 9, 9, 2.5);
-        doc.text(M + 14, H - M + 20, `Training Record & Resume Tracker  ·  ${doc.title}  ·  ${stamp}`, { size: 7.5, color: COLORS.faint });
-        const label = `Page ${i + 1} of ${pages.length}`;
-        doc.text(W - M - widthOf(label, 7.5, true), H - M + 20, label, { size: 7.5, bold: true, color: COLORS.muted });
-      });
       const objs = [null, null];
       const add = s => { objs.push(s); return objs.length; };
       const fR = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       const fB = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       const imgRefs = images.map(im => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`));
       const xo = images.length ? `/XObject << ${images.map((im, i) => `/${im._name} ${imgRefs[i]} 0 R`).join(' ')} >>` : '';
-      const gs = useAlpha ? `/ExtGState << /GS1 ${add('<< /Type /ExtGState /ca 0.05 /CA 0.05 >>')} 0 R >>` : '';
       const kids = pages.map(p => {
         const content = p.join('\n');
         const c = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-        return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(H)}] /Resources << /Font << /F1 ${fR} 0 R /F2 ${fB} 0 R >> ${xo} ${gs} >> /Contents ${c} 0 R >>`);
+        return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(H)}] /Resources << /Font << /F1 ${fR} 0 R /F2 ${fB} 0 R >> ${xo} >> /Contents ${c} 0 R >>`);
       });
       objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
       objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;

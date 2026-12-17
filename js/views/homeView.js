@@ -2,10 +2,14 @@
 (function (App) {
   'use strict';
   const { esc, plural, colorFor, initials } = App.core.utils;
-  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, moreButton, pager } = App.views.components;
+  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, pager, sortButton } = App.views.components;
 
   const NAV = [['home', 'Home', 'users', 'Home'], ['training', 'Training Records', 'book', 'Training'], ['history', 'Attendance History', 'history', 'Attendance'], ['reports', 'Reports', 'chart', 'Reports']];
   const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}" data-label="${l}">${icon(i)}<span class="side-label">${short ? s : l}</span></a>`).join('');
+
+  /** Sort choices: [value for Employee.directory, label, icon]. */
+  const SORTS = [['name-asc', 'Name (A–Z)', 'user'], ['name-desc', 'Name (Z–A)', 'user'], ['position', 'Position (A–Z)', 'briefcase'],
+    ['trainings', 'Most trainings', 'book'], ['certifications', 'Most certifications', 'award'], ['hired', 'Newest hires', 'calendar']];
 
   /**
    * Page shell. vm: { total, positionCount, sampleCount, positions, q, pos, viewMode }
@@ -14,22 +18,22 @@
     return pageHeader('Employee Directory',
       `${plural(vm.total, 'employee')} · ${plural(vm.positionCount, 'position')}`) +
       `<button type="button" class="fab" data-action="add" aria-label="Add employee"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add employee</span></button>` +
-      `<section class="card toolbar-card">
-        <div class="toolbar">
+      `<div class="toolbar">
           ${searchBox('data-filter="q"', 'Search by name or position', vm.q)}
           <select data-filter="pos" aria-label="Filter by position">${optionList(vm.positions.map(p => ({ value: p.name, label: `${p.name} (${p.count})` })), vm.pos, 'All positions')}</select>
+          ${sortButton('employees')}
           <div class="seg" role="group" aria-label="Layout">
             <button type="button" data-viewmode="cards" class="${vm.viewMode === 'cards' ? 'on' : ''}" aria-pressed="${vm.viewMode === 'cards'}" title="Card view">${icon('grid')}<span class="sr-only">Cards</span></button>
             <button type="button" data-viewmode="table" class="${vm.viewMode === 'table' ? 'on' : ''}" aria-pressed="${vm.viewMode === 'table'}" title="Table view">${icon('list')}<span class="sr-only">Table</span></button>
           </div>
         </div>
-      </section>
       <div class="result-line" data-region="resultLine" aria-live="polite"></div>
       <div data-region="results"></div>`;
   }
 
-  function resultLine(shown, total, filtered) {
-    return `Showing <strong>${shown}</strong> of ${total} employees${filtered ? ' <button type="button" class="link-btn" data-action="clear">Clear search and filter</button>' : ''}`;
+  function resultLine(shown, total, filtered, sort) {
+    const by = (SORTS.find(o => o[0] === sort) || SORTS[0])[1];
+    return `Showing <strong>${shown}</strong> of ${total} employees, sorted by <strong>${esc(by)}</strong>${filtered ? ' <button type="button" class="link-btn" data-action="clear">Clear search and filter</button>' : ''}`;
   }
 
   /**
@@ -62,7 +66,7 @@
   }
 
   function table(items) {
-    return `<div class="card flush"><div class="table-wrap"><table class="table table-cards">
+    return `<div class="card table-card"><div class="table-wrap"><table class="table table-cards">
       <thead><tr><th>Employee</th><th>Position</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${items.map(({ emp, summary }) => `<tr data-open="${esc(emp.id)}" class="row-click">
         <td data-label="Employee"><div class="person">${avatar(emp, 'sm')}<div><a href="#/employee/${esc(emp.id)}" class="strong-link">${esc(emp.name)}</a> ${sampleTag(emp.isSample)}</div></div></td>
@@ -81,5 +85,5 @@
   }
 
   App.views.layout = { nav };
-  App.views.home = { page, resultLine, results, profileCard };
+  App.views.home = { SORTS, page, resultLine, results, profileCard };
 })(window.App);

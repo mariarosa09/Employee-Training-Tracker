@@ -3,7 +3,7 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, pct, slug, fmtDate } = App.core.utils;
-  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, moreButton, filterButton, filterPanel, pager } = App.views.components;
+  const { icon, avatar, badge, statusBadge, optionList, searchBox, emptyState, pageHeader, filterButton, filterPanel, pager } = App.views.components;
 
   /** vm: { s, cats, years, positions } */
   function page(vm) {
@@ -12,7 +12,7 @@
       `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
        <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
       `<div class="att-stats" data-region="summary" role="group" aria-label="Filter by attendance status"></div>
-      <section class="card">
+      <section class="card table-card">
         <div class="toolbar">
           ${searchBox('data-f="q"', 'Search employee name', s.q)}
           ${filterButton('historyFilters', vm.filtersOpen, vm.activeFilters)}
@@ -34,14 +34,15 @@
       (course ? `<span class="focus-chip">${icon('book')}Course: <strong>${esc(course.title)}</strong> <a href="#/course/${esc(course.id)}" class="small">Open course</a><button type="button" class="icon-btn" data-unfocus="course" aria-label="Show all courses">${icon('x')}</button></span>` : '');
   }
 
+  const STATUS_ICONS = { Present: 'check', Absent: 'x', Late: 'clock', Excused: 'file' };
   /** Clickable status cards (like the course attendance summary). counts: [[status, n]], status: active filter. */
   function stats(counts, total, attended, status) {
     const rate = pct(attended, total);
     const card = (st, n) => `<button type="button" class="att-stat ms-${slug(st)}${status === st ? ' on' : ''}" data-status="${esc(st)}" aria-pressed="${status === st}" title="${status === st ? 'Show all statuses' : 'Show only ' + esc(st)}">
-        <span class="as-lbl">${esc(st)}</span><span class="as-val">${n}</span><span class="as-sub">${pct(n, total)}% of records</span></button>`;
+        <span class="kpi-ico">${icon(STATUS_ICONS[st])}</span><span class="as-lbl">${esc(st)}</span><span class="as-val">${n}</span><span class="as-sub">${pct(n, total)}% of records</span></button>`;
     return counts.map(([st, n]) => card(st, n)).join('') +
       `<button type="button" class="att-stat as-rate${status ? '' : ' on'}" data-status="" aria-pressed="${!status}" title="Show all statuses">
-        <span class="as-lbl">Attendance rate</span><span class="as-val">${rate}%</span>
+        <span class="kpi-ico">${icon('chart')}</span><span class="as-lbl">Attendance rate</span><span class="as-val">${rate}%</span>
         <span class="as-bar" aria-hidden="true"><i style="width:${rate}%"></i></span><span class="as-sub">${attended} of ${total} attended</span></button>`;
   }
 

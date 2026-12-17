@@ -52,15 +52,13 @@
   }
 
   /**
-   * Resume summary of an employee (the same information as the printed employee report).
-   * s = Employee.devSummary(e), skillGroups = Report.skillsByType(e)
+   * Generated resume of an employee. skillGroups = Report.skillsByType(e)
    */
-  async function employee(e, s, skillGroups) {
+  async function employee(e, skillGroups) {
     const otherGroups = App.views.profile.filledOthers(e);
     const P = pdf(), C = P.COLORS, r = e.resume;
     const doc = P.create({ title: `Resume: ${e.name}` });
     const img = await P.loadImage(e.photo || initialsImage(e));
-    doc.brandBar();
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
 
     doc.image(img, M, top, size, true);
@@ -87,9 +85,6 @@
     if (r.summary) { doc.heading('Professional Summary'); doc.para(r.summary); }
     if (r.objective) { doc.heading('Career Objectives'); doc.para(r.objective); }
     if (r.background) { doc.heading('Relevant Professional Background'); doc.para(r.background); }
-
-    section('Professional Development', [['Training Courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences],
-      ['Organizations', s.organizations], ['Special Projects', s.projects]].filter(x2 => x2[1]), doc.stats);
 
     section('Educational Background', newest(r.education, 'year'),
       grid(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], [3, 2.8, 2.2, 1.2, 1.4],

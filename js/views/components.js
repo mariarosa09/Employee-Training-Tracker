@@ -30,6 +30,7 @@
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    sort: '<path d="M7 20V4"/><path d="m3 8 4-4 4 4"/><path d="M17 4v16"/><path d="m21 16-4 4-4-4"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
     chevronLeft: '<path d="m15 18-6-6 6-6"/>',
@@ -137,6 +138,11 @@
     return shown < total ? `<div class="more-wrap"><button type="button" class="btn btn-ghost" data-more>Show more (${total - shown} remaining)</button></div>` : '';
   }
 
+  /** Icon-only button that opens the sort popup (see menu.attachSort). */
+  const sortButton = what => `<button type="button" class="icon-btn outline tip toolbar-icon" data-action="sort" data-what="${esc(what)}" data-tip="Sort">${icon('sort')}</button>`;
+  /** Key figure with an icon. extra: HTML below the label. */
+  const kpi = (ic, label, value, extra = '') => `<div class="stat-card kpi"><span class="kpi-ico">${icon(ic)}</span><span class="stat-label">${label}</span><span class="stat-value">${value}</span>${extra}</div>`;
+
   /** "Filters" toggle button; the count badge shows how many filters are active. */
   function filterButton(panelId, open, count) {
     return `<button type="button" class="btn btn-secondary filter-btn${open ? ' on' : ''}" data-filter-toggle aria-expanded="${open}" aria-controls="${panelId}">
@@ -162,6 +168,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, arrowTarget, toast, filterButton, filterPanel
+    backLink, rowActions, rowActionButtons, barList, moreButton, pager, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, kpi
   };
 })(window.App);

@@ -35,13 +35,9 @@
   }
   function print(title, html, sub = '') {
     const root = $('#printRoot');
-    const stamp = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     root.innerHTML = `<div class="print-doc">
-      <div class="print-banner"><span class="pb-logo">TR</span><span class="pb-name"><strong>Training Record</strong><span>&amp; Resume Tracker</span></span>
-        <span class="pb-stamp">Generated ${esc(stamp)}</span></div>
       <header class="print-head"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>
-      ${html}
-      <footer class="print-foot">Training Record &amp; Resume Tracker · ${esc(title)} · ${esc(new Date().toLocaleString())}</footer></div>`;
+      ${html}</div>`;
     document.body.classList.add('printing');
     const done = () => { document.body.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);

@@ -3,7 +3,7 @@
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
   const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
-  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager } = App.views.components;
+  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, sortButton } = App.views.components;
 
   const TABS = [
     ['overview', 'Overview'], ['timeline', 'Professional Development Timeline'], ['resume', 'Resume'],
@@ -18,7 +18,7 @@
       title: 'Employee Training Records', singular: 'Training Record', icon: 'book', titleKey: 'title', dateKey: 'date', catFilter: true,
       intro: 'Courses where this employee is marked Present or Late are added automatically and stay in sync with Training Records.',
       searchKeys: ['title', 'category', 'notes'],
-      sortOptions: [['date-desc', 'Newest first'], ['date-asc', 'Oldest first'], ['title-asc', 'Course (A–Z)'], ['title-desc', 'Course (Z–A)']],
+      sortOptions: [['date-desc', 'Newest first', 'calendar'], ['date-asc', 'Oldest first', 'history'], ['title-asc', 'Course (A–Z)', 'list'], ['title-desc', 'Course (Z–A)', 'list']],
       columns: [
         { key: 'title', label: 'Training Course' },
         { key: 'date', label: 'Date/Year Completed', fmt: 'date' },
@@ -29,7 +29,7 @@
     conferences: {
       title: 'Conferences Attended', singular: 'Conference', icon: 'mic', titleKey: 'title', dateKey: 'date', catFilter: true,
       searchKeys: ['title', 'category', 'notes'],
-      sortOptions: [['date-desc', 'Newest first'], ['date-asc', 'Oldest first'], ['title-asc', 'Title (A–Z)'], ['title-desc', 'Title (Z–A)']],
+      sortOptions: [['date-desc', 'Newest first', 'calendar'], ['date-asc', 'Oldest first', 'history'], ['title-asc', 'Title (A–Z)', 'list'], ['title-desc', 'Title (Z–A)', 'list']],
       columns: [
         { key: 'title', label: 'Training Course / Conference Title', strong: true },
         { key: 'date', label: 'Date/Year Completed', fmt: 'date' },
@@ -43,7 +43,7 @@
     certifications: {
       title: 'Certifications', singular: 'Certification', icon: 'award', titleKey: 'name', dateKey: 'date',
       searchKeys: ['name', 'provider', 'notes'],
-      sortOptions: [['date-desc', 'Completion date (newest)'], ['date-asc', 'Completion date (oldest)'], ['title-asc', 'Certification (A–Z)'], ['title-desc', 'Certification (Z–A)']],
+      sortOptions: [['date-desc', 'Completion date (newest)', 'calendar'], ['date-asc', 'Completion date (oldest)', 'history'], ['title-asc', 'Certification (A–Z)', 'list'], ['title-desc', 'Certification (Z–A)', 'list']],
       columns: [
         { key: 'name', label: 'Certification', strong: true }, { key: 'date', label: 'Date/Year Completed', fmt: 'date' },
         { key: 'provider', label: 'Provider' }, { key: 'notes', label: 'Notes', cls: 'col-notes' }],
@@ -56,7 +56,7 @@
     organizations: {
       title: 'Organizations', singular: 'Organization', icon: 'building', titleKey: 'name', dateKey: 'joined', statusFilter: ORG_STATUSES,
       searchKeys: ['name', 'status', 'notes'],
-      sortOptions: [['title-asc', 'Organization (A–Z)'], ['title-desc', 'Organization (Z–A)'], ['date-desc', 'Date joined (newest)'], ['date-asc', 'Date joined (oldest)']],
+      sortOptions: [['title-asc', 'Organization (A–Z)', 'list'], ['title-desc', 'Organization (Z–A)', 'list'], ['date-desc', 'Date joined (newest)', 'calendar'], ['date-asc', 'Date joined (oldest)', 'history']],
       columns: [
         { key: 'name', label: 'Organization', strong: true }, { key: 'joined', label: 'Date Joined', fmt: 'date' },
         { key: 'status', label: 'Status', render: o => `<label class="sr-only" for="os_${esc(o.id)}">Membership status for ${esc(o.name)}</label><select class="inline-select" id="os_${esc(o.id)}" data-orgstatus="${esc(o.id)}">${optionList(ORG_STATUSES.includes(o.status) ? ORG_STATUSES : [...ORG_STATUSES, o.status], o.status)}</select>` },
@@ -192,7 +192,7 @@
     return col.strong ? `<strong>${esc(v)}</strong>` : esc(v);
   }
   function recordSection(def, key, st, cats) {
-    return `<section class="card">
+    return `<section class="card table-card">
       <div class="section-head"><div><h2>${def.title}</h2>${def.intro ? `<p class="muted small">${def.intro}</p>` : ''}</div>
         ${exportBtn(def.title.toLowerCase())}</div>
       ${addFab('Add ' + def.singular.toLowerCase())}
@@ -200,7 +200,7 @@
         ${searchBox('data-filter="q"', 'Search ' + def.title.toLowerCase(), st.q)}
         ${def.catFilter ? `<select data-filter="cat" aria-label="Filter by training category">${optionList(cats, st.cat, 'All categories')}</select>` : ''}
         ${def.statusFilter ? `<select data-filter="status" aria-label="Filter by status">${optionList(def.statusFilter, st.status, 'All statuses')}</select>` : ''}
-        <select data-filter="sort" aria-label="Sort records">${optionList(def.sortOptions.map(([value, label]) => ({ value, label: 'Sort: ' + label })), st.sort)}</select>
+        ${sortButton(def.title.toLowerCase())}
       </div>
       <div data-region="rows"></div></section>`;
   }
