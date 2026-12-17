@@ -55,7 +55,7 @@
       <tbody>${rows.map(({ e, s }) => `<tr class="row-click" data-pick="${esc(e.id)}"><td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><button type="button" class="link-btn strong" data-pick="${esc(e.id)}">${esc(e.name)}</button><div class="muted small">${esc(e.position)}</div></div></div></td>
         <td class="num" data-label="Trainings">${s.trainings}</td><td class="num" data-label="Certifications">${s.certifications}</td><td class="num" data-label="Conferences">${s.conferences}</td>
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
-        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : '<span class="muted">None yet</span>'}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees to show', 'Choose another position, or add employees in the Employee Directory.', '', { icon: 'users' })}</section>`;
+        <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees to show', 'Choose another position, or add employees in the Employee Directory.', '', { icon: 'users' })}</section>`;
   }
   const employeeDoc = html => `<div class="report-doc">${html}</div>`;
 

@@ -811,7 +811,6 @@ a.meta-item:hover { color: var(--accent-strong); }
 .help { font-size: .78rem; color: var(--muted); margin: 0; }
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(220, 38, 38, .12); }
 .form-error { margin: 14px 0 0; padding: 10px 12px; background: var(--danger-soft); color: var(--danger-hover); border: 1px solid var(--danger-line); border-radius: var(--radius-sm); font-weight: 600; font-size: .88rem; }
-.cat-new { margin-top: 6px; }
 .photo-field { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .photo-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 
@@ -1046,7 +1045,6 @@ select[data-cs] { display: none !important; }
 .cselect-tick { width: 16px; height: 16px; color: var(--accent-strong); opacity: 0; transition: opacity .15s; }
 .cselect-opt.selected .cselect-tick { opacity: 1; }
 .cselect-opt.disabled { opacity: .45; cursor: not-allowed; }
-.cselect-opt.cselect-new { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; color: var(--accent-strong); font-weight: 650; }
 @media (pointer: coarse) { .cselect-opt { min-height: 44px; } .cselect-btn.inline-select { min-height: 40px; } }
 @media (max-width: 700px) { .toolbar > .cselect { flex: 1 1 100%; } .inline-label .cselect { flex: 1; } }
 
@@ -1563,12 +1561,14 @@ input[type=checkbox] { accent-color: var(--accent); }
 .summary-ico .ico { width: 17px; height: 17px; }
 .summary-card p { margin: 0; color: var(--ink-2); line-height: 1.6; }
 @media (max-width: 900px) { .summary-cards { grid-template-columns: 1fr; } }
-/* One card per education or employment entry; a single entry uses the full width */
-.summary-cards.entry-cards { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+/* One card per education or employment entry, at one set width however many there are */
+.summary-cards.entry-cards { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 316px)); }
+@media (max-width: 700px) { .summary-cards.entry-cards { grid-template-columns: 1fr; } }
 .summary-card .h4 { margin: 0 0 4px; }
 .entry-lines { display: grid; gap: 2px; }
 .entry-cards .summary-card-head { align-items: flex-start; }
 .entry-cards .summary-card-head h3 { display: flex; align-items: center; min-height: 34px; line-height: 1.35; }
+.report-section .entry-cards .summary-card-head h3 { min-height: 0; }
 @media print { .summary-card { break-inside: avoid; } }
 
 /* Course titles read like the other columns (normal weight, ink colour), still clickable */
@@ -1660,7 +1660,6 @@ input[type=checkbox] { accent-color: var(--accent); }
   .print-doc .stat-label { text-transform: none; letter-spacing: 0; font-size: 7.5pt; }
   .print-h2, .print-doc .card :is(h2, h3, h4) { break-after: avoid; }
   .print-doc .card:has(tbody tr:nth-child(-n+3):last-child):not(:has(h3)) { break-inside: avoid; }
-  .pnone { color: #64748b; }
   .pbadge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
   .pb-green { color: #15803d; background: #dcfce7; } .pb-red { color: #b91c1c; background: #fee2e2; }
   .pb-amber { color: #92400e; background: #fef3c7; } .pb-slate { color: #475569; background: #e2e8f0; }

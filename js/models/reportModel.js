@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED, SKILL_TYPES } = App.core.constants;
-  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime, listLines, educationLines, newestEducation } = App.core.utils;
+  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime, listLines, educationLines, newestEducation, jobPeriod } = App.core.utils;
   const db = () => App.models.store.db;
   const Emp = () => App.models.employee;
   const Course = () => App.models.course;
@@ -97,7 +97,7 @@
         ['Others'], ['Category', 'Entry', 'Date/Year', 'Details'], ...e.others.map(o => [o.category || 'Other', o.title, o.date, o.details]), [],
         ['Resume: Summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
         ['Resume: Education'], ['Degree (Field of Study)', 'Year Started-Year Ended', 'University, Country'], ...newestEducation(r.education).map(x => { const l = educationLines(x); return [l.title, l.years, l.place]; }), [],
-        ['Resume: Previous Employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, x.period, x.responsibilities, x.experience]), [],
+        ['Resume: Previous Employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities, x.experience]), [],
         ['Resume: skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
       ];
     },

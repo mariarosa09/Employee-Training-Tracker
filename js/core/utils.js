@@ -35,7 +35,7 @@
   }
   function fmtDate(d) {
     const s = str(d);
-    if (!s) return 'Not set';
+    if (!s) return '';
     if (/^\d{4}$/.test(s)) return s;
     if (/^\d{4}-\d{2}$/.test(s)) {
       const dt = new Date(s + '-01T00:00:00');
@@ -63,12 +63,29 @@
     let t;
     return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
   }
+  /** "2012-2016", or "Started 2012" / "Ended 2016" when only one year is known. */
+  function yearSpan(start, end, endWord = 'Ended') {
+    const from = yearOf(start), to = yearOf(end);
+    return from && to ? `${from}-${to}` : from ? `Started ${from}` : to ? `${endWord} ${to}` : '';
+  }
+  /** Start and end year of a job. Older records hold one typed text ("2016 – 2019"), so the years are read from it. */
+  function jobYears(x) {
+    if (x.yearStart || x.year) return { yearStart: yearOf(x.yearStart), year: yearOf(x.year) };
+    const found = str(x.period).match(/\b(19|20)\d{2}\b/g) || [];
+    return { yearStart: found[0] || '', year: found.length > 1 ? found[found.length - 1] : '' };
+  }
+  /** Employment period as shown. Older text with months or words in it ("Jan 2016 – Mar 2019") stays as typed until edited. */
+  function jobPeriod(x) {
+    const typed = str(x.period).trim();
+    if (typed && !x.yearStart && !x.year && !/^\d{4}\s*[-–—]\s*\d{4}$/.test(typed)) return typed;
+    const y = jobYears(x);
+    return yearSpan(y.yearStart, y.year);
+  }
   /** The three lines of an education entry: "Degree (Field of Study)", "Started-Ended" years, "University, country". Missing parts are left out. */
   function educationLines(x) {
-    const from = yearOf(x.yearStart), to = yearOf(x.year);
     return {
       title: x.degree && x.field ? `${x.degree} (${x.field})` : str(x.degree || x.field),
-      years: from && to ? `${from}-${to}` : from ? `Started ${from}` : to ? `Completed ${to}` : '',
+      years: yearSpan(x.yearStart, x.year, 'Completed'),
       place: [x.school, x.country].filter(Boolean).join(', ')
     };
   }
@@ -131,15 +148,8 @@
   /** Export columns whose values are drawn as coloured status pills. Organization membership stays plain text. */
   const isPillColumn = header => /status|attendance/i.test(header) && !/membership/i.test(header);
 
-  /** Remove the columns that are blank in every row. Returns { headers, rows, widths }. */
-  function dropEmptyColumns(headers, rows, widths) {
-    const keep = headers.map((_, i) => rows.some(r => str(r[i])));
-    const pick = a => a && a.filter((_, i) => keep[i]);
-    return { headers: pick(headers), rows: rows.map(pick), widths: pick(widths) };
-  }
-
   App.core.utils = {
-    dropEmptyColumns, projectPeriod, educationLines, newestEducation, isPillColumn,
+    projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn,
     LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,

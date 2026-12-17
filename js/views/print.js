@@ -6,17 +6,16 @@
 
   const isoDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
   /** One printable cell: app date format, and status values as coloured pills. */
-  function cell(v, statusCol, blank) {
+  function cell(v, statusCol) {
     const tone = statusCol && App.views.pdf && App.views.pdf.toneOf(v);
     if (tone) return `<span class="pbadge pb-${tone}">${esc(v)}</span>`;
     const text = isoDate(v) ? fmtDate(v) : (v == null ? '' : String(v));
-    return text.trim() ? esc(text) : blank ?? '<span class="pnone">Not set</span>';
+    return esc(text);
   }
-  /** blank: HTML for an empty cell (default "Not set"). */
-  function table(headers, rows, cls = 'ptable', blank) {
+  function table(headers, rows, cls = 'ptable') {
     const status = headers.map(App.core.utils.isPillColumn);
     return `<table class="${cls}"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i], blank)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
+      <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
   }
   /** Convert a sectioned CSV-style array into printable tables. */
   function sections(rows) {

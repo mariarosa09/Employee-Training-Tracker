@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError } = App.core.utils;
+  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError, jobYears } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -19,13 +19,15 @@
   }
 
   /* ---------- Generic sub-record add / edit / delete ---------- */
-  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories }) {
+  /** values: form values when they differ from the item. prepare(data, item): last changes before saving. */
+  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories, values, prepare }) {
     V().modal.form({
-      title: (item ? 'Edit ' : 'Add ') + singular, fields, values: item || {}, intro, size,
+      title: (item ? 'Edit ' : 'Add ') + singular, fields, values: values || item || {}, intro, size,
       submitLabel: item ? 'Save Changes' : 'Add ' + singular,
       resolveCategory: withCategories ? n => M().course.ensureCategory(n) : undefined,
       onSubmit(d) {
         if (dupCheck) { const msg = dupCheck(d, item); if (msg) return msg; }
+        if (prepare) prepare(d, item);
         if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
         save();
         toast(`${singular} ${item ? 'updated' : 'added'}.`);
@@ -67,10 +69,7 @@
           if (!c) return;
           form.elements.title.value = c.title;
           form.elements.date.value = c.date;
-          const cs = form.elements.category;
-          if (![...cs.options].some(o => o.value === c.category)) cs.insertAdjacentHTML('afterbegin', `<option value="${esc(c.category)}">${esc(c.category)}</option>`);
-          cs.value = c.category;
-          cs.dispatchEvent(new Event('change', { bubbles: true }));
+          form.elements.category.value = c.category;
         });
       },
       async onSubmit(d) {
@@ -220,7 +219,8 @@
       const jobFields = [
         { key: 'company', label: 'Previous company or organization', required: true },
         { key: 'position', label: 'Previous position', required: true },
-        { key: 'period', label: 'Employment period', placeholder: 'e.g. 2016 – 2019', full: true },
+        { key: 'yearStart', label: 'Year started', type: 'year' },
+        { key: 'year', label: 'Year ended', type: 'year', validate: (v, d) => v && d.yearStart && v < d.yearStart ? 'Year ended cannot be earlier than the year started.' : '' },
         { key: 'responsibilities', label: 'Job responsibilities', type: 'textarea', full: true },
         { key: 'experience', label: 'Relevant work experience', type: 'textarea', full: true }];
       const skillFields = [
@@ -229,7 +229,9 @@
         { key: 'name', label: 'Skill', required: true, full: true }];
       const sub = kind => {
         if (kind === 'edu') return { list: r.education, fields: eduFields, singular: 'Education', label: x => x.school, dupCheck: Emp.dupBy(r.education, 'school', 'degree', 'This education entry already exists.') };
-        if (kind === 'job') return { list: r.employment, fields: jobFields, singular: 'Employment Record', label: x => `${x.position} at ${x.company}`, size: 'lg' };
+        if (kind === 'job') return { list: r.employment, fields: jobFields, singular: 'Employment Record', label: x => `${x.position} at ${x.company}`, size: 'lg',
+          // The two years replace the older typed period; a period without any year ("3 years") is kept until years are entered.
+          prepare: (d, it) => { if (d.yearStart || d.year || (it && jobYears(it).yearStart)) d.period = ''; } };
         return { list: r.skills, fields: skillFields, singular: 'Skill', label: x => x.name, dupCheck: (d, it) => r.skills.some(s => s !== it && norm(s.name) === norm(d.name)) ? 'This skill is already listed.' : '' };
       };
       body.addEventListener('click', async ev => {
@@ -270,7 +272,7 @@
         const s = sub(kind);
         const item = s.list.find(x => x.id === id);
         if (!item) return;
-        if (ed) editSubRecord({ ...s, item });
+        if (ed) editSubRecord({ ...s, item, values: kind === 'job' ? { ...item, ...jobYears(item) } : item });
         else deleteSubRecord(s.list, item, s.label(item), s.singular.toLowerCase());
       });
       // Drag-and-drop / choose-file upload with a progress card.
@@ -500,7 +502,7 @@
   }
   /*
    * Per-section exports (certifications, conferences, organizations, special projects, project experience, others).
-   * Excel/CSV include the employee's name and position on every row; the PDF puts them in the title.
+   * The employee's name is in the title and the file name, not repeated on every row.
    */
   const SECTION_EXPORTS = {
     certifications: { title: 'Certifications', file: 'certifications', empty: 'No certifications.',
@@ -531,7 +533,7 @@
     const title = `${def.title}: ${emp.name}`;
     const filename = `${def.file}-${fileSafe(emp.name)}-${todayISO()}.csv`;
     if (kind !== 'pdf') {
-      return V().print.exportSheet(kind, filename, ['Employee Name', 'Position', ...def.headers], rows.map(r => [emp.name, emp.position, ...r]), false, { title, sub: emp.position });
+      return V().print.exportSheet(kind, filename, def.headers, rows, false, { title, sub: emp.position });
     }
     V().pdfDocs.save(V().pdfDocs.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
   }

@@ -213,7 +213,7 @@
     };
     /** Section heading, styled like the app's card titles. */
     doc.heading = (str, { size = 12.5 } = {}) => {
-      doc.ensure(size + 44);
+      doc.ensure(size + 100); // room for a table header and its first row, so a heading never ends a page alone
       doc.y += 10;
       doc.gradient(M, doc.y + 1, 3.5, size + 1, 1.75, [BRAND[0], BRAND[2]]);
       doc.text(M + 10, doc.y + size, str, { size, bold: true, color: COLORS.ink });
@@ -237,17 +237,28 @@
       });
       doc.y += after;
     };
-    /** Rounded card like the app's summary cards: a bold title and plain lines under it. Kept on one page. */
-    doc.card = (title, lines = []) => {
-      const pad = 12, w = W - M * 2 - pad * 2;
-      const rows = [...doc.wrap(title, 10.5, true, w).map(t => ({ t, size: 10.5, bold: true, color: COLORS.ink })),
-        ...lines.filter(Boolean).flatMap(l => doc.wrap(l, 9.5, false, w).map(t => ({ t, size: 9.5, color: COLORS.ink2 })))];
-      const h = rows.reduce((a, r) => a + r.size * 1.5, 0) + pad * 2 - 3;
-      doc.ensure(h);
-      doc.roundRect(M, doc.y, W - M * 2, h, 9, { fill: COLORS.head, stroke: COLORS.line });
-      let y = doc.y + pad - 1;
-      rows.forEach(({ t, ...o }) => { doc.text(M + pad, y + o.size, t, o); y += o.size * 1.5; });
-      doc.y += h + 8;
+    /**
+     * Rounded cards like the app's summary cards, two per row at a fixed width. items: [{ title, lines }].
+     * Cards in a row share one height, and a row is never split across pages.
+     */
+    doc.cards = items => {
+      const pad = 12, gap = 10, cw = (W - M * 2 - gap) / 2, w = cw - pad * 2;
+      const all = items.map(({ title, lines }) => {
+        const rows = [...doc.wrap(title, 10.5, true, w).map(t => ({ t, size: 10.5, bold: true, color: COLORS.ink })),
+          ...lines.filter(Boolean).flatMap(l => doc.wrap(l, 9.5, false, w).map(t => ({ t, size: 9.5, color: COLORS.ink2 })))];
+        return { rows, h: rows.reduce((a, r) => a + r.size * 1.5, 0) + pad * 2 - 3 };
+      });
+      for (let i = 0; i < all.length; i += 2) {
+        const pair = all.slice(i, i + 2), h = Math.max(...pair.map(c => c.h));
+        doc.ensure(h);
+        pair.forEach((c, k) => {
+          const x = M + k * (cw + gap);
+          doc.roundRect(x, doc.y, cw, h, 9, { fill: COLORS.head, stroke: COLORS.line });
+          let y = doc.y + pad - 1;
+          c.rows.forEach(({ t, ...o }) => { doc.text(x + pad, y + o.size, t, o); y += o.size * 1.5; });
+        });
+        doc.y += h + gap;
+      }
     };
     doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
@@ -273,7 +284,7 @@
     /**
      * Table styled like the app's tables: header on a blue band, row dividers,
      * bold first column, and status values as coloured pills. The header repeats on every page.
-     * opts: { size, widths (relative weights), empty, blank (text for an empty cell, default "Not set") }
+     * opts: { size, widths (relative weights), empty }. Empty cells stay blank.
      */
     doc.table = (headers, rows, o = {}) => {
       const size = o.size || (headers.length > 10 ? 6.5 : headers.length > 7 ? 7.5 : 8.5);
@@ -336,7 +347,7 @@
       };
       const drawRow = vals => {
         const pills = vals.map((v, i) => isStatusCol[i] && toneOf(v) && pillW(v) <= cols[i] - pad);
-        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v) || (o.blank ?? 'Not set'), size, i === 0, cols[i] - pad * 2)));
+        const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v), size, i === 0, cols[i] - pad * 2)));
         const h = Math.max(size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
         if (doc.ensure(h)) drawHead();
         if (zebra++ % 2) doc.rect(M, doc.y, total, h, { fill: COLORS.zebra });

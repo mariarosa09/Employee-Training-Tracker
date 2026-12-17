@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
-  const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
+  const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
   const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton } = App.views.components;
 
   const TABS = [
@@ -120,7 +120,7 @@
       body: `<div class="photo-stage" data-photo-stage>${photoStage(emp, emp.photo)}</div>
         <div class="photo-tools">
           <label class="btn btn-secondary file-btn">${icon('upload')}<span data-photo-label>${emp.photo ? 'Change picture' : 'Upload picture'}</span><input type="file" accept="image/*" data-photo-input class="visually-hidden-input"></label>
-          <button type="button" class="btn btn-ghost" data-photo-remove${emp.photo ? '' : ' hidden'}>${icon('trash')}<span>Remove picture</span></button>
+          <button type="button" class="btn btn-ghost danger" data-photo-remove${emp.photo ? '' : ' hidden'}>${icon('trash')}<span>Remove picture</span></button>
         </div>
         <p class="help photo-help">JPG, PNG or WebP. Nothing changes until you save.</p>`,
       footer: `<button type="button" class="btn btn-ghost" data-close>Close</button>
@@ -206,7 +206,7 @@
     if (col.render) return col.render(item);
     const v = item[col.key];
     if (col.fmt === 'date') return esc(fmtDate(v));
-    if (!v) return '<span class="muted">Not set</span>';
+    if (!v) return '';
     return col.strong ? `<strong>${esc(v)}</strong>` : esc(v);
   }
   function recordSection(def, key, st, cats, count) {
@@ -273,16 +273,16 @@
       <div data-upload-slot></div>`;
   }
   /* ---------- Resume ---------- */
-  /** Card of the resume page: icon and title on top, optional buttons on the right, then the content. */
+  /** Card of the resume page: optional icon, title and buttons on top, then the content. */
   const resumeCard = (ic, title, html, actions = '') => `<article class="summary-card">
-      <div class="summary-card-head"><span class="summary-ico" aria-hidden="true">${icon(ic)}</span><h3>${title}</h3>${actions}</div>
+      <div class="summary-card-head">${ic ? `<span class="summary-ico" aria-hidden="true">${icon(ic)}</span>` : ''}<h3>${title}</h3>${actions}</div>
       ${html}</article>`;
   /** Degree (Field of Study) / years / University, country. Also used in the printed report. */
   function eduCard(x, actions) {
     const l = educationLines(x);
-    return resumeCard('award', esc(l.title), `<div class="entry-lines">${l.years ? `<p>${esc(l.years)}</p>` : ''}${l.place ? `<p>${esc(l.place)}</p>` : ''}</div>`, actions);
+    return resumeCard('', esc(l.title), `<div class="entry-lines">${l.years ? `<p>${esc(l.years)}</p>` : ''}${l.place ? `<p>${esc(l.place)}</p>` : ''}</div>`, actions);
   }
-  const jobCard = (x, actions) => resumeCard('briefcase', esc(x.position), `<div class="entry-lines"><p>${esc(x.company)}</p>${x.period ? `<p>${esc(x.period)}</p>` : ''}</div>
+  const jobCard = (x, actions) => resumeCard('', esc(x.position), `<div class="entry-lines"><p>${esc(x.company)}</p>${jobPeriod(x) ? `<p>${esc(jobPeriod(x))}</p>` : ''}</div>
       ${x.responsibilities ? `<div><h4 class="h4">Job responsibilities</h4><p class="pre">${esc(x.responsibilities)}</p></div>` : ''}
       ${x.experience ? `<div><h4 class="h4">Relevant work experience</h4><p class="pre">${esc(x.experience)}</p></div>` : ''}`, actions);
   const SKILL_ICONS = { Technical: 'database', Professional: 'users' };
@@ -388,15 +388,11 @@
 
   /* ---------- Printable employee report (also used by Reports) ---------- */
   const skillLabel = type => (type === 'Other Competency' ? 'Other Competencies' : type + ' Skills');
-  /** Sections, columns and cells without data are left out. */
+  /** Sections without records are left out. Tables keep all their columns, and empty cells stay blank. */
   function report(e, s, skillGroups) {
     const r = e.resume;
     const section = (title, html) => (html ? `<section class="card report-section"><h2>${title}</h2>${html}</section>` : '');
-    const tbl = (headers, list) => {
-      if (!list.length) return '';
-      const t = dropEmptyColumns(headers, list);
-      return `<div class="table-wrap">${App.views.print.table(t.headers, t.rows, 'table ptable', '')}</div>`;
-    };
+    const tbl = (headers, list) => (list.length ? `<div class="table-wrap">${App.views.print.table(headers, list, 'table ptable')}</div>` : '');
     const newest = (list, key) => [...list].sort(byDateDesc(key));
     const part = (title, html) => (html ? `<h3 class="h3">${title}</h3>${html}` : '');
     const text = v => (v ? `<p class="pre">${esc(v)}</p>` : '');
@@ -419,7 +415,7 @@
       section('Resume Information',
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
         part('Educational Background', r.education.length ? `<div class="summary-cards entry-cards">${newestEducation(r.education).map(x => eduCard(x)).join('')}</div>` : '') +
-        part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, x.period, x.responsibilities]))) +
+        part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities]))) +
         part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '')))}`).join(''))) +
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }

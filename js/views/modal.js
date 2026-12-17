@@ -78,7 +78,7 @@
    *                 suggestions?, default?, rows?, showIf?(data), validate?(value, data) }
    * type 'custom' shows ready-made markup (html); its value is handled by the caller in onReady.
    * type 'year' is a four-digit year with a year picker.
-   * type 'category' expects `options` (the category list) from the controller.
+   * type 'category' is a text input that suggests `options` (the category list); a new name can be typed.
    */
   const photoPreview = val => val ? `<img class="avatar avatar-xl" src="${esc(val)}" alt="Profile picture preview">` : `<span class="avatar avatar-xl avatar-empty">${icon('user')}</span>`;
   function fieldHTML(f, value) {
@@ -98,13 +98,8 @@
         break;
       }
       case 'category': {
-        const cats = [...(f.options || [])];
-        if (val && !cats.includes(val)) cats.push(val);
-        control = `<select id="${id}" name="${f.key}" data-cat-select${req}>
-            ${val ? '' : '<option value="">Select a category</option>'}
-            ${cats.map(c => `<option value="${esc(c)}"${c === val ? ' selected' : ''}>${esc(c)}</option>`).join('')}
-            <option value="__new__">+ Create new category…</option></select>
-          <input type="text" class="cat-new" name="${f.key}__new" placeholder="New category name" aria-label="New category name" hidden>`;
+        control = `<input id="${id}" name="${f.key}" type="text" value="${esc(val)}" placeholder="Choose or type a category"${req} list="${id}_dl">
+          <datalist id="${id}_dl">${(f.options || []).map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>`;
         break;
       }
       case 'photo':
@@ -139,8 +134,7 @@
     fields.forEach(f => {
       const el = form.elements[f.key];
       if (!el) return;
-      let v = el.value;
-      if (f.type === 'category' && v === '__new__') v = form.elements[f.key + '__new'].value;
+      const v = el.value;
       d[f.key] = typeof v === 'string' ? v.trim() : v;
     });
     return d;
@@ -183,10 +177,6 @@
     });
   }
   function wireFields(form, fields) {
-    $$('[data-cat-select]', form).forEach(sel => {
-      const nu = sel.parentElement.querySelector('.cat-new');
-      sel.addEventListener('change', () => { nu.hidden = sel.value !== '__new__'; if (!nu.hidden) nu.focus(); });
-    });
     $$('.photo-field', form).forEach(pf => {
       const hidden = pf.querySelector('input[type=hidden]');
       const prev = pf.querySelector('[data-preview]');

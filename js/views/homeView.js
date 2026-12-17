@@ -70,7 +70,7 @@
       <thead><tr><th>Employee</th><th>Position</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${items.map(({ emp, summary }) => `<tr data-open="${esc(emp.id)}" class="row-click">
         <td data-label="Employee"><div class="person">${avatar(emp, 'sm')}<div><a href="#/employee/${esc(emp.id)}" class="strong-link">${esc(emp.name)}</a> ${sampleTag(emp.isSample)}</div></div></td>
-        <td data-label="Position">${esc(emp.position) || '<span class="muted">Not set</span>'}</td>
+        <td data-label="Position">${esc(emp.position)}</td>
         <td data-label="Trainings" class="num">${summary.trainings}</td>
         <td data-label="Certifications" class="num">${summary.certifications}</td>
         <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;

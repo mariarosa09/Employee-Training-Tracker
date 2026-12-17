@@ -44,10 +44,10 @@
     return `<div class="table-wrap"><table class="table table-cards course-table">
       <thead><tr><th>Training Course</th><th>Category</th><th>Date &amp; Time</th><th>Venue</th><th>Status</th><th class="num">Registered</th><th class="num">Attended</th><th>Attendance</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map(({ c, st }) => `<tr data-open="${esc(c.id)}" class="row-click">
-          <td data-label="Training Course"><a class="plain-link" href="#/course/${esc(c.id)}">${esc(c.title)}</a> ${sampleTag(c.isSample)}<div class="muted small">${esc(c.provider) || 'No provider listed'}</div></td>
+          <td data-label="Training Course"><a class="plain-link" href="#/course/${esc(c.id)}">${esc(c.title)}</a> ${sampleTag(c.isSample)}${c.provider ? `<div class="muted small">${esc(c.provider)}</div>` : ''}</td>
           <td data-label="Category">${esc(c.category)}</td>
           <td data-label="Date &amp; Time">${esc(fmtDate(c.date))}<div class="muted small">${esc(timeRange(c))}</div></td>
-          <td data-label="Venue">${esc(c.venue) || 'Not set'}</td>
+          <td data-label="Venue">${esc(c.venue)}</td>
           <td data-label="Status">${statusBadge(c.status)}</td>
           <td data-label="Registered" class="num">${st.registered}</td>
           <td data-label="Attended" class="num">${st.attended}</td>

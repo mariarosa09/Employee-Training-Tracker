@@ -72,7 +72,7 @@
     pop.setAttribute('role', 'listbox');
     pop.setAttribute('aria-labelledby', btn.getAttribute('aria-labelledby').split(' ')[0]);
     const opts = [...sel.options];
-    pop.innerHTML = opts.map((o, i) => `<li role="option" id="${pop.id}-${i}" data-i="${i}" class="cselect-opt${o.disabled ? ' disabled' : ''}${i === sel.selectedIndex ? ' selected' : ''}${o.value === '__new__' ? ' cselect-new' : ''}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>
+    pop.innerHTML = opts.map((o, i) => `<li role="option" id="${pop.id}-${i}" data-i="${i}" class="cselect-opt${o.disabled ? ' disabled' : ''}${i === sel.selectedIndex ? ' selected' : ''}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>
       <span>${esc(o.textContent)}</span>${icon('check', 'cselect-tick')}</li>`).join('');
     document.body.appendChild(pop);
     if (document.activeElement !== btn) btn.focus({ preventScroll: true });

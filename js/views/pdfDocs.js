@@ -2,7 +2,7 @@
  * summary), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, projectPeriod, dropEmptyColumns, byDateDesc, colorFor, initials, plural, listLines, educationLines, newestEducation } = App.core.utils;
+  const { esc, fmtDate, projectPeriod, jobPeriod, byDateDesc, colorFor, initials, plural, listLines, educationLines, newestEducation } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -74,27 +74,24 @@
     doc.line(M, doc.y, doc.W - M, doc.y);
     doc.y += 8;
 
-    // Only what the profile contains: empty sections, columns and cells are left out.
+    // Sections without records are left out. Tables keep all their columns, and empty cells stay blank.
     const section = (title, list, draw) => { if (list.length) { doc.heading(title); draw(list); } };
-    const grid = (headers, widths, rowOf) => list => {
-      const t = dropEmptyColumns(headers, list.map(rowOf), widths);
-      doc.table(t.headers, t.rows, { widths: t.widths, blank: '' });
-    };
+    const grid = (headers, widths, rowOf) => list => doc.table(headers, list.map(rowOf), { widths });
     const newest = (list, key) => [...list].sort(byDateDesc(key));
 
     if (r.summary) { doc.heading('Professional Summary'); doc.para(r.summary); }
     if (r.objective) { doc.heading('Career Objectives'); doc.para(r.objective); }
     if (r.background) { doc.heading('Relevant Professional Background'); doc.para(r.background); }
 
-    if (r.education.length) doc.ensure(110); // keeps the heading with the first card
-    section('Educational Background', newestEducation(r.education), list => list.forEach(x2 => {
+    section('Educational Background', newestEducation(r.education), list => doc.cards(list.map(x2 => {
       const l = educationLines(x2);
-      doc.card(l.title, [l.years, l.place]);
-    }));
+      return { title: l.title, lines: [l.years, l.place] };
+    })));
 
     section('Previous Employment', r.employment, list => list.forEach(j => {
       doc.subheading([j.position, j.company].filter(Boolean).join(', '));
-      if (j.period) doc.muted(j.period, { after: 2 });
+      const period = jobPeriod(j);
+      if (period) doc.muted(period, { after: 2 });
       if (j.responsibilities) doc.para(j.responsibilities);
       if (j.experience) doc.para(j.experience);
       doc.space(4);
