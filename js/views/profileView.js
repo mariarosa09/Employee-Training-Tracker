@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
-  const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines } = App.core.utils;
+  const { esc, plural, slug, fmtDate, projectPeriod, dropEmptyColumns, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
   const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton } = App.views.components;
 
   const TABS = [
@@ -72,8 +72,8 @@
   };
   const TAB_TO_SECTION = { training: 'trainings', conferences: 'conferences', certifications: 'certifications', organizations: 'organizations' };
 
-  /** Export menu button (Excel / CSV / PDF) shown at the top right of each profile section. */
-  const exportBtn = what => `<div class="section-actions"><button type="button" class="btn btn-secondary" data-action="export-records" aria-label="Export ${esc(what)}">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button></div>`;
+  /** Export menu button (Excel / CSV / PDF) shown at the top right of each profile section. Off while the section has no records. */
+  const exportBtn = (what, count) => `<div class="section-actions"><button type="button" class="btn btn-secondary" data-action="export-records" aria-label="Export ${esc(what)}"${count ? '' : ` disabled title="Nothing to export yet"`}>${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button></div>`;
 
   /** Floating Add button for a profile section (moved to the page root by the controller). */
   const addFab = label => `<button type="button" class="fab" data-action="add" aria-label="${esc(label)}"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">${esc(label)}</span></button>`;
@@ -92,7 +92,7 @@
         ${tab === 'overview' ? `<span aria-current="page">${esc(emp.name)}</span>` : `<a href="#/employee/${esc(emp.id)}">${esc(emp.name)}</a>${sep}<span aria-current="page">${esc(label)}</span>`}
       </nav>
       <section class="card profile-head">
-        <div class="profile-avatar">${avatar(emp, 'xl')}</div>
+        <button type="button" class="profile-avatar" data-action="photo" aria-label="View or change profile picture" title="View or change profile picture">${avatar(emp, 'xl')}<span class="avatar-edit" aria-hidden="true">${icon('edit')}</span></button>
         <div class="profile-id">
           <div class="profile-name-row"><h1>${esc(emp.name)}</h1>${sampleTag(emp.isSample)}</div>
           <p class="profile-role">${esc(emp.position) || 'No position set'}</p>
@@ -113,6 +113,21 @@
       </section>
       <div data-region="tab" class="tab-body"></div>`;
   }
+
+  /** Profile picture dialog: the large picture (or the initials) with Change and Remove. */
+  function photoDialog(emp) {
+    return {
+      body: `<div class="photo-stage" data-photo-stage>${photoStage(emp, emp.photo)}</div>
+        <div class="photo-tools">
+          <label class="btn btn-secondary file-btn">${icon('upload')}<span data-photo-label>${emp.photo ? 'Change picture' : 'Upload picture'}</span><input type="file" accept="image/*" data-photo-input class="visually-hidden-input"></label>
+          <button type="button" class="btn btn-ghost" data-photo-remove${emp.photo ? '' : ' hidden'}>${icon('trash')}<span>Remove picture</span></button>
+        </div>
+        <p class="help photo-help">JPG, PNG or WebP. Nothing changes until you save.</p>`,
+      footer: `<button type="button" class="btn btn-ghost" data-close>Close</button>
+        <button type="button" class="btn btn-primary" data-photo-save disabled>Save picture</button>`
+    };
+  }
+  const photoStage = (emp, photo) => (photo ? `<img src="${esc(photo)}" alt="Profile picture of ${esc(emp.name)}">` : avatar({ ...emp, photo: '' }, 'xxl'));
 
   /* ---------- Overview ---------- */
   const SECTION_CARDS = [
@@ -194,10 +209,10 @@
     if (!v) return '<span class="muted">Not set</span>';
     return col.strong ? `<strong>${esc(v)}</strong>` : esc(v);
   }
-  function recordSection(def, key, st, cats) {
+  function recordSection(def, key, st, cats, count) {
     return `<section class="card table-card">
       <div class="section-head"><div><h2>${def.title}</h2>${def.intro ? `<p class="muted small">${def.intro}</p>` : ''}</div>
-        ${exportBtn(def.title.toLowerCase())}</div>
+        ${exportBtn(def.title.toLowerCase(), count)}</div>
       ${addFab('Add ' + def.singular.toLowerCase())}
       <div class="toolbar">
         ${searchBox('data-filter="q"', 'Search ' + def.title.toLowerCase(), st.q)}
@@ -257,7 +272,22 @@
       ${meta}
       <div data-upload-slot></div>`;
   }
-  /* ---------- Resume ---------- */  function resume(emp) {
+  /* ---------- Resume ---------- */
+  /** Card of the resume page: icon and title on top, optional buttons on the right, then the content. */
+  const resumeCard = (ic, title, html, actions = '') => `<article class="summary-card">
+      <div class="summary-card-head"><span class="summary-ico" aria-hidden="true">${icon(ic)}</span><h3>${title}</h3>${actions}</div>
+      ${html}</article>`;
+  /** Degree (Field of Study) / years / University, country. Also used in the printed report. */
+  function eduCard(x, actions) {
+    const l = educationLines(x);
+    return resumeCard('award', esc(l.title), `<div class="entry-lines">${l.years ? `<p>${esc(l.years)}</p>` : ''}${l.place ? `<p>${esc(l.place)}</p>` : ''}</div>`, actions);
+  }
+  const jobCard = (x, actions) => resumeCard('briefcase', esc(x.position), `<div class="entry-lines"><p>${esc(x.company)}</p>${x.period ? `<p>${esc(x.period)}</p>` : ''}</div>
+      ${x.responsibilities ? `<div><h4 class="h4">Job responsibilities</h4><p class="pre">${esc(x.responsibilities)}</p></div>` : ''}
+      ${x.experience ? `<div><h4 class="h4">Relevant work experience</h4><p class="pre">${esc(x.experience)}</p></div>` : ''}`, actions);
+  const SKILL_ICONS = { Technical: 'database', Professional: 'users' };
+  const skillChip = s => `<span class="skill-chip"><button type="button" class="skill-name" data-edit="skill:${esc(s.id)}" title="Edit skill">${esc(s.name)}${s.level ? `<span class="skill-level lvl-${slug(s.level)}">${esc(s.level)}</span>` : ''}</button><button type="button" class="skill-x" data-del="skill:${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${icon('x')}</button></span>`;
+  function resume(emp) {
     const r = emp.resume;
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);
     return `
@@ -267,11 +297,8 @@
         <div class="summary-cards">
           ${[['user', 'Professional summary', r.summary, 'Not provided yet.'],
              ['star', 'Career objectives', r.objective, 'Not provided.'],
-             ['briefcase', 'Relevant professional background', r.background, 'Not provided.']].map(([ic, title, text, none]) => `
-          <article class="summary-card">
-            <div class="summary-card-head"><span class="summary-ico" aria-hidden="true">${icon(ic)}</span><h3>${title}</h3></div>
-            <p class="pre${text ? '' : ' muted'}">${text ? esc(text) : none}</p>
-          </article>`).join('')}
+             ['briefcase', 'Relevant professional background', r.background, 'Not provided.']].map(([ic, title, text, none]) =>
+            resumeCard(ic, title, `<p class="pre${text ? '' : ' muted'}">${text ? esc(text) : none}</p>`)).join('')}
         </div>
       </section>
 
@@ -282,34 +309,29 @@
       <section class="card">
         <div class="section-head"><div><h2>Educational Background</h2></div>
           <button type="button" class="icon-btn icon-add tip" data-act="add-edu" aria-label="Add education" data-tip="Add education">${icon('plus')}</button></div>
-        ${r.education.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>School / Institution</th><th>Degree / Qualification</th><th>Field of Study</th><th>Year Started</th><th>Year Completed</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>${[...r.education].sort(byDateDesc('year')).map(x => `<tr><td data-label="School"><strong>${esc(x.school)}</strong></td><td data-label="Degree">${esc(x.degree)}</td><td data-label="Field of study">${esc(x.field) || 'Not set'}</td><td data-label="Year started">${esc(x.yearStart) || 'Not set'}</td><td data-label="Year completed">${esc(x.year) || 'Not set'}</td>
-            <td class="col-actions">${rowActions('edu:' + x.id)}</td></tr>`).join('')}</tbody></table></div>`
+        ${r.education.length ? `<div class="summary-cards entry-cards">${newestEducation(r.education).map(x => eduCard(x, rowActions('edu:' + x.id))).join('')}</div>`
         : '<p class="muted small">No education entries yet.</p>'}
       </section>
 
       <section class="card">
         <div class="section-head"><div><h2>Previous Employment Record</h2></div>
           <button type="button" class="icon-btn icon-add tip" data-act="add-job" aria-label="Add employment" data-tip="Add employment">${icon('plus')}</button></div>
-        ${r.employment.length ? `<div class="job-list">${r.employment.map(x => `<article class="job">
-            <div class="job-head"><div><h3>${esc(x.position)}</h3><p class="muted">${esc(x.company)}${x.period ? ' · ' + esc(x.period) : ''}</p></div>${rowActions('job:' + x.id)}</div>
-            ${x.responsibilities ? `<h4 class="h4">Job responsibilities</h4><p class="pre">${esc(x.responsibilities)}</p>` : ''}
-            ${x.experience ? `<h4 class="h4">Relevant work experience</h4><p class="pre">${esc(x.experience)}</p>` : ''}</article>`).join('')}</div>`
+        ${r.employment.length ? `<div class="summary-cards entry-cards">${r.employment.map(x => jobCard(x, rowActions('job:' + x.id))).join('')}</div>`
         : '<p class="muted small">No previous employment recorded.</p>'}
       </section>
 
       <section class="card">
         <div class="section-head"><div><h2>Relevant Skills</h2><p class="muted small">Select a skill to edit it.</p></div>
           <button type="button" class="icon-btn icon-add tip" data-act="add-skill" aria-label="Add skill" data-tip="Add skill">${icon('plus')}</button></div>
-        <div class="skill-groups">${SKILL_TYPES.map(t => `<div class="skill-group"><h3 class="h3">${t === 'Other Competency' ? 'Other competencies' : t + ' skills'}</h3>
-          <div class="skill-chips">${skillsBy(t).map(s => `<span class="skill-chip"><button type="button" class="skill-name" data-edit="skill:${esc(s.id)}" title="Edit skill">${esc(s.name)}${s.level ? `<span class="skill-level">${esc(s.level)}</span>` : ''}</button><button type="button" class="skill-x" data-del="skill:${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${icon('x')}</button></span>`).join('') || '<span class="muted small">None listed</span>'}</div></div>`).join('')}</div>
+        <div class="summary-cards">${SKILL_TYPES.map(t => resumeCard(SKILL_ICONS[t] || 'star', t === 'Other Competency' ? 'Other competencies' : t + ' skills',
+          `<div class="skill-chips">${skillsBy(t).map(skillChip).join('') || '<span class="muted small">None listed</span>'}</div>`)).join('')}</div>
       </section>`;
   }
 
   /* ---------- Special projects ---------- */
-  function projects(st, cats) {
+  function projects(st, cats, count) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div>${exportBtn('special projects')}</div>
+      <div class="section-head"><div><h2>Special Projects</h2><p class="muted small">Passion projects, internal initiatives, process improvements, research, and innovation work.</p></div>${exportBtn('special projects', count)}</div>
       ${addFab('Add special project')}
       <div class="toolbar">${searchBox('data-filter="q"', 'Search projects', st.q)}
         <select data-filter="cat" aria-label="Filter by project category">${optionList(cats, st.cat, 'All categories')}</select></div>
@@ -330,9 +352,9 @@
   /* ---------- Project experience (separate from special projects) ---------- */
   const placeOf = x => [x.location, x.city].filter(Boolean).join(', ');
   const bulletList = v => { const l = listLines(v); return l.length ? `<ul class="bullet-list">${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''; };
-  function experience() {
+  function experience(count) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Project Experience</h2><p class="muted small">Projects this employee has worked on, with the location, key information, and a description.</p></div>${exportBtn('project experience')}</div>
+      <div class="section-head"><div><h2>Project Experience</h2><p class="muted small">Projects this employee has worked on, with the location, key information, and a description.</p></div>${exportBtn('project experience', count)}</div>
       ${addFab('Add project experience')}
       <div data-region="rows"></div></section>`;
   }
@@ -350,9 +372,9 @@
   const otherLabel = cat => (cat === 'Hobby' ? 'Hobbies' : cat === 'Other' ? 'Other Information' : cat === 'Personal Development' ? cat : cat + (cat.endsWith('s') ? '' : 's'));
   /** An employee's Others entries by category, without the empty categories. */
   const filledOthers = e => OTHER_CATEGORIES.map(cat => ({ cat, items: e.others.filter(o => (o.category || 'Other') === cat) })).filter(g => g.items.length);
-  function others() {
+  function others(count) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div>${exportBtn('other records')}</div>
+      <div class="section-head"><div><h2>Others</h2><p class="muted small">Hobbies, personal interests, relevant skills, personal development activities, and other professional information.</p></div>${exportBtn('other records', count)}</div>
       ${addFab('Add entry')}
       <div data-region="rows"></div></section>`;
   }
@@ -396,11 +418,11 @@
       section('Project Experience', e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${bulletList(x.details)}${text(x.description)}</div>`).join('')) +
       section('Resume Information',
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
-        part('Educational Background', tbl(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], r.education.map(x => [x.school, x.degree, x.field, x.yearStart, x.year]))) +
+        part('Educational Background', r.education.length ? `<div class="summary-cards entry-cards">${newestEducation(r.education).map(x => eduCard(x)).join('')}</div>` : '') +
         part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, x.period, x.responsibilities]))) +
         part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '')))}`).join(''))) +
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
 })(window.App);

@@ -162,7 +162,7 @@
       const list = () => emp[key];
       const cats = uniqSorted(list().map(x => x.category));
       if (st.cat && !cats.includes(st.cat)) st.cat = '';
-      body.innerHTML = P.recordSection(def, key, st, cats);
+      body.innerHTML = P.recordSection(def, key, st, cats, list().length);
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
         const items = Emp.queryRecords(list(), { ...st, searchKeys: def.searchKeys, titleKey: def.titleKey, dateKey: def.dateKey });
@@ -211,11 +211,12 @@
       const Emp = M().employee, r = emp.resume;
       body.innerHTML = V().profile.resume(emp);
       const eduFields = [
-        { key: 'school', label: 'School or institution', required: true, full: true },
         { key: 'degree', label: 'Degree or qualification', required: true },
         { key: 'field', label: 'Field of study' },
-        { key: 'yearStart', label: 'Year started', type: 'datey', placeholder: 'YYYY' },
-        { key: 'year', label: 'Year completed', type: 'datey', placeholder: 'YYYY', validate: (v, d) => v && d.yearStart && v.slice(0, 4) < d.yearStart.slice(0, 4) ? 'Year completed cannot be earlier than the year started.' : '' }];
+        { key: 'yearStart', label: 'Year started', type: 'year' },
+        { key: 'year', label: 'Year ended', type: 'year', validate: (v, d) => v && d.yearStart && v < d.yearStart ? 'Year ended cannot be earlier than the year started.' : '' },
+        { key: 'school', label: 'University or school', required: true },
+        { key: 'country', label: 'Country', placeholder: 'e.g. Philippines' }];
       const jobFields = [
         { key: 'company', label: 'Previous company or organization', required: true },
         { key: 'position', label: 'Previous position', required: true },
@@ -344,7 +345,7 @@
       const Emp = M().employee, P = V().profile, ui = C().state.ui;
       const st = ui.sections.projects || (ui.sections.projects = { q: '', cat: '' });
       const cats = uniqSorted([...PROJECT_CATEGORIES, ...emp.projects.map(p => p.category)]);
-      body.innerHTML = P.projects(st, cats);
+      body.innerHTML = P.projects(st, cats, emp.projects.length);
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
         const pg = paginate(Emp.queryProjects(emp, st), pageFor(st, JSON.stringify([emp.id, st.q, st.cat])));
@@ -384,7 +385,7 @@
         { key: 'description', label: 'Description', type: 'textarea', rows: 4, full: true }];
       const P = V().profile, ui = C().state.ui;
       const st = ui.sections.experience || (ui.sections.experience = {});
-      body.innerHTML = P.experience();
+      body.innerHTML = P.experience(emp.experience.length);
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
         const pg = paginate(emp.experience, pageFor(st, emp.id));
@@ -411,7 +412,7 @@
         { key: 'details', label: 'Details', type: 'textarea', full: true }];
       const P = V().profile, ui = C().state.ui;
       const st = ui.sections.others || (ui.sections.others = {});
-      body.innerHTML = P.others();
+      body.innerHTML = P.others(emp.others.length);
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
         const groups = M().employee.otherGroups(emp, OTHER_CATEGORIES);
@@ -492,6 +493,7 @@
   function trainingExport(emp) { return M().report.buildExport({ type: 'histories', empId: emp.id, hideStatus: true }); }
   /** Export this employee's training record as CSV or PDF. */
   function exportTraining(emp, kind) {
+    if (!emp.trainings.length) return toast('There are no training records to export yet.', 'warn');
     const ex = trainingExport(emp);
     if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: ex.title, sub: emp.position });
     V().pdfDocs.save(V().pdfDocs.table({ title: ex.title, sub: emp.position, headers: ex.headers.slice(2), rows: ex.rows.map(r => r.slice(2)), empty: 'No training records.' }), ex.filename.replace(/\.csv$/, '.pdf'));
@@ -540,15 +542,47 @@
   }
   function downloadItems(emp) {
     const f = emp.resume.file;
+    const none = !emp.trainings.length;
+    const training = (label, sub, ic, kind) => ({ label, sub: none ? 'No training records yet' : sub, icon: ic, disabled: none, run: () => exportTraining(emp, kind) });
     return [
       { heading: 'Resume' },
       ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name)).catch(() => toast('The stored file could not be read.', 'error')) }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
-      { label: 'Training record (Excel)', sub: 'Formatted .xlsx with colours and filters', icon: 'sheet', run: () => exportTraining(emp, 'xlsx') },
-      { label: 'Training record (CSV)', sub: 'Plain data for any spreadsheet app', icon: 'sheet', run: () => exportTraining(emp, 'csv') },
-      { label: 'Training record (PDF)', sub: 'Ready to share or print', icon: 'file', run: () => exportTraining(emp, 'pdf') }
+      training('Training record (Excel)', 'Formatted .xlsx with colours and filters', 'sheet', 'xlsx'),
+      training('Training record (CSV)', 'Plain data for any spreadsheet app', 'sheet', 'csv'),
+      training('Training record (PDF)', 'Ready to share or print', 'file', 'pdf')
     ];
+  }
+
+  /** View the profile picture at full size, replace it or remove it. */
+  function openPhoto(emp) {
+    const P = V().profile, dialog = P.photoDialog(emp);
+    const m = V().modal.open({ title: `Profile picture: ${emp.name}`, size: 'sm', ...dialog });
+    const rm = $('[data-photo-remove]', m.el), saveBtn = $('[data-photo-save]', m.el);
+    let photo = emp.photo;
+    const show = next => {
+      photo = next;
+      $('[data-photo-stage]', m.el).innerHTML = P.photoStage(emp, photo);
+      $('[data-photo-label]', m.el).textContent = photo ? 'Change picture' : 'Upload picture';
+      rm.hidden = !photo;
+      saveBtn.disabled = photo === emp.photo;
+    };
+    $('[data-photo-input]', m.el).addEventListener('change', async ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      try { show(await V().modal.readImage(file)); saveBtn.focus(); } catch (e) { toast(e.message, 'error'); }
+      ev.target.value = '';
+    });
+    rm.addEventListener('click', () => { show(''); (saveBtn.disabled ? $('[data-photo-input]', m.el) : saveBtn).focus(); });
+    saveBtn.addEventListener('click', () => {
+      const before = emp.photo;
+      M().employee.updateRecord(emp, { photo });
+      if (!save()) { M().employee.updateRecord(emp, { photo: before }); return; }
+      m.close();
+      toast(photo ? 'Profile picture updated.' : 'Profile picture removed.');
+      refresh();
+    });
   }
 
   const ProfileController = {
@@ -563,6 +597,7 @@
       const head = $('.profile-head', root);
       V().menu.attach($('[data-action="resume"]', head), () => resumeItems(emp));
       V().menu.attach($('[data-action="download"]', head), () => downloadItems(emp));
+      $('[data-action="photo"]', head).addEventListener('click', () => openPhoto(emp));
       $('[data-action="edit"]', head).addEventListener('click', () => C().employee.openForm(emp));
       $('[data-action="delete"]', head).addEventListener('click', () => C().employee.remove(emp));
       $('[data-action="print"]', head).addEventListener('click', () =>

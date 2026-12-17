@@ -1,7 +1,7 @@
 /* View: modal dialogs, confirmations and generic form dialogs. */
 (function (App) {
   'use strict';
-  const { $, $$, uid, esc, validDateOrYear } = App.core.utils;
+  const { $, $$, uid, esc, validDateOrYear, yearOf } = App.core.utils;
   const { PHOTO_MAX_PX } = App.core.constants;
   const { icon, optionList, toast } = App.views.components;
 
@@ -77,6 +77,7 @@
    * Field schema: { key, label, type?, required?, full?, placeholder?, help?, options?, blank?,
    *                 suggestions?, default?, rows?, showIf?(data), validate?(value, data) }
    * type 'custom' shows ready-made markup (html); its value is handled by the caller in onReady.
+   * type 'year' is a four-digit year with a year picker.
    * type 'category' expects `options` (the category list) from the controller.
    */
   const photoPreview = val => val ? `<img class="avatar avatar-xl" src="${esc(val)}" alt="Profile picture preview">` : `<span class="avatar avatar-xl avatar-empty">${icon('user')}</span>`;
@@ -120,6 +121,9 @@
       case 'datey':
         control = `<input id="${id}" name="${f.key}" type="text" inputmode="numeric" data-datey autocomplete="off" value="${esc(val)}" placeholder="${esc(f.placeholder || 'YYYY or YYYY-MM-DD')}"${req}>`;
         break;
+      case 'year':
+        control = `<input id="${id}" name="${f.key}" type="text" inputmode="numeric" maxlength="4" data-yearpick autocomplete="off" value="${esc(yearOf(val))}" placeholder="YYYY"${req}>`;
+        break;
       default: {
         const hasList = f.suggestions && f.suggestions.length;
         control = `<input id="${id}" name="${f.key}" type="${f.type || 'text'}" value="${esc(val)}"${ph}${req}${hasList ? ` list="${id}_dl"` : ''}>` +
@@ -147,6 +151,7 @@
       const v = d[f.key];
       if (f.required && !v) return { key: f.key, msg: `${f.label} is required.` };
       if (v && f.type === 'datey' && !validDateOrYear(v)) return { key: f.key, msg: `${f.label}: enter a year (e.g. 2025) or a full date (e.g. 2025-03-14).` };
+      if (v && f.type === 'year' && !/^(19|20)\d{2}$/.test(v)) return { key: f.key, msg: `${f.label}: enter a four-digit year, e.g. 2016.` };
       if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { key: f.key, msg: 'Enter a valid email address.' };
       if (f.validate) { const msg = f.validate(v, d); if (msg) return { key: f.key, msg }; }
     }
@@ -259,5 +264,5 @@
     return m;
   }
 
-  App.views.modal = { open, confirm, form };
+  App.views.modal = { open, confirm, form, readImage };
 })(window.App);

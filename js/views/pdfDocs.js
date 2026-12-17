@@ -2,7 +2,7 @@
  * summary), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, projectPeriod, dropEmptyColumns, byDateDesc, colorFor, initials, plural, listLines } = App.core.utils;
+  const { esc, fmtDate, projectPeriod, dropEmptyColumns, byDateDesc, colorFor, initials, plural, listLines, educationLines, newestEducation } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -86,9 +86,11 @@
     if (r.objective) { doc.heading('Career Objectives'); doc.para(r.objective); }
     if (r.background) { doc.heading('Relevant Professional Background'); doc.para(r.background); }
 
-    section('Educational Background', newest(r.education, 'year'),
-      grid(['School / Institution', 'Degree / Qualification', 'Field of Study', 'Year Started', 'Year Completed'], [3, 2.8, 2.2, 1.2, 1.4],
-        x2 => [x2.school, x2.degree, x2.field, x2.yearStart, x2.year]));
+    if (r.education.length) doc.ensure(110); // keeps the heading with the first card
+    section('Educational Background', newestEducation(r.education), list => list.forEach(x2 => {
+      const l = educationLines(x2);
+      doc.card(l.title, [l.years, l.place]);
+    }));
 
     section('Previous Employment', r.employment, list => list.forEach(j => {
       doc.subheading([j.position, j.company].filter(Boolean).join(', '));

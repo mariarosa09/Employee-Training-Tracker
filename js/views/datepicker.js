@@ -1,6 +1,7 @@
 /* View: custom calendar popup for date fields, styled like the rest of the app.
  * Enhances <input type="date"> and "date or year" text inputs ([data-datey]). The input keeps
  * its ISO value (YYYY-MM-DD, or YYYY for year-only fields), so controllers need no changes.
+ * Inputs with [data-yearpick] get a year list only (no months or days).
  * Keyboard: Alt+Down/F4 opens; arrows move by day/week; PageUp/PageDown by month
  * (Shift for year); Home/End to week start/end; Enter picks; Escape closes. */
 (function (App) {
@@ -20,7 +21,7 @@
   }
   const addMonths = (d, k) => { const r = new Date(d.getFullYear(), d.getMonth() + k, 1); r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
 
-  let S = null; // open state: { input, btn, pop, view, cursor, selected, yearOnly }
+  let S = null; // open state: { input, btn, pop, view, cursor, selected, yearOnly, yearsOnly }
 
   function labelFor(input) {
     if (input.getAttribute('aria-label')) return input.getAttribute('aria-label');
@@ -41,7 +42,8 @@
     btn.type = 'button';
     btn.className = 'dpick-btn';
     const name = labelFor(input);
-    btn.setAttribute('aria-label', name ? `Choose date: ${name}` : 'Choose date');
+    const what = input.hasAttribute('data-yearpick') ? 'Choose year' : 'Choose date';
+    btn.setAttribute('aria-label', name ? `${what}: ${name}` : what);
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = icon('calendar');
@@ -69,7 +71,8 @@
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', btn.getAttribute('aria-label'));
     document.body.appendChild(pop);
-    S = { input, btn, pop, view: 'days', cursor: selected || new Date(), selected, yearOnly: input.hasAttribute('data-datey') };
+    const yearsOnly = input.hasAttribute('data-yearpick');
+    S = { input, btn, pop, view: yearsOnly ? 'years' : 'days', cursor: selected || new Date(), selected, yearOnly: input.hasAttribute('data-datey'), yearsOnly };
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', pop.id);
     input.closest('.dpick').classList.add('open');
@@ -112,7 +115,7 @@
   }
 
   function render(focusGrid) {
-    const { pop, view, cursor, selected, yearOnly } = S;
+    const { pop, view, cursor, selected, yearOnly, yearsOnly } = S;
     const today = new Date();
     const y = cursor.getFullYear(), m = cursor.getMonth();
     let title, prevLabel, nextLabel, body;
@@ -152,7 +155,7 @@
       </div>
       <div class="dp-body dp-${view}">${body}</div>
       <div class="dp-foot">
-        <button type="button" class="dp-link" data-today>Today</button>
+        <button type="button" class="dp-link" data-today>${yearsOnly ? 'This year' : 'Today'}</button>
         ${yearOnly ? `<button type="button" class="dp-link" data-yearonly>Year only (${y})</button>` : ''}
         <button type="button" class="dp-link muted" data-clear>Clear</button>
       </div>`;
@@ -176,8 +179,9 @@
     }
     if (b.hasAttribute('data-zoom')) { S.view = S.view === 'days' ? 'months' : 'years'; render(true); return; }
     if (b.dataset.month) { S.cursor = new Date(S.cursor.getFullYear(), +b.dataset.month, Math.min(S.cursor.getDate(), 28)); S.view = 'days'; render(true); return; }
+    if (b.dataset.year && S.yearsOnly) return pick(b.dataset.year);
     if (b.dataset.year) { S.cursor = new Date(+b.dataset.year, S.cursor.getMonth(), 1); S.view = 'months'; render(true); return; }
-    if (b.hasAttribute('data-today')) return pick(iso(new Date()));
+    if (b.hasAttribute('data-today')) return pick(S.yearsOnly ? String(new Date().getFullYear()) : iso(new Date()));
     if (b.hasAttribute('data-yearonly')) return pick(String(S.cursor.getFullYear()));
     if (b.hasAttribute('data-clear')) return pick('');
   }
@@ -222,8 +226,9 @@
 
   function within(root) {
     if (!root.querySelectorAll) return;
-    if (root.matches && root.matches('input[type=date], input[data-datey]')) enhance(root);
-    root.querySelectorAll('input[type=date], input[data-datey]').forEach(enhance);
+    const fields = 'input[type=date], input[data-datey], input[data-yearpick]';
+    if (root.matches && root.matches(fields)) enhance(root);
+    root.querySelectorAll(fields).forEach(enhance);
   }
   function start() {
     within(document.body);

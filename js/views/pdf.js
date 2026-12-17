@@ -237,6 +237,18 @@
       });
       doc.y += after;
     };
+    /** Rounded card like the app's summary cards: a bold title and plain lines under it. Kept on one page. */
+    doc.card = (title, lines = []) => {
+      const pad = 12, w = W - M * 2 - pad * 2;
+      const rows = [...doc.wrap(title, 10.5, true, w).map(t => ({ t, size: 10.5, bold: true, color: COLORS.ink })),
+        ...lines.filter(Boolean).flatMap(l => doc.wrap(l, 9.5, false, w).map(t => ({ t, size: 9.5, color: COLORS.ink2 })))];
+      const h = rows.reduce((a, r) => a + r.size * 1.5, 0) + pad * 2 - 3;
+      doc.ensure(h);
+      doc.roundRect(M, doc.y, W - M * 2, h, 9, { fill: COLORS.head, stroke: COLORS.line });
+      let y = doc.y + pad - 1;
+      rows.forEach(({ t, ...o }) => { doc.text(M + pad, y + o.size, t, o); y += o.size * 1.5; });
+      doc.y += h + 8;
+    };
     doc.muted = (str, opts2 = {}) => doc.para(str, { size: 9, color: COLORS.faint, ...opts2 });
 
     doc.titleBlock = (title, sub, meta) => {

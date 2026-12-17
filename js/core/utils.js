@@ -63,6 +63,17 @@
     let t;
     return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
   }
+  /** The three lines of an education entry: "Degree (Field of Study)", "Started-Ended" years, "University, country". Missing parts are left out. */
+  function educationLines(x) {
+    const from = yearOf(x.yearStart), to = yearOf(x.year);
+    return {
+      title: x.degree && x.field ? `${x.degree} (${x.field})` : str(x.degree || x.field),
+      years: from && to ? `${from}-${to}` : from ? `Started ${from}` : to ? `Completed ${to}` : '',
+      place: [x.school, x.country].filter(Boolean).join(', ')
+    };
+  }
+  /** Education entries, newest first; one without an end year counts by its start year. */
+  const newestEducation = list => [...list].sort((a, b) => dateKey(b.year || b.yearStart).localeCompare(dateKey(a.year || a.yearStart)));
   const byDateDesc = key => (a, b) => dateKey(b[key]).localeCompare(dateKey(a[key]));
   const byText = key => (a, b) => str(a[key]).localeCompare(str(b[key]));
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -128,7 +139,7 @@
   }
 
   App.core.utils = {
-    dropEmptyColumns,    projectPeriod, isPillColumn,
+    dropEmptyColumns, projectPeriod, educationLines, newestEducation, isPillColumn,
     LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
