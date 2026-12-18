@@ -390,11 +390,13 @@
 
   /* ---------- Printable employee report (also used by Reports) ---------- */
   const skillLabel = type => (type === 'Other Competency' ? 'Other Competencies' : type + ' Skills');
+  /** Column widths (%) shared by every four-column table of the employee report and the generated resume, so their columns line up. */
+  const RECORD_WIDTHS = [30, 20, 23, 27];
   /** Sections without records are left out. Tables keep all their columns, and empty cells stay blank. */
   function report(e, s, skillGroups) {
     const r = e.resume;
     const section = (title, html) => (html ? `<section class="card report-section"><h2>${title}</h2>${html}</section>` : '');
-    const tbl = (headers, list) => (list.length ? `<div class="table-wrap">${App.views.print.table(headers, list, 'table ptable')}</div>` : '');
+    const tbl = (headers, list) => (list.length ? `<div class="table-wrap">${App.views.print.table(headers, list, 'table ptable', RECORD_WIDTHS)}</div>` : '');
     const newest = (list, key) => [...list].sort(byDateDesc(key));
     const part = (title, html) => (html ? `<h3 class="h3">${title}</h3>${html}` : '');
     const text = v => (v ? `<p class="pre">${esc(v)}</p>` : '');
@@ -417,10 +419,10 @@
       section('Resume Information',
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
         part('Educational Background', newestEducation(r.education).map(x => { const l = educationLines(x); return `<div class="report-entry"><h4 class="h4">${esc(l.title)}</h4>${text(l.years)}${text(l.place)}</div>`; }).join('')) +
-        part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities]))) +
+        part('Previous Employment', r.employment.map(x => `<div class="report-entry"><h4 class="h4">${esc([x.position, x.company].filter(Boolean).join(', '))}</h4>${jobPeriod(x) ? `<p class="muted small">${esc(jobPeriod(x))}</p>` : ''}${text(x.responsibilities)}${text(x.experience)}</div>`).join('')) +
         part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '') + (x.details ? `: ${esc(x.details)}` : '')))}`).join(''))) +
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, RECORD_WIDTHS, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
 })(window.App);

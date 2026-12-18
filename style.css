@@ -852,7 +852,9 @@ a.meta-item:hover { color: var(--accent-strong); }
   .print-doc .card { border: 0; box-shadow: none; padding: 0; margin: 0 0 12px; page-break-inside: auto; }
   .print-doc .card h2 { font-size: 11.5pt; margin: 12px 0 6px; }
   .print-doc .table-wrap { border: 0; overflow: visible; }
-  .print-doc .stat-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .print-doc .stat-grid { display: flex; gap: 6px; }
+  .print-doc .stat-card { flex: 1 1 0; min-width: 0; }
+  .print-doc .stat-card:has(.stat-title) { flex-grow: 2; }
   .print-doc .stat-card { border: 1px solid #ccc; padding: 6px; }
   .print-doc .stat-value { font-size: 13pt; }
   .print-doc .avatar { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
@@ -1674,7 +1676,17 @@ input[type=checkbox] { accent-color: var(--accent); }
 .bullet-list li { margin: 3px 0; }
 .bullet-list li::marker { color: var(--accent); }
 .report-entry + .report-entry { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-@media print { .report-entry { break-inside: avoid; } }
+@media print {
+  .report-entry { break-inside: avoid; }
+  .report-entry + .report-entry { margin-top: 10px; padding-top: 0; border-top: 0; }
+  .report-entry p { margin: 0 0 3px; }
+}
+/* Employee report: the figures fill the row however many there are, and all tables share the same column widths */
+.report-section .stat-grid-6 { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.fixed-cols { table-layout: fixed; }
+.fixed-cols :is(th, td) { overflow-wrap: break-word; }
+.fixed-cols th { white-space: normal; }
+@media screen { .fixed-cols { min-width: 600px; } }
 
 /* ---------- Resume upload inside the Add Employee dialog ---------- */
 .field-title { font-size: .85rem; font-weight: 600; color: var(--ink-2); }

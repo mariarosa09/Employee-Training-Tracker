@@ -12,9 +12,11 @@
     const text = isoDate(v) ? fmtDate(v) : (v == null ? '' : String(v));
     return esc(text);
   }
-  function table(headers, rows, cls = 'ptable') {
+  /** widths (optional): column widths in percent; without them the columns fit their contents. */
+  function table(headers, rows, cls = 'ptable', widths = null) {
     const status = headers.map(App.core.utils.isPillColumn);
-    return `<table class="${cls}"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+    const cols = widths ? `<colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : '';
+    return `<table class="${cls}${widths ? ' fixed-cols' : ''}">${cols}<thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
   }
   /** Convert a sectioned CSV-style array into printable tables. */

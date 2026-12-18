@@ -95,7 +95,7 @@
 
     // Sections without records are left out. Tables keep all their columns, and empty cells stay blank.
     const section = (title, list, draw) => { if (list.length) { doc.heading(title); draw(list); } };
-    const grid = (headers, widths, rowOf) => list => doc.table(headers, list.map(rowOf), { widths });
+    const grid = (headers, rowOf) => list => doc.table(headers, list.map(rowOf), { widths: App.views.profile.RECORD_WIDTHS });
     const newest = (list, key) => [...list].sort(byDateDesc(key));
 
     if (r.summary) { doc.heading('Professional Summary'); doc.para(r.summary); }
@@ -127,15 +127,15 @@
     }));
 
     section('Training History', newest(e.trainings, 'date'),
-      grid(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], [3, 1.6, 2.2, 2.6], t => [t.title, fmtDate(t.date), t.category, t.notes]));
+      grid(['Training Course', 'Date/Year Completed', 'Training Category', 'Notes'], t => [t.title, fmtDate(t.date), t.category, t.notes]));
     section('Certifications', newest(e.certifications, 'date'),
-      grid(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], [3, 1.6, 2.4, 2.6], c => [c.name, fmtDate(c.date), c.provider, c.notes]));
+      grid(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], c => [c.name, fmtDate(c.date), c.provider, c.notes]));
     section('Conferences Attended', newest(e.conferences, 'date'),
-      grid(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], [3, 1.6, 2.2, 2.6], c => [c.title, fmtDate(c.date), c.category, c.notes]));
+      grid(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], c => [c.title, fmtDate(c.date), c.category, c.notes]));
     section('Organizations', e.organizations,
-      grid(['Organization', 'Date Joined', 'Membership Status', 'Notes'], [3, 1.6, 1.4, 3], o => [o.name, fmtDate(o.joined), o.status, o.notes]));
+      grid(['Organization', 'Date Joined', 'Membership Status', 'Notes'], o => [o.name, fmtDate(o.joined), o.status, o.notes]));
     section('Special Projects', newest(e.projects, 'start'),
-      grid(['Project', 'Category', 'Role', 'Period'], [3, 2, 2, 2.4], p => [p.title, p.category, p.role, projectPeriod(p, '')]));
+      grid(['Project', 'Category', 'Role', 'Period'], p => [p.title, p.category, p.role, projectPeriod(p, '')]));
     section('Others', otherGroups, groups => groups.forEach(g => {
       doc.subheading(App.views.profile.otherLabel(g.cat));
       doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? `: ${o.details}` : ''}`));
