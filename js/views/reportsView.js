@@ -1,24 +1,39 @@
 /* View: Reports, training statistics and employee development reports. */
 (function (App) {
   'use strict';
+  const { COURSE_STATUSES } = App.core.constants;
   const { esc, pct, plural, fmtDate } = App.core.utils;
-  const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, kpi } = App.views.components;
+  const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, kpi, iconButton, filterButton, filterPanel, sortTh } = App.views.components;
 
   function page(tab) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
-      `<button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
-       <button type="button" class="btn btn-secondary" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>`) +
+      iconButton('print', 'print', 'Print') + iconButton('export', 'download', 'Export')) +
       `<div class="seg seg-tabs" role="tablist" aria-label="Report type">
         <button type="button" role="tab" id="tab-training" aria-controls="reportPanel" tabindex="${tab === 'training' ? 0 : -1}" data-rtab="training" class="${tab === 'training' ? 'on' : ''}" aria-selected="${tab === 'training'}">Training Reports</button>
         <button type="button" role="tab" id="tab-employee" aria-controls="reportPanel" tabindex="${tab === 'employee' ? 0 : -1}" data-rtab="employee" class="${tab === 'employee' ? 'on' : ''}" aria-selected="${tab === 'employee'}">Employee Reports</button>
       </div><div data-region="report" id="reportPanel" role="tabpanel" aria-labelledby="tab-${tab === 'training' ? 'training' : 'employee'}"></div>`;
   }
 
-  /** d = Report.training(year) */
-  function training(d, years, year) {
+  /** vm: { f, years, cats, providers, positions, filtersOpen, activeFilters } */
+  function trainingFilters(vm) {
+    const f = vm.f;
+    return `<div class="toolbar report-toolbar">
+        <label class="inline-label">Year <select data-filter="year">${optionList(vm.years, f.year, 'All years')}</select></label>
+        ${filterButton('reportFilters', vm.filtersOpen, vm.activeFilters)}
+      </div>
+      ${filterPanel('reportFilters', vm.filtersOpen, `
+        <label class="pf-field"><span>Training category</span><select data-filter="cat">${optionList(vm.cats, f.cat, 'All categories')}</select></label>
+        <label class="pf-field"><span>Training status</span><select data-filter="status">${optionList(COURSE_STATUSES, f.status, 'All statuses')}</select></label>
+        <label class="pf-field"><span>Provider or organizer</span><select data-filter="provider">${optionList(vm.providers, f.provider, 'All providers')}</select></label>
+        <label class="pf-field"><span>Employee position</span><select data-filter="pos">${optionList(vm.positions, f.pos, 'All positions')}</select></label>
+        <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
+      <div data-region="training"></div>`;
+  }
+
+  /** d = Report.training(filters) */
+  function training(d) {
     const maxYear = Math.max(1, ...d.byYear.map(([, o]) => o.Present + o.Late + o.Absent + o.Excused));
     return `
-      <div class="toolbar report-toolbar"><label class="inline-label">Year <select data-filter="year">${optionList(years, year, 'All years')}</select></label></div>
       <div class="stat-grid stat-grid-4">
         ${kpi('book', 'Training courses conducted', d.conducted, `<span class="muted small">of ${plural(d.courses.length, 'course')}</span>`)}
         ${kpi('users', 'Employee attendance records', d.marked, `<span class="muted small">${d.totals.registered} registrations</span>`)}
@@ -48,10 +63,11 @@
         ${vm.empId ? '' : `<label class="inline-label">Position <select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`}
       </div><div data-region="emp"></div>`;
   }
-  /** rows from Report.employeeSummaryRows */
-  function employeeSummary(rows, pg) {
-    return `<section class="card table-card"><h2>Employee professional development summary</h2><p class="muted small">Sorted by name. Select an employee to see their full report: training history, certifications, conferences, development summary, and resume information.</p>
-      ${rows.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr><th>Employee</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="num">Conferences</th><th class="num">Organizations</th><th class="num">Projects</th><th>Most recent training</th></tr></thead>
+  /** rows from Report.employeeSummaryRows; s: { sort, dir } */
+  function employeeSummary(rows, pg, s) {
+    const num = (k, l) => sortTh(k, l, s, 'num');
+    return `<section class="card table-card"><h2>Employee professional development summary</h2><p class="muted small">Select an employee to see their full report: training history, certifications, conferences, development summary, and resume information.</p>
+      ${rows.length ? `<div class="table-wrap"><table class="table table-cards"><thead><tr>${sortTh('name', 'Employee', s)}${num('trainings', 'Trainings')}${num('certifications', 'Certifications')}${num('conferences', 'Conferences')}${num('organizations', 'Organizations')}${num('projects', 'Projects')}${sortTh('latest', 'Most recent training', s)}</tr></thead>
       <tbody>${rows.map(({ e, s }) => `<tr class="row-click" data-pick="${esc(e.id)}"><td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><button type="button" class="link-btn strong" data-pick="${esc(e.id)}">${esc(e.name)}</button><div class="muted small">${esc(e.position)}</div></div></div></td>
         <td class="num" data-label="Trainings">${s.trainings}</td><td class="num" data-label="Certifications">${s.certifications}</td><td class="num" data-label="Conferences">${s.conferences}</td>
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
@@ -59,5 +75,5 @@
   }
   const employeeDoc = html => `<div class="report-doc">${html}</div>`;
 
-  App.views.reports = { page, training, employeeToolbar, employeeSummary, employeeDoc };
+  App.views.reports = { page, trainingFilters, training, employeeToolbar, employeeSummary, employeeDoc };
 })(window.App);

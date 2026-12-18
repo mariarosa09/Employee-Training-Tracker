@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED } = App.core.constants;
-  const { str, norm, uid, yearOf, dateKey, validDateOrYear } = App.core.utils;
+  const { str, norm, uid, dateKey, validDateOrYear, sortRows, byName } = App.core.utils;
   const db = () => App.models.store.db;
   const Emp = () => App.models.employee;
   const Course = () => App.models.course;
@@ -92,12 +92,13 @@
     },
     /** Registered employees of a course, filtered for the attendance checklist. */
     checklist(c, af, draftMap) {
-      const q = norm(af.q);
-      return c.registered.map(id => Emp().byId(id)).filter(Boolean)
+      const q = norm(af.q), saved = Attendance.marksFor(c.id);
+      // Status sorts by the saved marks, so a row stays in place while attendance is being marked.
+      const value = { position: e => e.position, status: e => { const i = ATT_STATUSES.indexOf(saved[e.id]); return i < 0 ? '' : i; } }[af.sort] || (e => e.name);
+      return sortRows(c.registered.map(id => Emp().byId(id)).filter(Boolean)
         .filter(e => (!q || norm(e.name).includes(q) || norm(e.position).includes(q)) &&
           (!af.pos || e.position === af.pos) &&
-          (!af.status || (af.status === 'none' ? !draftMap[e.id] : draftMap[e.id] === af.status)))
-        .sort((a, b) => a.name.localeCompare(b.name));
+          (!af.status || (af.status === 'none' ? !draftMap[e.id] : draftMap[e.id] === af.status))), value, af.dir, byName);
     },
 
     /* ---------- History ---------- */
@@ -117,18 +118,16 @@
       return rows;
     },
     filter(rows, s) {
-      const q = norm(s.q), cq = norm(s.courseQ);
+      const q = norm(s.q);
       return rows.filter(r =>
         (!q || norm(r.emp.name).includes(q)) &&
-        (!cq || norm(r.course.title).includes(cq)) &&
         (!s.status || r.status === s.status) && (!s.cat || r.course.category === s.cat) &&
-        (!s.year || yearOf(r.course.date) === s.year) &&
+        (!s.period || str(r.course.date).startsWith(s.period)) &&
         (!s.pos || r.emp.position === s.pos) && (!s.empId || r.emp.id === s.empId) && (!s.courseId || r.course.id === s.courseId));
     },
     sort(rows, s) {
       const key = { name: r => r.emp.name, position: r => r.emp.position, course: r => r.course.title, date: r => dateKey(r.course.date), category: r => r.course.category, status: r => r.status }[s.sort] || (r => dateKey(r.course.date));
-      const dir = s.dir === 'asc' ? 1 : -1;
-      return rows.sort((a, b) => dir * str(key(a)).localeCompare(str(key(b))) || a.emp.name.localeCompare(b.emp.name));
+      return sortRows(rows, key, s.dir, (a, b) => byName(a.emp, b.emp));
     },
     historyHeaders: ['Employee Name', 'Position', 'Training Course', 'Training Category', 'Date', 'Attendance Status', 'Notes'],
     historyRow: r => [r.emp.name, r.emp.position, r.course.title, r.course.category, r.course.date, r.status, r.notes],

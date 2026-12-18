@@ -1,7 +1,7 @@
 /* Model: Employee, employee profiles and their professional development records. */
 (function (App) {
   'use strict';
-  const { str, norm, uid, uniqSorted, byName, byDateDesc, dateKey } = App.core.utils;
+  const { str, norm, uid, uniqSorted, byName, byDateDesc, dateKey, sortRows, splitSort, byText } = App.core.utils;
   const db = () => App.models.store.db;
 
   function arrOf(a) {
@@ -48,17 +48,12 @@
     /** Directory listing: search by name or position, filter by position, then sort (ties go A–Z by name). */
     directory({ q = '', pos = '', sort = 'name-asc' } = {}) {
       const s = norm(q);
-      const most = key => (a, b) => b[key].length - a[key].length;
-      const sorters = {
-        'name-asc': byName, 'name-desc': (a, b) => byName(b, a),
-        // Employees without a position go last.
-        position: (a, b) => !a.position - !b.position || a.position.localeCompare(b.position),
-        trainings: most('trainings'), certifications: most('certifications'), hired: byDateDesc('dateHired')
-      };
-      const by = sorters[sort] || byName;
-      return db().employees
-        .filter(e => (!s || norm(e.name).includes(s) || norm(e.position).includes(s)) && (!pos || e.position === pos))
-        .sort((a, b) => by(a, b) || byName(a, b));
+      const by = splitSort(sort);
+      const value = {
+        position: e => e.position, trainings: e => e.trainings.length, certifications: e => e.certifications.length, hired: e => dateKey(e.dateHired)
+      }[by.sort] || (e => e.name);
+      return sortRows(db().employees
+        .filter(e => (!s || norm(e.name).includes(s) || norm(e.position).includes(s)) && (!pos || e.position === pos)), value, by.dir, byName);
     },
 
     /** Profile fields from the employee form; `summary` goes to the resume. */
@@ -113,20 +108,15 @@
     addRecord(list, d) { const item = { id: uid('r'), ...d, createdAt: Date.now() }; list.push(item); return item; },
     updateRecord(item, d) { Object.assign(item, d); },
     removeRecord(list, item) { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); },
-    /** Search, filter and sort a record list. o: { q, cat, status, sort:'date-desc'|'title-asc'…, searchKeys, titleKey, dateKey } */
+    /** Search, filter and sort a record list. o: { q, cat, status, sort:'date-desc'|'title-asc'|'notes-asc'…, searchKeys, titleKey, dateKey } */
     queryRecords(list, o) {
       const q = norm(o.q);
       const items = list.filter(x =>
         (!q || o.searchKeys.some(k => norm(x[k]).includes(q))) &&
         (!o.cat || x.category === o.cat) && (!o.status || x.status === o.status));
-      const [field, dir] = String(o.sort || 'date-desc').split('-');
-      items.sort((a, b) => {
-        const r = field === 'date'
-          ? dateKey(a[o.dateKey]).localeCompare(dateKey(b[o.dateKey])) || str(a[o.titleKey]).localeCompare(str(b[o.titleKey]))
-          : str(a[o.titleKey]).localeCompare(str(b[o.titleKey]));
-        return dir === 'desc' ? -r : r;
-      });
-      return items;
+      const { sort, dir } = splitSort(o.sort || 'date-desc');
+      const value = { date: x => dateKey(x[o.dateKey]), title: x => x[o.titleKey] }[sort] || (x => x[sort]);
+      return sortRows(items, value, dir, byText(o.titleKey));
     },
     queryProjects(emp, st) {
       const q = norm(st.q);

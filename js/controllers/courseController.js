@@ -16,11 +16,13 @@
       const c = Course.byId(id);
       if (!c) { root.innerHTML = CV.notFound(); return; }
       const draft = State.getDraft(c);
-      const af = ui.attFilters[c.id] || (ui.attFilters[c.id] = { q: '', pos: '', status: '' });
+      const af = ui.attFilters[c.id] || (ui.attFilters[c.id] = { q: '', pos: '', status: '', sort: 'name', dir: 'asc' });
+      const activeCount = () => ['pos', 'status'].filter(k => af[k]).length;
       const selected = new Set();
       const positions = uniqSorted(c.registered.map(i => Emp.byId(i)).filter(Boolean).map(e => e.position));
       if (af.pos && !positions.includes(af.pos)) af.pos = '';
-      root.innerHTML = CV.page({ c, af, positions });
+      root.innerHTML = CV.page({ c, af, positions, activeFilters: activeCount() });
+      const filters = C().filterPanel.wire(root, af, activeCount);
       const region = n => $(`[data-region="${n}"]`, root);
       const summaryEl = region('summary'), bulkEl = region('bulk'), rowsEl = region('rows'), barEl = region('savebar');
 
@@ -32,11 +34,11 @@
       };
       const drawRows = () => {
         const saved = Att.marksFor(c.id);
-        const pg = paginate(filtered(), pageFor(af, JSON.stringify([c.id, af.q, af.pos, af.status])));
+        const pg = paginate(filtered(), pageFor(af, JSON.stringify([c.id, af.q, af.pos, af.status, af.sort, af.dir])));
         rowsEl.innerHTML = CV.rows(pg.items.map(e => {
           const cur = draft.map[e.id] || '';
           return { e, cur, changed: cur !== (saved[e.id] || ''), selected: selected.has(e.id) };
-        }), c.registered.length, pg);
+        }), c.registered.length, pg, af);
       };
       const drawSaveBar = () => {
         const n = State.draftChanges(c).length;
@@ -55,7 +57,12 @@
       };
 
       $('[data-filter="q"]', root).addEventListener('input', debounce(e => { af.q = e.target.value; drawBulk(); drawRows(); }, 80));
-      root.querySelectorAll('select[data-filter]').forEach(sel => sel.addEventListener('change', e => { af[sel.dataset.filter] = e.target.value; drawBulk(); drawRows(); }));
+      const selects = [...root.querySelectorAll('select[data-filter]')];
+      selects.forEach(sel => sel.addEventListener('change', e => { af[sel.dataset.filter] = e.target.value; drawBulk(); drawRows(); filters.refresh(); }));
+      $('[data-action="clear"]', root).addEventListener('click', () => {
+        selects.forEach(sel => { af[sel.dataset.filter] = sel.value = ''; });
+        drawBulk(); drawRows(); filters.refresh();
+      });
       const head = $('.course-head', root);
       $('[data-action="edit"]', head).addEventListener('click', () => C().training.openForm(c));
       $('[data-action="delete"]', head).addEventListener('click', () => C().training.remove(c));
@@ -84,6 +91,7 @@
 
       rowsEl.addEventListener('click', ev => {
         if (V().components.onPagerClick(ev, af, drawRows, rowsEl)) return;
+        if (V().components.onSortClick(ev, af, drawRows, rowsEl)) return;
         if (ev.target.closest('[data-action="registrants"]')) return CourseController.openRegistrants(c);
         const b = ev.target.closest('[data-mark]');
         if (!b) return;

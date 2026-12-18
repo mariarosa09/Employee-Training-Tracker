@@ -78,13 +78,14 @@
    */
   function attachSort(btn, { options, get, set }) {
     const refresh = () => {
-      const on = options.find(o => o[0] === get()) || options[0];
-      btn.setAttribute('aria-label', `Sort ${btn.dataset.what}, now by ${on[1]}`);
+      const on = options.find(o => o[0] === get()); // none when a table header sorts by another column
+      btn.setAttribute('aria-label', `Sort ${btn.dataset.what}${on ? ', now by ' + on[1] : ''}`);
     };
     attach(btn, () => [{ heading: 'Sort by' }, ...options.map(([value, label, ic]) => ({
       label, icon: ic, checked: value === get(), run: () => { set(value); refresh(); }
     }))]);
     refresh();
+    return { refresh };
   }
 
   document.addEventListener('pointerdown', e => { if (cur && !cur.pop.contains(e.target) && !cur.btn.contains(e.target)) close(); }, true);

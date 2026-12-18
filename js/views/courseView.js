@@ -3,13 +3,13 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, plural, pct, slug, fmtDate, timeRange } = App.core.utils;
-  const { icon, avatar, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, pager } = App.views.components;
+  const { icon, avatar, statusBadge, sampleTag, optionList, searchBox, emptyState, backLink, pager, iconButton, filterButton, filterPanel, sortTh } = App.views.components;
 
   const notFound = () => backLink('#/training', 'Training Records') +
     emptyState('Training course not found', 'It may have been deleted.', '<a class="btn btn-primary" href="#/training">Back to Training Records</a>', { icon: 'book', level: 1 });
 
-  /** vm: { c, af, positions } */
-  function page({ c, af, positions }) {
+  /** vm: { c, af, positions, activeFilters } */
+  function page({ c, af, positions, activeFilters }) {
     return `
       ${backLink('#/training', 'Training Records')}
       <section class="card course-head">
@@ -26,22 +26,25 @@
           ${c.notes ? `<p class="course-notes"><strong>Notes:</strong> ${esc(c.notes)}</p>` : ''}
         </div>
         <div class="profile-actions">
-          <button type="button" class="btn btn-secondary" data-action="edit">${icon('edit')}<span>Edit course</span></button>
-          <button type="button" class="btn btn-ghost" data-action="export">${icon('download')}<span>Export</span>${icon('chevronDown', 'btn-chev')}</button>
-          <button type="button" class="btn btn-ghost" data-action="print">${icon('print')}<span>Print</span></button>
-          <button type="button" class="btn btn-ghost" data-action="history">${icon('history')}<span>History</span></button>
-          <button type="button" class="btn btn-ghost danger" data-action="delete">${icon('trash')}<span>Delete</span></button>
+          ${iconButton('edit', 'edit', 'Edit course')}
+          ${iconButton('export', 'download', 'Download attendance list')}
+          ${iconButton('print', 'print', 'Print attendance list')}
+          ${iconButton('history', 'history', 'Attendance history')}
+          ${iconButton('delete', 'trash', 'Delete course', ' danger')}
         </div>
       </section>
       <section class="card" data-region="summary" aria-live="polite"></section>
       <section class="card table-card">
         <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each registered employee, then save. Present and Late count as attended and are added to the employee’s training records.</p></div>
           <button type="button" class="btn btn-secondary" data-action="registrants">${icon('users')}<span>Manage registrants (${c.registered.length})</span></button></div>
-        <div class="toolbar toolbar-wrap">
+        <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search name or position', af.q)}
-          <select data-filter="pos" aria-label="Filter by position">${optionList(positions, af.pos, 'All positions')}</select>
-          <select data-filter="status" aria-label="Filter by attendance status">${optionList([...ATT_STATUSES, { value: 'none', label: 'Not marked' }], af.status, 'All attendance statuses')}</select>
+          ${filterButton('checklistFilters', !!af.filtersOpen, activeFilters)}
         </div>
+        ${filterPanel('checklistFilters', !!af.filtersOpen, `
+          <label class="pf-field"><span>Position</span><select data-filter="pos">${optionList(positions, af.pos, 'All positions')}</select></label>
+          <label class="pf-field"><span>Attendance status</span><select data-filter="status">${optionList([...ATT_STATUSES, { value: 'none', label: 'Not marked' }], af.status, 'All attendance statuses')}</select></label>
+          <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
         <div class="bulk-bar" data-region="bulk"></div>
         <div data-region="rows"></div>
       </section>
@@ -83,12 +86,12 @@
       </div>`;
   }
 
-  /** rows: [{ e, cur, changed, selected }] */
-  function rows(list, registeredCount, pg) {
+  /** rows: [{ e, cur, changed, selected }]; s: { sort, dir } */
+  function rows(list, registeredCount, pg, s) {
     if (!registeredCount) return emptyState('No registered employees', 'Register employees for this course to take attendance.', '<button type="button" class="btn btn-primary" data-action="registrants">Manage registrants</button>', { icon: 'users' });
     if (!list.length) return emptyState('No matching employees', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table att-table">
-      <thead><tr><th class="col-check"><span class="sr-only">Select</span></th><th>Employee</th><th>Position</th><th>Attendance Status</th></tr></thead>
+      <thead><tr><th class="col-check"><span class="sr-only">Select</span></th>${sortTh('name', 'Employee', s)}${sortTh('position', 'Position', s)}${sortTh('status', 'Attendance Status', s)}</tr></thead>
       <tbody>${list.map(({ e, cur, changed, selected }) => `<tr class="${changed ? 'changed' : ''}">
           <td class="col-check"><label class="check-hit"><input type="checkbox" data-sel="${esc(e.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(e.name)}"></label></td>
           <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a><span class="changed-tag${changed ? '' : ' is-off'}">Unsaved</span></div></div></td>

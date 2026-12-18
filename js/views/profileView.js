@@ -3,7 +3,7 @@
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
   const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
-  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton } = App.views.components;
+  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton, sortTh, iconButton } = App.views.components;
 
   const TABS = [
     ['overview', 'Overview'], ['timeline', 'Professional Development Timeline'], ['resume', 'Resume'],
@@ -84,7 +84,6 @@
   /** Profile header card; sub-pages get a breadcrumb back to the overview (no tab bar). */
   function page(emp, tab) {
     const label = (TABS.find(t => t[0] === tab) || [])[1];
-    const iconBtn = (action, ic, text, cls = '') => `<button type="button" class="icon-btn outline tip${cls}" data-action="${action}" aria-label="${text}" data-tip="${text}">${icon(ic)}</button>`;
     const sep = '<span class="crumb-sep" aria-hidden="true">/</span>';
     return `
       <nav class="crumbs" aria-label="Breadcrumb">
@@ -106,9 +105,9 @@
           <button type="button" class="btn btn-primary" data-action="resume">${icon('resume')}<span>View resume</span>${icon('chevronDown', 'btn-chev')}</button>
           <button type="button" class="btn btn-secondary" data-action="download">${icon('download')}<span>Download</span>${icon('chevronDown', 'btn-chev')}</button>
           <span class="act-sep" aria-hidden="true"></span>
-          ${iconBtn('edit', 'edit', 'Edit profile')}
-          ${iconBtn('print', 'print', 'Print profile')}
-          ${iconBtn('delete', 'trash', 'Delete employee', ' danger')}
+          ${iconButton('edit', 'edit', 'Edit profile')}
+          ${iconButton('print', 'print', 'Print profile')}
+          ${iconButton('delete', 'trash', 'Delete employee', ' danger')}
         </div>
       </section>
       <div data-region="tab" class="tab-body"></div>`;
@@ -222,11 +221,13 @@
       </div>
       <div data-region="rows"></div></section>`;
   }
-  function recordRows(def, items, total, pg) {
+  /** sort: { sort, dir }. The name and date columns sort as 'title' and 'date', like the Sort button's choices. */
+  function recordRows(def, items, total, pg, sort) {
+    const keyOf = c => (c.key === def.titleKey ? 'title' : c.key === def.dateKey ? 'date' : c.key);
     if (!total) return emptyState(`No ${def.title.toLowerCase()} yet`, 'Use the + button to add the first one.', '', { icon: def.icon });
     if (!items.length) return emptyState('No matching records', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table table-cards">
-      <thead><tr>${def.columns.map(c => `<th>${esc(c.label)}</th>`).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr>${def.columns.map(c => sortTh(keyOf(c), c.label, sort)).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowActions(it.id)}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'records')}`;
   }
 

@@ -1,15 +1,17 @@
 /* View: layout navigation and the Home tab (employee directory). */
 (function (App) {
   'use strict';
-  const { esc, plural, colorFor, initials } = App.core.utils;
-  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, pager, sortButton } = App.views.components;
+  const { esc, plural, colorFor, initials, splitSort } = App.core.utils;
+  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, pager, sortButton, sortTh } = App.views.components;
 
   const NAV = [['home', 'Home', 'users', 'Home'], ['training', 'Training Records', 'book', 'Training'], ['history', 'Attendance History', 'history', 'Attendance'], ['reports', 'Reports', 'chart', 'Reports']];
   const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}" data-label="${l}">${icon(i)}<span class="side-label">${short ? s : l}</span></a>`).join('');
 
   /** Sort choices: [value for Employee.directory, label, icon]. */
-  const SORTS = [['name-asc', 'Name (A–Z)', 'user'], ['name-desc', 'Name (Z–A)', 'user'], ['position', 'Position (A–Z)', 'briefcase'],
-    ['trainings', 'Most trainings', 'book'], ['certifications', 'Most certifications', 'award'], ['hired', 'Newest hires', 'calendar']];
+  const SORTS = [['name-asc', 'Name (A–Z)', 'user'], ['name-desc', 'Name (Z–A)', 'user'], ['position-asc', 'Position (A–Z)', 'briefcase'],
+    ['trainings-desc', 'Most trainings', 'book'], ['certifications-desc', 'Most certifications', 'award'], ['hired-desc', 'Newest hires', 'calendar']];
+  /** The other directions, reached from the table headers. */
+  const REVERSED = { 'position-desc': 'Position (Z–A)', 'trainings-asc': 'Fewest trainings', 'certifications-asc': 'Fewest certifications' };
 
   /**
    * Page shell. vm: { total, positionCount, sampleCount, positions, q, pos, viewMode }
@@ -32,7 +34,7 @@
   }
 
   function resultLine(shown, total, filtered, sort) {
-    const by = (SORTS.find(o => o[0] === sort) || SORTS[0])[1];
+    const by = REVERSED[sort] || (SORTS.find(o => o[0] === sort) || SORTS[0])[1];
     return `Showing <strong>${shown}</strong> of ${total} employees, sorted by <strong>${esc(by)}</strong>${filtered ? ' <button type="button" class="link-btn" data-action="clear">Clear search and filter</button>' : ''}`;
   }
 
@@ -65,9 +67,10 @@
     </article>`;
   }
 
-  function table(items) {
+  function table(items, sort) {
+    const s = splitSort(sort);
     return `<div class="card table-card"><div class="table-wrap"><table class="table table-cards">
-      <thead><tr><th>Employee</th><th>Position</th><th class="num">Trainings</th><th class="num">Certifications</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr>${sortTh('name', 'Employee', s)}${sortTh('position', 'Position', s)}${sortTh('trainings', 'Trainings', s, 'num')}${sortTh('certifications', 'Certifications', s, 'num')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${items.map(({ emp, summary }) => `<tr data-open="${esc(emp.id)}" class="row-click">
         <td data-label="Employee"><div class="person">${avatar(emp, 'sm')}<div><a href="#/employee/${esc(emp.id)}" class="strong-link">${esc(emp.name)}</a> ${sampleTag(emp.isSample)}</div></div></td>
         <td data-label="Position">${esc(emp.position)}</td>
@@ -76,11 +79,11 @@
         <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
 
-  /** vm: { items, total, matched, viewMode, pg } (pg: pagination for cards and table) */
+  /** vm: { items, total, matched, viewMode, pg, sort } (pg: pagination for cards and table) */
   function results(vm) {
     if (!vm.total) return emptyState('No employees yet', 'Add your first employee to start building the directory.', `<button type="button" class="btn btn-primary" data-action="add">${icon('plus')} Add Employee</button>`, { icon: 'users' });
     if (!vm.matched) return emptyState('No matching employees', 'Try a different name or position, or clear the filter.');
-    const body = vm.viewMode === 'table' ? table(vm.items) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
+    const body = vm.viewMode === 'table' ? table(vm.items, vm.sort) : `<div class="emp-grid">${vm.items.map((it, i) => profileCard(it, i)).join('')}</div>`;
     return body + pager(vm.pg, 'employees');
   }
 

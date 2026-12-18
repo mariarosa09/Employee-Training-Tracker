@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { COURSE_STATUSES, ATT_STATUSES } = App.core.constants;
-  const { str, norm, uid, pct, todayISO, uniqSorted, yearOf, byDateDesc, dateKey } = App.core.utils;
+  const { str, norm, uid, pct, todayISO, uniqSorted, yearOf, byDateDesc, dateKey, sortRows, byText } = App.core.utils;
   const db = () => App.models.store.db;
 
   const Course = {
@@ -65,15 +65,15 @@
     /** Directory listing with filters and sort. */
     list(s) {
       const q = norm(s.q);
-      const sorters = {
-        'date-desc': byDateDesc('date'), 'date-asc': (a, b) => dateKey(a.date).localeCompare(dateKey(b.date)),
-        title: (a, b) => a.title.localeCompare(b.title), rate: (a, b) => Course.stats(b).rate - Course.stats(a).rate
-      };
-      return db().courses.filter(c =>
+      const value = {
+        title: c => c.title, category: c => c.category, venue: c => c.venue, status: c => COURSE_STATUSES.indexOf(c.status),
+        registered: c => c.registered.length, attended: c => Course.stats(c).attended,
+        rate: c => { const st = Course.stats(c); return st.marked ? st.rate : ''; } // not taken yet: last
+      }[s.sort] || (c => dateKey(c.date) && `${dateKey(c.date)} ${c.start}`);
+      return sortRows(db().courses.filter(c =>
         (!q || ['title', 'description', 'provider', 'venue', 'category', 'notes'].some(k => norm(c[k]).includes(q))) &&
         (!s.cat || c.category === s.cat) && (!s.status || c.status === s.status) && (!s.year || yearOf(c.date) === s.year) &&
-        (!s.from || (c.date && c.date >= s.from)) && (!s.to || (c.date && c.date <= s.to)))
-        .sort(sorters[s.sort] || sorters['date-desc']);
+        (!s.from || (c.date && c.date >= s.from)) && (!s.to || (c.date && c.date <= s.to))), value, s.dir, byText('title'));
     },
 
     /* ---------- Categories ---------- */

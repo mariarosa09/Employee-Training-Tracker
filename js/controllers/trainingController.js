@@ -11,22 +11,36 @@
 
   const activeCount = s => ['cat', 'status', 'year', 'from', 'to'].filter(k => s[k]).length;
 
-  /** Export the courses currently shown (search and filters applied) as CSV or PDF. */
-  function exportCourses(s, kind) {
-    const list = M().course.list(s);
-    if (!list.length) return toast('No training courses to export.', 'warn');
+  /** The active search and filters as text, for exports and print. */
+  function filterSummary(s) {
     const parts = [];
     if (s.q) parts.push(`Search: “${s.q}”`);
     [['cat', 'Category'], ['status', 'Status'], ['year', 'Year'], ['from', 'From'], ['to', 'To']].forEach(([k, l]) => { if (s[k]) parts.push(`${l}: ${/^\d{4}-\d{2}-\d{2}$/.test(s[k]) ? fmtDate(s[k]) : s[k]}`); });
+    return parts.length ? 'Filtered by ' + parts.join(' · ') : 'All training courses';
+  }
+  /** Only some columns of an export dataset: { headers, rows }. */
+  function pickColumns(ex, headers) {
+    const idx = headers.map(h => ex.headers.indexOf(h));
+    return { headers, rows: ex.rows.map(r => idx.map(i => r[i])) };
+  }
+  /** Export the courses currently shown (search, filters and sorting applied) as CSV, Excel or PDF. */
+  function exportCourses(s, kind) {
+    const list = M().course.list(s);
+    if (!list.length) return toast('No training courses to export.', 'warn');
+    const sub = filterSummary(s);
     const ex = M().report.buildExport({ type: 'courses', list });
-    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: 'Training Records', sub: parts.length ? 'Filtered by ' + parts.join(' · ') : 'All training courses' });
+    if (kind !== 'pdf') return V().print.exportSheet(kind, ex.filename, ex.headers, ex.rows, false, { title: 'Training Records', sub });
     // The PDF keeps the columns that fit on a landscape page.
-    const keep = ['Training Course', 'Training Category', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %'];
-    const idx = keep.map(h => ex.headers.indexOf(h));
-    V().pdfDocs.save(V().pdfDocs.table({
-      title: 'Training Records', sub: parts.length ? 'Filtered by ' + parts.join(' · ') : 'All training courses',
-      headers: keep, rows: ex.rows.map(r => idx.map(i => r[i])), landscape: true
-    }), ex.filename.replace(/\.csv$/, '.pdf'));
+    const cols = pickColumns(ex, ['Training Course', 'Training Category', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %']);
+    V().pdfDocs.save(V().pdfDocs.table({ title: 'Training Records', sub, ...cols }), ex.filename.replace(/\.csv$/, '.pdf'));
+  }
+  /** Print the courses currently shown. */
+  function printCourses(s) {
+    const list = M().course.list(s);
+    if (!list.length) return toast('No training courses to print.', 'warn');
+    const { headers, rows } = pickColumns(M().report.buildExport({ type: 'courses', list }),
+      ['Training Course', 'Training Category', 'Training Date', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Attendance %']);
+    V().print.print('Training Records', `<p class="print-meta">${esc(filterSummary(s))}</p>` + V().print.table(headers, rows));
   }
 
   const TrainingController = {
@@ -47,8 +61,8 @@
       const rows = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const draw = () => {
-        const pg = paginate(Course.list(s), pageFor(s, JSON.stringify([s.q, s.cat, s.status, s.year, s.from, s.to, s.sort])));
-        rows.innerHTML = V().training.rows(pg.items.map(c => ({ c, st: Course.stats(c) })), all.length, pg);
+        const pg = paginate(Course.list(s), pageFor(s, JSON.stringify([s.q, s.cat, s.status, s.year, s.from, s.to, s.sort, s.dir])));
+        rows.innerHTML = V().training.rows(pg.items.map(c => ({ c, st: Course.stats(c) })), all.length, pg, s);
         filters.refresh();
       };
 
@@ -57,9 +71,11 @@
       $('[data-action="clear"]', root).addEventListener('click', () => { Object.assign(s, { q: '', cat: '', status: '', year: '', from: '', to: '' }); TrainingController.show(); });
       $('[data-action="add"]', root).addEventListener('click', () => TrainingController.openForm());
       V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => exportCourses(s, 'csv'), () => exportCourses(s, 'pdf'), () => exportCourses(s, 'xlsx')));
+      $('[data-action="print"]', root).addEventListener('click', () => printCourses(s));
       $('[data-action="categories"]', root).addEventListener('click', () => TrainingController.openCategories());
       rows.addEventListener('click', ev => {
         if (V().components.onPagerClick(ev, s, draw, rows)) return;
+        if (V().components.onSortClick(ev, s, draw, rows, ['date', 'registered', 'attended', 'rate'])) return;
         const ed = ev.target.closest('[data-edit]'); if (ed) return TrainingController.openForm(Course.byId(ed.dataset.edit));
         const dl = ev.target.closest('[data-del]'); if (dl) return TrainingController.remove(Course.byId(dl.dataset.del));
         if (ev.target.closest('a')) return;

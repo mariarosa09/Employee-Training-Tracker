@@ -8,9 +8,10 @@
     home: { q: '', pos: '', sort: 'name-asc', limit: PAGE_SIZE },
     sections: {},
     timeline: 'All',
-    training: { q: '', cat: '', status: '', year: '', from: '', to: '', sort: 'date-desc' },
-    history: { q: '', courseQ: '', status: '', cat: '', year: '', pos: '', empId: '', courseId: '', sort: 'date', dir: 'desc', limit: 100 },
-    reports: { tab: 'training', year: '', empId: '', pos: '' },
+    training: { q: '', cat: '', status: '', year: '', from: '', to: '', sort: 'date', dir: 'desc' },
+    // dateBy: '', 'date', 'month' or 'year'; period: the chosen YYYY-MM-DD, YYYY-MM or YYYY
+    history: { q: '', status: '', cat: '', pos: '', dateBy: '', period: '', empId: '', courseId: '', sort: 'date', dir: 'desc' },
+    reports: { tab: 'training', training: { year: '', cat: '', status: '', provider: '', pos: '' }, empId: '', pos: '', sort: 'name', dir: 'asc' },
     drafts: {},
     attFilters: {}
   };
@@ -18,7 +19,7 @@
   const State = {
     ui,
     resetHistoryFilters() {
-      Object.assign(ui.history, { q: '', courseQ: '', status: '', cat: '', year: '', pos: '', empId: '', courseId: '', limit: 100 });
+      Object.assign(ui.history, { q: '', status: '', cat: '', pos: '', dateBy: '', period: '', empId: '', courseId: '' });
     },
     /** Unsaved attendance marks for a course (created from the saved marks on first use). */
     getDraft(c) {

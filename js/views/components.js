@@ -106,17 +106,18 @@
   /** Pagination bar shown below a table. pg comes from utils.paginate. */
   function pager(pg, noun = 'records') {
     if (!pg || !pg.total) return '';
-    const nums = [];
-    const add = n => { if (!nums.includes(n)) nums.push(n); };
-    [1, pg.page - 1, pg.page, pg.page + 1, pg.pages].filter(n => n >= 1 && n <= pg.pages).sort((a, b) => a - b).forEach(add);
-    const parts = [];
-    nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) parts.push('gap'); parts.push(n); });
-    const btn = n => `<button type="button" class="pager-btn${n === pg.page ? ' on' : ''}" data-page="${n}" aria-label="Page ${n}"${n === pg.page ? ' aria-current="page"' : ''}>${n}</button>`;
+    // Five numbers: two on each side of the current page, shifted at either end so there are still five.
+    const first = Math.max(1, Math.min(pg.page - 2, pg.pages - 4)), last = Math.min(pg.pages, first + 4);
+    const btn = (n, cls = '') => `<button type="button" class="pager-btn${n === pg.page ? ' on' : ''}${cls}" data-page="${n}" aria-label="Page ${n}"${n === pg.page ? ' aria-current="page"' : ''}>${n}</button>`;
+    const gap = '<span class="pager-gap pager-edge" aria-hidden="true">…</span>';
+    const numbers = (first > 1 ? btn(1, ' pager-edge') + (first > 2 ? gap : '') : '') +
+      Array.from({ length: last - first + 1 }, (_, i) => btn(first + i)).join('') +
+      (last < pg.pages ? (last < pg.pages - 1 ? gap : '') + btn(pg.pages, ' pager-edge') : '');
     return `<nav class="pager" aria-label="Pagination">
       <span class="pager-info">Showing <strong>${pg.from}–${pg.to}</strong> of ${pg.total} ${esc(noun)}</span>
       <div class="pager-btns">
         <button type="button" class="pager-btn pager-nav" data-page="${pg.page - 1}" aria-label="Previous page" ${pg.page <= 1 ? 'disabled' : ''}>${icon('chevronLeft')}</button>
-        ${parts.map(x => x === 'gap' ? '<span class="pager-gap" aria-hidden="true">…</span>' : btn(x)).join('')}
+        ${numbers}
         <button type="button" class="pager-btn pager-nav" data-page="${pg.page + 1}" aria-label="Next page" ${pg.page >= pg.pages ? 'disabled' : ''}>${icon('chevronRight')}</button>
       </div>
     </nav>`;
@@ -140,6 +141,29 @@
     return shown < total ? `<div class="more-wrap"><button type="button" class="btn btn-ghost" data-more>Show more (${total - shown} remaining)</button></div>` : '';
   }
 
+  /** Table header that sorts by its column. s: { sort, dir } */
+  function sortTh(key, label, s, cls = '') {
+    const on = s.sort === key, asc = s.dir === 'asc';
+    return `<th${cls ? ` class="${cls}"` : ''} aria-sort="${on ? (asc ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-sort${on ? ' on' : ''}" data-sort="${key}">${esc(label)}<span class="sort-ind" aria-hidden="true">${on ? (asc ? '▲' : '▼') : '↕'}</span></button></th>`;
+  }
+  /**
+   * Handle a click on a sortable header inside container: updates s.sort and s.dir, then redraws. Returns true if handled.
+   * descFirst: columns that start with the newest or highest value.
+   */
+  function onSortClick(ev, s, redraw, container, descFirst = []) {
+    const b = ev.target.closest('[data-sort]');
+    if (!b) return false;
+    const key = b.dataset.sort;
+    if (s.sort === key) s.dir = s.dir === 'asc' ? 'desc' : 'asc';
+    else { s.sort = key; s.dir = descFirst.includes(key) ? 'desc' : 'asc'; }
+    const left = b.closest('tr').scrollLeft; // on phones the headers are a row that scrolls sideways
+    redraw();
+    const again = container.querySelector(`[data-sort="${key}"]`);
+    if (again) { again.closest('tr').scrollLeft = left; again.focus({ preventScroll: true }); }
+    return true;
+  }
+  /** Round icon-only button; the label is its tooltip and accessible name. */
+  const iconButton = (action, ic, label, cls = '') => `<button type="button" class="icon-btn outline tip tip-below${cls}" data-action="${action}" aria-label="${esc(label)}" data-tip="${esc(label)}">${icon(ic)}</button>`;
   /** Icon-only button that opens the sort popup (see menu.attachSort). */
   const sortButton = what => `<button type="button" class="icon-btn outline tip toolbar-icon" data-action="sort" data-what="${esc(what)}" data-tip="Sort">${icon('sort')}</button>`;
   /** Key figure with an icon. extra: HTML below the label. */
@@ -170,6 +194,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, kpi
+    backLink, rowActions, rowActionButtons, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, sortTh, onSortClick, iconButton, kpi
   };
 })(window.App);

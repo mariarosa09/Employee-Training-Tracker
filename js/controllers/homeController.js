@@ -1,7 +1,7 @@
 /* Controller: Home tab, employee directory with search, position filter and sorting. */
 (function (App) {
   'use strict';
-  const { $, debounce, paginate, pageFor, LIST_PAGE_SIZE } = App.core.utils;
+  const { $, debounce, paginate, pageFor, splitSort, LIST_PAGE_SIZE } = App.core.utils;
   const CARD_PAGE_SIZE = 12;
   const { PAGE_SIZE } = App.core.constants;
 
@@ -30,13 +30,13 @@
         const pg = paginate(list, pageFor(s, JSON.stringify([s.q, s.pos, s.sort, viewMode])), viewMode === 'table' ? LIST_PAGE_SIZE : CARD_PAGE_SIZE);
         const items = pg.items.map(emp => ({ emp, summary: Emp.devSummary(emp) }));
         lineEl.innerHTML = V.resultLine(list.length, Emp.all().length, !!(s.q || s.pos), s.sort);
-        resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode, pg });
+        resultsEl.innerHTML = V.results({ items, total: Emp.all().length, matched: list.length, viewMode, pg, sort: s.sort });
       };
       const open = id => C.router.go('#/employee/' + id);
 
       $('[data-filter="q"]', root).addEventListener('input', debounce(e => { s.q = e.target.value; s.limit = PAGE_SIZE; draw(); }, 80));
       $('[data-filter="pos"]', root).addEventListener('change', e => { s.pos = e.target.value; s.limit = PAGE_SIZE; draw(); });
-      App.views.menu.attachSort($('[data-action="sort"]', root), { options: V.SORTS, get: () => s.sort, set: v => { s.sort = v; draw(); } });
+      const sortMenu = App.views.menu.attachSort($('[data-action="sort"]', root), { options: V.SORTS, get: () => s.sort, set: v => { s.sort = v; draw(); } });
       root.querySelectorAll('[data-viewmode]').forEach(b => b.addEventListener('click', () => {
         Store.prefs().homeView = b.dataset.viewmode; Store.save(); HomeController.show();
       }));
@@ -48,6 +48,8 @@
         const t = ev.target;
         if (t.closest('[data-action="add"]')) return C.employee.openForm();
         if (App.views.components.onPagerClick(ev, s, draw, resultsEl)) return;
+        const by = splitSort(s.sort);
+        if (App.views.components.onSortClick(ev, by, () => { s.sort = `${by.sort}-${by.dir}`; draw(); sortMenu.refresh(); }, resultsEl, ['trainings', 'certifications'])) return;
         const ed = t.closest('[data-edit]'); if (ed) { ev.preventDefault(); return C.employee.openForm(Emp.byId(ed.dataset.edit)); }
         const dl = t.closest('[data-del]'); if (dl) { ev.preventDefault(); return C.employee.remove(Emp.byId(dl.dataset.del)); }
         if (t.closest('a')) return;

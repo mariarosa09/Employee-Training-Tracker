@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
-  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, todayISO, byDateDesc, resumeFileError, jobYears } = App.core.utils;
+  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, splitSort, todayISO, byDateDesc, resumeFileError, jobYears } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -166,7 +166,7 @@
       const draw = () => {
         const items = Emp.queryRecords(list(), { ...st, searchKeys: def.searchKeys, titleKey: def.titleKey, dateKey: def.dateKey });
         const pg = paginate(items, pageFor(st, JSON.stringify([emp.id, st.q, st.cat, st.status, st.sort])));
-        rows.innerHTML = P.recordRows(def, pg.items, list().length, pg);
+        rows.innerHTML = P.recordRows(def, pg.items, list().length, pg, splitSort(st.sort));
       };
       $('[data-filter="q"]', body).addEventListener('input', debounce(e => { st.q = e.target.value; draw(); }, 80));
       $$('select[data-filter]', body).forEach(sel => sel.addEventListener('change', e => { st[sel.dataset.filter] = e.target.value; draw(); }));
@@ -182,6 +182,8 @@
       mountFab(body);
       rows.addEventListener('click', ev => {
         if (V().components.onPagerClick(ev, st, draw, rows)) return;
+        const by = splitSort(st.sort);
+        if (V().components.onSortClick(ev, by, () => { st.sort = `${by.sort}-${by.dir}`; draw(); sortMenu.refresh(); }, rows, ['date'])) return;
         const ed = ev.target.closest('[data-edit]');
         if (ed) return open(list().find(x => x.id === ed.dataset.edit));
         const dl = ev.target.closest('[data-del]');
@@ -200,7 +202,7 @@
         save();
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
-      V().menu.attachSort($('[data-action="sort"]', body), {
+      const sortMenu = V().menu.attachSort($('[data-action="sort"]', body), {
         options: def.sortOptions, get: () => st.sort, set: v => { st.sort = v; draw(); }
       });
       draw();

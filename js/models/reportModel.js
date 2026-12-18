@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATT_STATUSES, ATTENDED, SKILL_TYPES } = App.core.constants;
-  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime, listLines, educationLines, newestEducation, jobPeriod } = App.core.utils;
+  const { pct, yearOf, dateKey, byDateDesc, uniqSorted, todayISO, fileSafe, fmtTime, listLines, educationLines, newestEducation, jobPeriod, sortRows, byName } = App.core.utils;
   const db = () => App.models.store.db;
   const Emp = () => App.models.employee;
   const Course = () => App.models.course;
@@ -10,10 +10,15 @@
 
   const Report = {
     /* ---------- Training report ---------- */
-    training(year) {
-      const data = db();
-      const courses = data.courses.filter(c => !year || yearOf(c.date) === year);
-      const per = courses.map(c => ({ c, st: Course().stats(c) }));
+    /** f: { year, cat, status, provider, pos }, all optional. With a position, only its employees are counted. */
+    training(f = {}) {
+      const data = db(), year = f.year;
+      const ofPos = id => { const e = Emp().byId(id); return !!e && e.position === f.pos; };
+      const statsOf = c => Course().stats(f.pos ? { id: c.id, registered: c.registered.filter(ofPos) } : c);
+      const matching = data.courses.filter(c => (!f.cat || c.category === f.cat) && (!f.status || c.status === f.status) &&
+        (!f.provider || c.provider === f.provider) && (!f.pos || c.registered.some(ofPos)));
+      const courses = matching.filter(c => !year || yearOf(c.date) === year);
+      const per = courses.map(c => ({ c, st: statsOf(c) }));
       const totals = { Present: 0, Absent: 0, Late: 0, Excused: 0, registered: 0 };
       per.forEach(({ st }) => { ATT_STATUSES.forEach(k => { totals[k] += st[k]; }); totals.registered += st.registered; });
       const marked = ATT_STATUSES.reduce((a, k) => a + totals[k], 0);
@@ -26,18 +31,24 @@
           c.registered.forEach(id => {
             if (!ATTENDED.includes(att[id])) return;
             const e = Emp().byId(id); if (!e) return;
+            if (f.pos && e.position !== f.pos) return;
             const g = map[e.position || 'Unassigned']; g.attended++; g.emps.add(id);
           });
         });
-        return Object.entries(map).map(([label, g]) => ({ label, value: g.attended, participants: g.emps.size, headcount: g.headcount }))
+        return Object.entries(map).filter(([label]) => !f.pos || label === f.pos).map(([label, g]) => ({ label, value: g.attended, participants: g.emps.size, headcount: g.headcount }))
           .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
       })();
       const catMap = {};
-      data.employees.forEach(e => e.trainings.forEach(t => { if (year && yearOf(t.date) !== year) return; const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1; }));
+      // Manual records have no course, so a status or provider filter leaves them out.
+      const courseIds = new Set(courses.map(c => c.id)), linkedOnly = f.status || f.provider;
+      data.employees.filter(e => !f.pos || e.position === f.pos).forEach(e => e.trainings.forEach(t => {
+        if ((year && yearOf(t.date) !== year) || (f.cat && t.category !== f.cat) || (linkedOnly && !courseIds.has(t.courseId))) return;
+        const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1;
+      }));
       const yearMap = {};
-      data.courses.forEach(c => {
+      matching.forEach(c => {
         const y = yearOf(c.date); if (!y) return;
-        const st = Course().stats(c);
+        const st = statsOf(c);
         const o = yearMap[y] || (yearMap[y] = { courses: 0, Present: 0, Late: 0, Absent: 0, Excused: 0 });
         o.courses++; ATT_STATUSES.forEach(k => { o[k] += st[k]; });
       });
@@ -50,10 +61,15 @@
         byYear: Object.entries(yearMap).sort((a, b) => a[0].localeCompare(b[0]))
       };
     },
+    /** The active training report filters as text ('' when there are none). */
+    trainingFilterText(f) {
+      return [['year', 'Year'], ['cat', 'Category'], ['status', 'Training status'], ['provider', 'Provider'], ['pos', 'Position']]
+        .filter(([k]) => f[k]).map(([k, l]) => `${l}: ${f[k]}`).join(' · ');
+    },
     /** Sectioned rows (CSV-style) for the training report. */
-    trainingSections(d, year) {
+    trainingSections(d, f) {
       const out = [];
-      out.push(['Training Report', year ? `Year: ${year}` : 'All years', `Generated ${new Date().toLocaleString()}`], []);
+      out.push(['Training Report', Report.trainingFilterText(f) || 'All records', `Generated ${new Date().toLocaleString()}`], []);
       out.push(['Summary'], ['Metric', 'Value'],
         ['Training courses (in scope)', d.courses.length], ['Training courses conducted (Completed or Ongoing)', d.conducted],
         ['Total registrations', d.totals.registered], ['Total employee attendance records (marked)', d.marked],
@@ -71,11 +87,14 @@
 
     /* ---------- Employee reports ---------- */
     employeeSummaryHeaders: ['Employee Name', 'Position', 'Training Courses', 'Certifications', 'Conferences', 'Organizations', 'Special Projects', 'Most Recent Training', 'Most Recent Training Date'],
-    employeeSummaryRows(pos) {
-      return Emp().sorted().filter(e => !pos || e.position === pos).map(e => {
+    /** by: { sort, dir }; sort is 'name', 'latest' or one of the counts in Employee.devSummary. */
+    employeeSummaryRows(pos, by = {}) {
+      const value = { name: r => r.e.name, latest: r => (r.s.latest ? dateKey(r.s.latest.date) : '') }[by.sort || 'name'] || (r => r.s[by.sort]);
+      const rows = Emp().sorted().filter(e => !pos || e.position === pos).map(e => {
         const s = Emp().devSummary(e);
         return { e, s, cells: [e.name, e.position, s.trainings, s.certifications, s.conferences, s.organizations, s.projects, s.latest ? s.latest.title : '', s.latest ? s.latest.date : ''] };
       });
+      return sortRows(rows, value, by.dir, (a, b) => byName(a.e, b.e));
     },
     employeeSections(e) {
       const s = Emp().devSummary(e), r = e.resume;
@@ -160,7 +179,7 @@
         };
       }
       // consolidated attendance
-      const rows = Att().filter(Att().rows(), { status: o.status, cat: o.cat, year: o.year, pos: o.pos })
+      const rows = Att().filter(Att().rows(), { status: o.status, cat: o.cat, period: o.year, pos: o.pos })
         .sort((a, b) => dateKey(b.course.date).localeCompare(dateKey(a.course.date)) || a.emp.name.localeCompare(b.emp.name));
       return { title: 'Consolidated Employee Attendance Records', filterText, headers: H, rows: rows.map(Att().historyRow), filename: `consolidated-attendance-${todayISO()}.csv` };
     }

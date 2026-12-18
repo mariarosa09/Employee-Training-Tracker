@@ -1599,7 +1599,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .pager-nav { padding: 0; width: 36px; }
 .pager-nav .ico { width: 16px; height: 16px; }
 .pager-gap { min-width: 20px; text-align: center; color: var(--muted); }
-@media (max-width: 560px) { .pager { justify-content: center; } .pager-info { width: 100%; text-align: center; } }
+@media (max-width: 560px) { .pager-edge { display: none; } .pager { justify-content: center; } .pager-info { width: 100%; text-align: center; } }
 
 /* Generated documents (print view, document preview) keep their original status-pill dot */
 .doc-page .badge::before { display: none; }
@@ -1706,12 +1706,38 @@ input[type=checkbox] { accent-color: var(--accent); }
   .view:has(> .fab) .page-head > div:first-child { padding-right: 62px; }
 }
 
+/* Sortable headers may wrap, and tables get tighter on small laptops and tablets, so they fit without scrolling sideways */
+@media (min-width: 701px) {
+  .table th .th-sort { white-space: normal; text-align: inherit; }
+  .table-wrap .table th { vertical-align: middle; }
+}
+@media (min-width: 701px) and (max-width: 1366px) {
+  .table-wrap .table :is(th, td) { padding-left: 10px; padding-right: 10px; }
+  .table-wrap .table th { letter-spacing: .02em; }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .table-wrap .table :is(th, td) { padding-left: 6px; padding-right: 6px; }
+  .table-wrap .table th { font-size: .7rem; letter-spacing: 0; }
+  .table-wrap .table .th-sort { gap: 3px; }
+}
+
+/* Phones: tables are cards, so their sortable headers become a row of buttons above them */
+@media (max-width: 700px) {
+  :is(.table-cards, .att-table):has(.th-sort) thead { display: block; }
+  :is(.table-cards, .att-table) thead tr { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; padding: 3px; border: 0; background: none; box-shadow: none; }
+  :is(.table-cards, .att-table) thead th { display: none; }
+  :is(.table-cards, .att-table) thead th:has(.th-sort) { display: block; flex: none; padding: 0; border: 0; background: none; }
+  thead .th-sort { min-height: 44px; padding: 0 14px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--surface); color: var(--ink-2); text-transform: none; letter-spacing: 0; font-size: .84rem; }
+  thead .th-sort.on { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+}
+
 /* ---------- Touch screens: every control gets a 44px tap area. Last, so nothing above undoes it. ---------- */
 @media (pointer: coarse) {
   .btn, .btn-sm, .back-link, .crumbs a, .chip, .inline-select, .cselect-btn.inline-select, .th-sort, .link-btn, .menu-item,
   .att-btn, .check-label, a.meta-item, .skill-name, .skill-x, .tw-link, .dp-link { min-height: 44px; }
   .icon-btn, .icon-btn.outline, .focus-chip .icon-btn, .sidebar-toggle, .dpick-btn, .combo-btn, .dp-nav { width: 44px; height: 44px; }
   .pager-btn { min-width: 44px; height: 44px; }
+  @media (max-width: 560px) { .pager-btn { min-width: 36px; padding: 0 4px; } }
   .att-btn, .skill-x { min-width: 44px; }
   .check-hit { width: 44px; height: 44px; }
   .dp-title { height: 44px; }

@@ -124,6 +124,21 @@
     return '';
   }
 
+  /* ---------- Sorting ---------- */
+  /** Sorted copy of a list. valueOf returns text or a number; blank values always go last, whatever the direction. */
+  function sortRows(list, valueOf, dir = 'asc', tie) {
+    const sign = dir === 'desc' ? -1 : 1, blank = v => v === '' || v == null;
+    return [...list].sort((a, b) => {
+      const x = valueOf(a), y = valueOf(b);
+      let r;
+      if (blank(x) || blank(y)) r = blank(x) - blank(y);
+      else r = sign * (typeof x === 'number' && typeof y === 'number' ? x - y : str(x).localeCompare(str(y)));
+      return r || (tie ? tie(a, b) : 0);
+    });
+  }
+  /** "date-desc" as { sort: 'date', dir: 'desc' }. */
+  const splitSort = v => { const [sort, dir = 'asc'] = str(v).split('-'); return { sort, dir }; };
+
   /* ---------- Pagination ---------- */
   /** Entries per page in every list. The directory's photo cards set their own size. */
   const LIST_PAGE_SIZE = 15;
@@ -150,7 +165,7 @@
 
   App.core.utils = {
     projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn,
-    LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
+    sortRows, splitSort, LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
     csvCell, toCSV, fileSafe, colorFor, initials
