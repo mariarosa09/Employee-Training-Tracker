@@ -19,8 +19,8 @@
     return `<table class="${cls}${widths ? ' fixed-cols' : ''}">${cols}<thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${cell(v, status[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}">No records match.</td></tr>`}</tbody></table>`;
   }
-  /** Convert a sectioned CSV-style array into printable tables. */
-  function sections(rows) {
+  /** Convert a sectioned CSV-style array into printable tables. widths: column widths (%) by number of columns, e.g. { 2: [50, 50] }. */
+  function sections(rows, widths) {
     let html = '', i = 0;
     while (i < rows.length) {
       const r = rows[i];
@@ -29,7 +29,7 @@
         const headers = rows[i + 1]; const body = [];
         i += 2;
         while (i < rows.length && rows[i].length) body.push(rows[i++]);
-        html += `<h2 class="print-h2">${esc(r[0])}</h2>` + table(headers, body);
+        html += `<section class="print-section"><h2 class="print-h2">${esc(r[0])}</h2>${table(headers, body, 'ptable', widths[headers.length])}</section>`;
       } else { html += `<p class="print-meta">${esc(r.join(' · '))}</p>`; i++; }
     }
     return html;

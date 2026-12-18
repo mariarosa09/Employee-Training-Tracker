@@ -261,7 +261,7 @@
     /**
      * Table styled like the app's tables: header on a blue band, row dividers,
      * bold first column, and status values as coloured pills. The header repeats on every page.
-     * opts: { size, widths (relative weights), empty }. Empty cells stay blank.
+     * opts: { size, widths (relative weights), compact (shorter rows), empty }. Empty cells stay blank.
      */
     doc.table = (headers, rows, o = {}) => {
       const size = o.size || (headers.length > 10 ? 6.5 : headers.length > 7 ? 7.5 : 8.5);
@@ -325,7 +325,7 @@
       const drawRow = vals => {
         const pills = vals.map((v, i) => isStatusCol[i] && toneOf(v) && pillW(v) <= cols[i] - pad);
         const lines = vals.map((v, i) => (pills[i] ? [''] : doc.wrap(clean(v), size, i === 0, cols[i] - pad * 2)));
-        const h = Math.max(size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
+        const h = Math.max(o.compact ? 0 : size + 8, ...lines.map(l => l.length * lh)) + pad * 2;
         if (doc.ensure(h)) drawHead();
         if (zebra++ % 2) doc.rect(M, doc.y, total, h, { fill: COLORS.zebra });
         let x = M;

@@ -1660,6 +1660,7 @@ input[type=checkbox] { accent-color: var(--accent); }
   .ptable td { color: #334155; }
   .print-doc .stat-label { text-transform: none; letter-spacing: 0; font-size: 7.5pt; }
   .print-h2, .print-doc .card :is(h2, h3, h4) { break-after: avoid; }
+  .print-section { break-inside: avoid; }
   .print-doc .card:has(tbody tr:nth-child(-n+3):last-child):not(:has(h3)) { break-inside: avoid; }
   .pbadge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
   .pb-green { color: #15803d; background: #dcfce7; } .pb-red { color: #b91c1c; background: #fee2e2; }

@@ -72,7 +72,12 @@
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
         <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees to show', 'Choose another position, or add employees in the Employee Directory.', '', { icon: 'users' })}</section>`;
   }
+  /**
+   * Training report PDF: column widths (%) by number of columns. All tables share the same column edges
+   * (30, 51, 65, 76, 87), so the columns line up down the page even though the tables differ.
+   */
+  const PDF_WIDTHS = { 2: [51, 49], 5: [30, 21, 25, 11, 13], 6: [30, 21, 14, 11, 11, 13], 7: [30, 11, 10, 14, 11, 11, 13] };
   const employeeDoc = html => `<button type="button" class="back-link link-btn" data-action="all-employees">${icon('back')} All employees</button><div class="report-doc">${html}</div>`;
 
-  App.views.reports = { page, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc };
+  App.views.reports = { page, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc, PDF_WIDTHS };
 })(window.App);

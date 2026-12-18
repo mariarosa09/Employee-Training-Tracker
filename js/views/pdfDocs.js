@@ -36,11 +36,14 @@
     return doc.toBlob();
   }
 
-  /** Sectioned CSV-style rows (section title row, header row, data rows, blank row …). */
-  function sectioned(title, rows, sub = '') {
-    const wide = rows.some(r => r.length > 6);
-    const doc = pdf().create({ title, landscape: wide });
-    doc.titleBlock(title, sub);
+  /**
+   * Sectioned CSV-style rows (section title row, header row, data rows, blank row …).
+   * widths: column widths by number of columns (see print.sections). A table that fits on one page is not split over two.
+   */
+  function sectioned(title, rows, widths) {
+    const doc = pdf().create({ title });
+    doc.titleBlock(title, '');
+    const pageRoom = doc.H - doc.M * 2;
     let i = 0;
     while (i < rows.length) {
       const r = rows[i];
@@ -49,8 +52,10 @@
         const headers = rows[i + 1], body = [];
         i += 2;
         while (i < rows.length && rows[i].length) body.push(rows[i++]);
+        const height = 75 + body.length * 22; // heading, header row, one-line rows
+        if (height < pageRoom) doc.ensure(height);
         doc.heading(r[0]);
-        doc.table(headers, appCells(body));
+        doc.table(headers, appCells(body), { widths: widths[headers.length], compact: true });
       } else { doc.muted(r.join(' · ')); i++; }
     }
     return doc.toBlob();

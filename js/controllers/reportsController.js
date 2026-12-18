@@ -7,6 +7,12 @@
   const V = () => App.views;
   const C = () => App.controllers;
 
+  /** Training report rows for PDF and print. The first row starts with the report name, which is already the page title. */
+  const pdfSections = f => {
+    const [first, ...rest] = M().report.trainingSections(M().report.training(f), f);
+    return [first.slice(1), ...rest];
+  };
+
   const ReportsController = {
     show() {
       const R = V().reports, s = C().state.ui.reports;
@@ -114,7 +120,7 @@
     async exportPDF() {
       const s = C().state.ui.reports, f = s.training, Report = M().report, D = V().pdfDocs, Emp = M().employee;
       if (s.tab === 'training') {
-        D.save(D.sectioned(`Training Report${f.year ? ': ' + f.year : ''}`, Report.trainingSections(Report.training(f), f)),
+        D.save(D.sectioned(`Training Report${f.year ? ': ' + f.year : ''}`, pdfSections(f), V().reports.PDF_WIDTHS),
           `training-report${f.year ? '-' + f.year : ''}-${todayISO()}.pdf`);
       } else if (s.empId) {
         const e = Emp.byId(s.empId);
@@ -128,7 +134,7 @@
     print() {
       const s = C().state.ui.reports, f = s.training, Report = M().report, P = V().print, Emp = M().employee;
       if (s.tab === 'training') {
-        P.print(`Training Report${f.year ? ': ' + f.year : ''}`, P.sections(Report.trainingSections(Report.training(f), f)));
+        P.print(`Training Report${f.year ? ': ' + f.year : ''}`, P.sections(pdfSections(f), V().reports.PDF_WIDTHS));
       } else if (s.empId) {
         const e = Emp.byId(s.empId);
         P.print(`Employee Report: ${e.name}`, V().profile.report(e, Emp.devSummary(e), Report.skillsByType(e)),
