@@ -2,17 +2,36 @@
 (function (App) {
   'use strict';
   const { str, norm, uid, uniqSorted, byName, byDateDesc, dateKey, sortRows, splitSort, byText } = App.core.utils;
+  const { SKILL_CATEGORY } = App.core.constants;
   const db = () => App.models.store.db;
 
   function arrOf(a) {
     return Array.isArray(a) ? a.filter(x => x && typeof x === 'object').map(x => ({ ...x, id: str(x.id) || uid('r') })) : [];
   }
 
+  /**
+   * Relevant skills live in the resume only; Others shows that same list. Older data could also hold
+   * "Relevant Skill" entries in Others, so those move to the resume. A skill already listed there only
+   * receives the date and details it lacks.
+   */
+  function joinSkills(e) {
+    const isSkill = o => o.category === SKILL_CATEGORY;
+    e.others.filter(isSkill).forEach(o => {
+      const same = e.resume.skills.find(s => norm(s.name) === norm(o.title));
+      if (!same) return e.resume.skills.push({ id: o.id, type: 'Other Competency', name: str(o.title), level: '', date: str(o.date), details: str(o.details), createdAt: o.createdAt });
+      if (!same.date) same.date = str(o.date);
+      if (!same.details) same.details = str(o.details);
+      else if (o.details && norm(o.details) !== norm(same.details)) same.details += '\n' + o.details;
+    });
+    e.others = e.others.filter(o => !isSkill(o));
+    return e;
+  }
+
   const Employee = {
     /** Clean one employee object. Employee ID, department and status are kept for old data but no longer entered. */
     normalize(e) {
       const r = e.resume && typeof e.resume === 'object' ? e.resume : {};
-      return {
+      return joinSkills({
         id: str(e.id) || uid('emp'),
         empId: str(e.empId), name: str(e.name) || 'Unnamed employee',
         position: str(e.position), department: str(e.department),
@@ -29,7 +48,7 @@
         conferences: arrOf(e.conferences), certifications: arrOf(e.certifications),
         organizations: arrOf(e.organizations), projects: arrOf(e.projects), experience: arrOf(e.experience),
         others: arrOf(e.others), trainings: arrOf(e.trainings)
-      };
+      });
     },
 
     all() { return db().employees; },
@@ -124,8 +143,31 @@
         (!q || ['title', 'description', 'category', 'role', 'contributions', 'notes'].some(k => norm(p[k]).includes(q))) &&
         (!st.cat || p.category === st.cat)).sort(byDateDesc('start'));
     },
+    /** Others entries by category. The Relevant Skill group is the resume's skill list, in the same shape. */
     otherGroups(emp, categories) {
-      return categories.map(cat => ({ cat, items: emp.others.filter(o => (o.category || 'Other') === cat) }));
+      return categories.map(cat => ({
+        cat,
+        items: cat === SKILL_CATEGORY
+          ? emp.resume.skills.map(s => ({ id: s.id, category: cat, title: s.name, type: s.type || 'Other Competency', level: s.level, date: s.date, details: s.details }))
+          : emp.others.filter(o => (o.category || 'Other') === cat)
+      }));
+    },
+    otherCount(emp) { return emp.others.length + emp.resume.skills.length; },
+    /** Add or change an entry from the Others form. Skills are kept in the resume, so changing the category can move it. */
+    saveOther(emp, id, d) {
+      const { title, category, type, level, date, details } = d, skills = emp.resume.skills;
+      const toSkill = category === SKILL_CATEGORY;
+      const [to, from] = toSkill ? [skills, emp.others] : [emp.others, skills];
+      const data = toSkill ? { name: title, type, level, date, details } : { title, category, date, details };
+      const item = id && to.find(x => x.id === id);
+      if (item) return Employee.updateRecord(item, data);
+      Employee.addRecord(to, data);
+      Employee.removeRecord(from, id && from.find(x => x.id === id));
+    },
+    /** Message when the entry is already listed, otherwise ''. */
+    otherDuplicate(emp, id, d) {
+      if (d.category === SKILL_CATEGORY) return emp.resume.skills.some(s => s.id !== id && norm(s.name) === norm(d.title)) ? 'This skill is already listed.' : '';
+      return emp.others.some(o => o.id !== id && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : '';
     },
     /** Attach an uploaded resume file (data URL); returns the previous file so a failed save can be undone. */
     setResumeFile(emp, file) { const prev = emp.resume.file; emp.resume.file = file; return prev; },

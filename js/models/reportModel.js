@@ -117,7 +117,7 @@
         ['Resume: Summary'], ['Section', 'Text'], ['Professional summary', r.summary], ['Career objectives', r.objective], ['Professional background', r.background], [],
         ['Resume: Education'], ['Degree (Field of Study)', 'Year Started-Year Ended', 'University, Country'], ...newestEducation(r.education).map(x => { const l = educationLines(x); return [l.title, l.years, l.place]; }), [],
         ['Resume: Previous Employment'], ['Company', 'Position', 'Period', 'Responsibilities', 'Relevant Experience'], ...r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities, x.experience]), [],
-        ['Resume: skills'], ['Skill', 'Type', 'Proficiency'], ...r.skills.map(x => [x.name, x.type, x.level])
+        ['Resume: skills'], ['Skill', 'Type', 'Proficiency', 'Date/Year', 'Details'], ...r.skills.map(x => [x.name, x.type, x.level, x.date, x.details])
       ];
     },
     /** Multi-line text as "• item" lines, for table cells. */

@@ -123,7 +123,7 @@
 
     section('Relevant Skills', skillGroups.filter(g => g.list.length), groups => groups.forEach(({ type, list }) => {
       doc.subheading(App.views.profile.skillLabel(type));
-      doc.bullets(list.map(k => k.name + (k.level ? ` (${k.level})` : '')));
+      doc.bullets(list.map(k => k.name + (k.level ? ` (${k.level})` : '') + (k.details ? `: ${k.details}` : '')));
     }));
 
     section('Training History', newest(e.trainings, 'date'),

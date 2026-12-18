@@ -379,20 +379,15 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); c
 .search input { padding-left: 36px; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .toolbar > select { width: auto; flex: 0 1 200px; min-width: 150px; }
-.inline-label { display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--ink-2); font-weight: 600; }
-.inline-label input, .inline-label select { width: auto; }
-.inline-label.grow { flex: 1 1 320px; }
-.inline-label.grow select { flex: 1; }
 .filters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; align-items: center; margin-bottom: 12px; }
 .filters-grid .search { min-width: 0; }
-.report-toolbar { margin-bottom: 18px; }
+.report-toolbar { margin-bottom: 18px; justify-content: space-between; }
 
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-3); padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 7px 11px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; border-radius: 7px; transition: background .18s var(--ease), color .18s var(--ease); }
 .seg button:hover { color: var(--ink); }
 .seg button.on { background: var(--surface); color: var(--accent-strong); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
-.seg-tabs { margin-bottom: 20px; }
-.seg-tabs button { padding: 8px 18px; font-weight: 650; }
+.report-toolbar .seg button { padding: 8px 18px; font-weight: 650; }
 
 /* Chips */
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -886,8 +881,6 @@ a.meta-item:hover { color: var(--accent-strong); }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1 1 auto; }
   .toolbar > select, .toolbar .search { flex: 1 1 100%; }
-  .inline-label { flex: 1 1 45%; }
-  .inline-label input, .inline-label select { flex: 1; }
   .emp-grid { grid-template-columns: 1fr; gap: 16px; }
   .pcard { aspect-ratio: 4 / 4.6; min-height: 0; max-width: 440px; width: 100%; justify-self: center; }
   .profile-head { grid-template: "photo id" auto "meta meta" auto "actions actions" auto / auto minmax(0, 1fr); gap: 14px; }
@@ -1011,8 +1004,6 @@ select[data-cs] { display: none !important; }
 .cselect { position: relative; width: 100%; min-width: 0; }
 .cselect-inline { display: inline-block; width: auto; }
 .toolbar > .cselect { width: auto; flex: 0 1 200px; min-width: 150px; }
-.inline-label .cselect { width: auto; }
-.inline-label.grow .cselect { flex: 1; }
 .cselect-btn {
   width: 100%; min-height: 42px; display: flex; align-items: center; gap: 8px; padding: 9px 12px; text-align: left; cursor: pointer;
   border: 1px solid var(--field-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
@@ -1055,7 +1046,7 @@ select[data-cs] { display: none !important; }
 .cselect-opt.selected .cselect-tick { opacity: 1; }
 .cselect-opt.disabled { opacity: .45; cursor: not-allowed; }
 @media (pointer: coarse) { .cselect-opt { min-height: 44px; } .cselect-btn.inline-select { min-height: 40px; } }
-@media (max-width: 700px) { .toolbar > .cselect { flex: 1 1 100%; } .inline-label .cselect { flex: 1; } }
+@media (max-width: 700px) { .toolbar > .cselect { flex: 1 1 100%; } }
 
 input[type=date], input[type=time] { color-scheme: light; accent-color: var(--accent); cursor: text; height: 42px; padding-top: 0; padding-bottom: 0; }
 input[type=date]::-webkit-calendar-picker-indicator,
@@ -1719,6 +1710,17 @@ input[type=checkbox] { accent-color: var(--accent); }
   .table-wrap .table :is(th, td) { padding-left: 6px; padding-right: 6px; }
   .table-wrap .table th { font-size: .7rem; letter-spacing: 0; }
   .table-wrap .table .th-sort { gap: 3px; }
+}
+
+/* Reports: the report tabs and the Filters button share one line; on phones the button keeps only its icon */
+@media (max-width: 560px) {
+  .report-toolbar { flex-wrap: nowrap; gap: 8px; }
+  .report-toolbar .seg { flex: 1; min-width: 0; }
+  .report-toolbar .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: .84rem; white-space: nowrap; }
+  .report-toolbar .filter-btn { position: relative; flex: none; width: 44px; padding: 0; justify-content: center; }
+  .report-toolbar .filter-btn > span:not(.filter-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .report-toolbar .filter-chev { display: none; }
+  .report-toolbar .filter-btn .filter-count { position: absolute; top: -5px; right: -5px; background: #1e3a8a; color: #fff; box-shadow: 0 0 0 2px #fff; }
 }
 
 /* Phones: tables are cards, so their sortable headers become a row of buttons above them */

@@ -1,7 +1,7 @@
 /* Controller: employee profile page and all of its tabs. */
 (function (App) {
   'use strict';
-  const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES } = App.core.constants;
+  const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES, SKILL_LEVELS, SKILL_CATEGORY } = App.core.constants;
   const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, splitSort, todayISO, byDateDesc, resumeFileError, jobYears } = App.core.utils;
 
   const M = () => App.models;
@@ -19,8 +19,8 @@
   }
 
   /* ---------- Generic sub-record add / edit / delete ---------- */
-  /** values: form values when they differ from the item. prepare(data, item): last changes before saving. */
-  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories, values, prepare }) {
+  /** values: form values when they differ from the item. prepare(data, item): last changes before saving. store(data): replaces the default saving. */
+  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories, values, prepare, store }) {
     V().modal.form({
       title: (item ? 'Edit ' : 'Add ') + singular, fields, values: values || item || {}, intro, size,
       submitLabel: item ? 'Save Changes' : 'Add ' + singular,
@@ -28,16 +28,16 @@
       onSubmit(d) {
         if (dupCheck) { const msg = dupCheck(d, item); if (msg) return msg; }
         if (prepare) prepare(d, item);
-        if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
+        if (store) store(d); else if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
         save();
         toast(`${singular} ${item ? 'updated' : 'added'}.`);
         refresh();
       }
     });
   }
-  async function deleteSubRecord(list, item, label, singular = 'record') {
+  async function deleteSubRecord(list, item, label, singular = 'record', note = '') {
     if (!item) return;
-    const ok = await V().modal.confirm({ title: `Delete ${singular}?`, danger: true, confirmLabel: 'Delete', message: `<p>Delete <strong>${esc(label)}</strong>? This cannot be undone.</p>` });
+    const ok = await V().modal.confirm({ title: `Delete ${singular}?`, danger: true, confirmLabel: 'Delete', message: `<p>Delete <strong>${esc(label)}</strong>?${note ? ' ' + esc(note) : ''} This cannot be undone.</p>` });
     if (!ok) return;
     M().employee.removeRecord(list, item);
     save();
@@ -138,7 +138,7 @@
       const Emp = M().employee, P = V().profile, ui = C().state.ui;
       const counts = {
         training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
-        organizations: emp.organizations.length, projects: emp.projects.length, experience: emp.experience.length, others: emp.others.length
+        organizations: emp.organizations.length, projects: emp.projects.length, experience: emp.experience.length, others: Emp.otherCount(emp)
       };
       body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline, counts);
       const fileLink = $('[data-act="openfile"]', body);
@@ -227,8 +227,10 @@
         { key: 'experience', label: 'Relevant work experience', type: 'textarea', full: true }];
       const skillFields = [
         { key: 'type', label: 'Skill type', type: 'select', options: SKILL_TYPES },
-        { key: 'level', label: 'Proficiency (optional)', type: 'select', options: ['Beginner', 'Intermediate', 'Advanced', 'Expert'], blank: 'Not specified' },
-        { key: 'name', label: 'Skill', required: true, full: true }];
+        { key: 'level', label: 'Proficiency (optional)', type: 'select', options: SKILL_LEVELS, blank: 'Not specified' },
+        { key: 'name', label: 'Skill', required: true, full: true },
+        { key: 'date', label: 'Date or year (optional)', type: 'datey' },
+        { key: 'details', label: 'Details (optional)', type: 'textarea', full: true }];
       const sub = kind => {
         if (kind === 'edu') return { list: r.education, fields: eduFields, singular: 'Education', label: x => x.school, dupCheck: Emp.dupBy(r.education, 'school', 'degree', 'This education entry already exists.') };
         if (kind === 'job') return { list: r.employment, fields: jobFields, singular: 'Employment Record', label: x => `${x.position} at ${x.company}`, size: 'lg',
@@ -409,27 +411,32 @@
     },
 
     others(body, emp) {
+      const Emp = M().employee, isSkill = d => d.category === SKILL_CATEGORY;
       const fields = [
         { key: 'title', label: 'Entry', required: true, full: true, placeholder: 'e.g. Marathon running' },
         { key: 'category', label: 'Category', type: 'select', options: OTHER_CATEGORIES },
+        { key: 'type', label: 'Skill type', type: 'select', options: SKILL_TYPES, showIf: isSkill },
+        { key: 'level', label: 'Proficiency (optional)', type: 'select', options: SKILL_LEVELS, blank: 'Not specified', showIf: isSkill },
         { key: 'date', label: 'Date or year (optional)', type: 'datey' },
         { key: 'details', label: 'Details', type: 'textarea', full: true }];
       const P = V().profile, ui = C().state.ui;
       const st = ui.sections.others || (ui.sections.others = {});
-      body.innerHTML = P.others(emp.others.length);
+      body.innerHTML = P.others(Emp.otherCount(emp));
       const rows = $('[data-region="rows"]', body);
       const draw = () => {
-        const groups = M().employee.otherGroups(emp, OTHER_CATEGORIES);
+        const groups = Emp.otherGroups(emp, OTHER_CATEGORIES);
         const pg = paginate(groups.flatMap(g => g.items), pageFor(st, emp.id));
         // With several pages, each one shows only the categories that have entries on it.
         const shown = groups.map(g => ({ ...g, items: g.items.filter(o => pg.items.includes(o)) })).filter(g => pg.pages === 1 || g.items.length);
         rows.innerHTML = P.otherCards(shown, pg);
       };
       const open = (item, cat) => editSubRecord({
-        list: emp.others, item, singular: 'Entry',
+        item, singular: 'Entry',
         fields: item ? fields : fields.map(f => f.key === 'category' ? { ...f, default: cat || 'Hobby' } : f),
-        dupCheck: (d, it) => emp.others.some(o => o !== it && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : ''
+        dupCheck: d => Emp.otherDuplicate(emp, item && item.id, d),
+        store: d => Emp.saveOther(emp, item && item.id, d)
       });
+      const find = id => Emp.otherGroups(emp, OTHER_CATEGORIES).flatMap(g => g.items).find(o => o.id === id);
       mountFab(body).addEventListener('click', () => open());
       attachExport(body, emp, 'others');
       rows.addEventListener('click', ev => {
@@ -437,9 +444,12 @@
         const ac = ev.target.closest('[data-addcat]');
         if (ac) return open(null, ac.dataset.addcat);
         const ed = ev.target.closest('[data-edit]');
-        if (ed) return open(emp.others.find(o => o.id === ed.dataset.edit));
+        if (ed) return open(find(ed.dataset.edit));
         const dl = ev.target.closest('[data-del]');
-        if (dl) { const o = emp.others.find(x => x.id === dl.dataset.del); if (o) deleteSubRecord(emp.others, o, o.title, 'entry'); }
+        const o = dl && find(dl.dataset.del);
+        if (!o) return;
+        if (!isSkill(o)) return deleteSubRecord(emp.others, o, o.title, 'entry');
+        deleteSubRecord(emp.resume.skills, emp.resume.skills.find(s => s.id === o.id), o.title, 'skill', 'It is also removed from the Resume.');
       });
       draw();
     }
@@ -524,7 +534,7 @@
       rows: emp => emp.experience.map(x => [x.title, x.location, x.city, M().report.bulletText(x.details), x.description]) },
     others: { title: 'Other Records', file: 'other-records', empty: 'No entries.',
       headers: ['Entry', 'Category', 'Date/Year', 'Details'],
-      rows: emp => OTHER_CATEGORIES.flatMap(cat => emp.others.filter(o => (o.category || 'Other') === cat).map(o => [o.title, cat, o.date, o.details])) }
+      rows: emp => M().employee.otherGroups(emp, OTHER_CATEGORIES).flatMap(g => g.items.map(o => [o.title, g.cat, o.date, [[o.type, o.level].filter(Boolean).join(', '), o.details].filter(Boolean).join('\n')])) }
   };
   /** Export one profile section as 'xlsx', 'csv' or 'pdf'. */
   function exportSection(emp, key, kind) {

@@ -5,29 +5,27 @@
   const { esc, pct, plural, fmtDate } = App.core.utils;
   const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, kpi, iconButton, filterButton, filterPanel, sortTh } = App.views.components;
 
-  function page(tab) {
+  /** filters: { html, open, count }, the options of the current tab shown in the Filters popup. */
+  function page(tab, filters) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
       iconButton('print', 'print', 'Print') + iconButton('export', 'download', 'Export')) +
-      `<div class="seg seg-tabs" role="tablist" aria-label="Report type">
+      `<div class="report-filters"><div class="toolbar report-toolbar"><div class="seg" role="tablist" aria-label="Report type">
         <button type="button" role="tab" id="tab-training" aria-controls="reportPanel" tabindex="${tab === 'training' ? 0 : -1}" data-rtab="training" class="${tab === 'training' ? 'on' : ''}" aria-selected="${tab === 'training'}">Training Reports</button>
         <button type="button" role="tab" id="tab-employee" aria-controls="reportPanel" tabindex="${tab === 'employee' ? 0 : -1}" data-rtab="employee" class="${tab === 'employee' ? 'on' : ''}" aria-selected="${tab === 'employee'}">Employee Reports</button>
-      </div><div data-region="report" id="reportPanel" role="tabpanel" aria-labelledby="tab-${tab === 'training' ? 'training' : 'employee'}"></div>`;
+      </div>${filterButton('reportFilters', filters.open, filters.count)}</div>
+      ${filterPanel('reportFilters', filters.open, filters.html + '<div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>')}</div>
+      <div data-region="report" id="reportPanel" role="tabpanel" aria-labelledby="tab-${tab === 'training' ? 'training' : 'employee'}"></div>`;
   }
 
-  /** vm: { f, years, cats, providers, positions, filtersOpen, activeFilters } */
+  /** vm: { f, years, cats, providers, positions } */
   function trainingFilters(vm) {
     const f = vm.f;
-    return `<div class="toolbar report-toolbar">
-        <label class="inline-label">Year <select data-filter="year">${optionList(vm.years, f.year, 'All years')}</select></label>
-        ${filterButton('reportFilters', vm.filtersOpen, vm.activeFilters)}
-      </div>
-      ${filterPanel('reportFilters', vm.filtersOpen, `
+    return `
+        <label class="pf-field pf-wide"><span>Year</span><select data-filter="year">${optionList(vm.years, f.year, 'All years')}</select></label>
         <label class="pf-field"><span>Training category</span><select data-filter="cat">${optionList(vm.cats, f.cat, 'All categories')}</select></label>
         <label class="pf-field"><span>Training status</span><select data-filter="status">${optionList(COURSE_STATUSES, f.status, 'All statuses')}</select></label>
         <label class="pf-field"><span>Provider or organizer</span><select data-filter="provider">${optionList(vm.providers, f.provider, 'All providers')}</select></label>
-        <label class="pf-field"><span>Employee position</span><select data-filter="pos">${optionList(vm.positions, f.pos, 'All positions')}</select></label>
-        <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
-      <div data-region="training"></div>`;
+        <label class="pf-field"><span>Employee position</span><select data-filter="pos">${optionList(vm.positions, f.pos, 'All positions')}</select></label>`;
   }
 
   /** d = Report.training(filters) */
@@ -57,12 +55,13 @@
   }
 
   /** vm: { emps, empId, positions, pos } */
-  function employeeToolbar(vm) {
-    return `<div class="toolbar report-toolbar">
-        <label class="inline-label grow">Employee <select data-filter="empId">${optionList(vm.emps.map(e => ({ value: e.id, label: e.position ? `${e.name} · ${e.position}` : e.name })), vm.empId, 'All employees (summary table)')}</select></label>
-        ${vm.empId ? '' : `<label class="inline-label">Position <select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`}
-      </div><div data-region="emp"></div>`;
+  function employeeFilters(vm) {
+    return `
+        <label class="pf-field pf-wide"><span>Employee</span><select data-filter="empId">${employeeOptions(vm.emps, vm.empId)}</select></label>
+        <label class="pf-field pf-wide"><span>Position</span><select data-filter="pos">${optionList(vm.positions, vm.pos, 'All positions')}</select></label>`;
   }
+  const employeeOptions = (emps, empId) =>
+    optionList(emps.map(e => ({ value: e.id, label: e.position ? `${e.name} · ${e.position}` : e.name })), empId, 'All employees (summary table)');
   /** rows from Report.employeeSummaryRows; s: { sort, dir } */
   function employeeSummary(rows, pg, s) {
     const num = (k, l) => sortTh(k, l, s, 'num');
@@ -73,7 +72,7 @@
         <td class="num" data-label="Organizations">${s.organizations}</td><td class="num" data-label="Projects">${s.projects}</td>
         <td data-label="Most recent training">${s.latest ? `${esc(s.latest.title)}<div class="muted small">${esc(fmtDate(s.latest.date))}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'employees')}` : emptyState('No employees to show', 'Choose another position, or add employees in the Employee Directory.', '', { icon: 'users' })}</section>`;
   }
-  const employeeDoc = html => `<div class="report-doc">${html}</div>`;
+  const employeeDoc = html => `<button type="button" class="back-link link-btn" data-action="all-employees">${icon('back')} All employees</button><div class="report-doc">${html}</div>`;
 
-  App.views.reports = { page, trainingFilters, training, employeeToolbar, employeeSummary, employeeDoc };
+  App.views.reports = { page, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc };
 })(window.App);

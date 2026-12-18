@@ -9,54 +9,70 @@
 
   const ReportsController = {
     show() {
-      const R = V().reports, s = C().state.ui.reports, Emp = M().employee;
+      const R = V().reports, s = C().state.ui.reports;
       const root = C().router.view();
-      if (s.empId && !Emp.byId(s.empId)) s.empId = '';
-      root.innerHTML = R.page(s.tab);
+      const tab = s.tab === 'training' ? ReportsController.trainingTab(s) : ReportsController.employeeTab(s);
+      root.innerHTML = R.page(s.tab, { html: tab.filtersHtml, open: !!s.filtersOpen, count: tab.activeCount() });
       const tabs = [...root.querySelectorAll('[data-rtab]')];
-      const pick = b => { s.tab = b.dataset.rtab; ReportsController.show(); $(`[data-rtab="${s.tab}"]`, root).focus({ preventScroll: true }); };
+      const pick = b => { s.tab = b.dataset.rtab; s.filtersOpen = false; ReportsController.show(); $(`[data-rtab="${s.tab}"]`, root).focus({ preventScroll: true }); };
       tabs.forEach(b => {
         b.addEventListener('click', () => pick(b));
         b.addEventListener('keydown', ev => { const to = V().components.arrowTarget(ev, tabs); if (to) pick(to); });
       });
-      const body = $('[data-region="report"]', root);
-      if (s.tab === 'training') ReportsController.drawTraining(body); else ReportsController.drawEmployee(body);
+      const badge = C().filterPanel.wire(root, s, tab.activeCount), out = $('[data-region="report"]', root);
+      const selects = $$('select[data-filter]', root);
+      const draw = () => { tab.draw(out, selects); badge.refresh(); };
+      selects.forEach(sel => sel.addEventListener('change', () => { tab.values[sel.dataset.filter] = sel.value; draw(); }));
+      $('[data-action="clear"]', root).addEventListener('click', () => { selects.forEach(sel => { tab.values[sel.dataset.filter] = sel.value = ''; }); draw(); });
+      tab.wire(out, selects, draw);
+      draw();
       V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => ReportsController.exportCSV(), () => ReportsController.exportPDF(), () => ReportsController.exportCSV('xlsx')));
       $('[data-action="print"]', root).addEventListener('click', () => ReportsController.print());
     },
 
-    drawTraining(body) {
-      const s = C().state.ui.reports, f = s.training, Course = M().course;
+    /* Each tab: { values (filter values by key), filtersHtml, activeCount(), draw(out, selects), wire(out, selects, draw) } */
+    trainingTab(s) {
+      const f = s.training, Course = M().course;
       const lists = { year: Course.years(), cat: Course.allCategoryNames(), provider: Course.providers(), pos: M().employee.positions() };
       Object.keys(lists).forEach(k => { if (f[k] && !lists[k].includes(f[k])) f[k] = ''; });
-      // The Year dropdown sits beside the button, so the badge counts only what is inside the popup.
-      const activeCount = () => ['cat', 'status', 'provider', 'pos'].filter(k => f[k]).length;
-      body.innerHTML = V().reports.trainingFilters({
-        f, years: lists.year, cats: lists.cat, providers: lists.provider, positions: lists.pos, filtersOpen: !!s.filtersOpen, activeFilters: activeCount()
-      });
-      const filters = C().filterPanel.wire(body, s, activeCount), out = $('[data-region="training"]', body);
-      const draw = () => { out.innerHTML = V().reports.training(M().report.training(f)); filters.refresh(); };
-      const selects = $$('select[data-filter]', body);
-      selects.forEach(sel => sel.addEventListener('change', () => { f[sel.dataset.filter] = sel.value; draw(); }));
-      $('[data-action="clear"]', body).addEventListener('click', () => { selects.forEach(sel => { f[sel.dataset.filter] = sel.value = ''; }); draw(); });
-      draw();
+      return {
+        values: f,
+        filtersHtml: V().reports.trainingFilters({ f, years: lists.year, cats: lists.cat, providers: lists.provider, positions: lists.pos }),
+        activeCount: () => ['year', 'cat', 'status', 'provider', 'pos'].filter(k => f[k]).length,
+        draw(out) { out.innerHTML = V().reports.training(M().report.training(f)); },
+        wire() {}
+      };
     },
 
-    drawEmployee(body) {
-      const s = C().state.ui.reports, Emp = M().employee, R = V().reports;
+    employeeTab(s) {
+      const Emp = M().employee, R = V().reports;
       const positions = Emp.positions();
       if (s.pos && !positions.includes(s.pos)) s.pos = '';
-      body.innerHTML = R.employeeToolbar({ emps: Emp.sorted(), empId: s.empId, positions, pos: s.pos });
-      $('[data-filter="empId"]', body).addEventListener('change', e => { s.empId = e.target.value; ReportsController.drawEmployee(body); });
-      const ps = $('[data-filter="pos"]', body);
-      if (ps) ps.addEventListener('change', e => { s.pos = e.target.value; ReportsController.drawEmployee(body); });
-      const out = $('[data-region="emp"]', body);
-      if (s.empId) {
-        const e = Emp.byId(s.empId);
-        out.innerHTML = R.employeeDoc(V().profile.report(e, Emp.devSummary(e), M().report.skillsByType(e)));
-        // The employee's card opens their profile.
-        const card = $('.report-section', out);
-        if (card) {
+      if (s.empId && !Emp.byId(s.empId)) s.empId = '';
+      /** A chosen position also limits the employee list. */
+      const choices = () => Emp.sorted().filter(e => !s.pos || e.position === s.pos);
+      let listedPos = s.pos;
+      const drawSummary = out => {
+        const all = M().report.employeeSummaryRows(s.pos, s);
+        const pg = App.core.utils.paginate(all, App.core.utils.pageFor(s, ['emp', s.pos, s.sort, s.dir].join('|')));
+        out.innerHTML = R.employeeSummary(pg.items, pg, s);
+      };
+      return {
+        values: s,
+        filtersHtml: R.employeeFilters({ emps: choices(), empId: s.empId, positions, pos: s.pos }),
+        activeCount: () => [s.empId, s.pos].filter(Boolean).length,
+        draw(out, selects) {
+          const list = choices();
+          if (s.empId && !list.some(e => e.id === s.empId)) s.empId = '';
+          const sel = selects.find(x => x.dataset.filter === 'empId');
+          if (listedPos !== s.pos) { sel.innerHTML = R.employeeOptions(list, s.empId); listedPos = s.pos; }
+          if (sel.value !== s.empId) sel.value = s.empId;
+          if (!s.empId) return drawSummary(out);
+          const e = Emp.byId(s.empId);
+          out.innerHTML = R.employeeDoc(V().profile.report(e, Emp.devSummary(e), M().report.skillsByType(e)));
+          // The employee's card opens their profile.
+          const card = $('.report-section', out);
+          if (!card) return;
           card.classList.add('report-link');
           card.setAttribute('role', 'link');
           card.tabIndex = 0;
@@ -64,21 +80,19 @@
           const openProfile = () => C().router.go('#/employee/' + e.id);
           card.addEventListener('click', openProfile);
           card.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openProfile(); } });
+        },
+        wire(out, selects, draw) {
+          out.addEventListener('click', ev => {
+            if (ev.target.closest('[data-action="all-employees"]')) { s.empId = ''; draw(); return window.scrollTo(0, 0); }
+            if (s.empId) return;
+            const redraw = () => drawSummary(out);
+            if (V().components.onPagerClick(ev, s, redraw, out)) return;
+            if (V().components.onSortClick(ev, s, redraw, out, ['trainings', 'certifications', 'conferences', 'organizations', 'projects', 'latest'])) return;
+            const p = ev.target.closest('[data-pick]');
+            if (p) { s.empId = p.dataset.pick; draw(); window.scrollTo(0, 0); }
+          });
         }
-        return;
-      }
-      const drawSummary = () => {
-        const all = M().report.employeeSummaryRows(s.pos, s);
-        const pg = App.core.utils.paginate(all, App.core.utils.pageFor(s, ['emp', s.pos, s.sort, s.dir].join('|')));
-        out.innerHTML = R.employeeSummary(pg.items, pg, s);
       };
-      drawSummary();
-      out.addEventListener('click', ev => {
-        if (V().components.onPagerClick(ev, s, drawSummary, out)) return;
-        if (V().components.onSortClick(ev, s, drawSummary, out, ['trainings', 'certifications', 'conferences', 'organizations', 'projects', 'latest'])) return;
-        const p = ev.target.closest('[data-pick]');
-        if (p) { s.empId = p.dataset.pick; ReportsController.drawEmployee(body); window.scrollTo(0, 0); }
-      });
     },
 
     /** kind: 'csv' (default) or 'xlsx'. */

@@ -1,7 +1,7 @@
 /* View: employee profile page and its tabs. */
 (function (App) {
   'use strict';
-  const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES } = App.core.constants;
+  const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES, SKILL_CATEGORY } = App.core.constants;
   const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
   const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton, sortTh, iconButton } = App.views.components;
 
@@ -371,7 +371,7 @@
 
   /* ---------- Others ---------- */
   const otherLabel = cat => (cat === 'Hobby' ? 'Hobbies' : cat === 'Other' ? 'Other Information' : cat === 'Personal Development' ? cat : cat + (cat.endsWith('s') ? '' : 's'));
-  /** An employee's Others entries by category, without the empty categories. */
+  /** An employee's Others entries by category, without the empty ones. Skills are left out: reports list them under Relevant Skills. */
   const filledOthers = e => OTHER_CATEGORIES.map(cat => ({ cat, items: e.others.filter(o => (o.category || 'Other') === cat) })).filter(g => g.items.length);
   function others(count) {
     return `<section class="card">
@@ -383,7 +383,8 @@
     return `<div class="others-grid">${groups.map(g => `<div class="others-group">
         <div class="others-head"><h3 class="h3">${esc(otherLabel(g.cat))}</h3>
           <button type="button" class="icon-btn" data-addcat="${esc(g.cat)}" title="Add to ${esc(g.cat)}" aria-label="Add to ${esc(g.cat)}">${icon('plus')}</button></div>
-        ${g.items.length ? `<ul class="others-list">${g.items.map(o => `<li><div><strong>${esc(o.title)}</strong>${o.date ? `<span class="muted small"> · ${esc(fmtDate(o.date))}</span>` : ''}${o.details ? `<p class="small pre">${esc(o.details)}</p>` : ''}</div>${rowActions(o.id)}</li>`).join('')}</ul>`
+        ${g.cat === SKILL_CATEGORY ? '<p class="muted small">Same list as Relevant Skills in the Resume.</p>' : ''}
+        ${g.items.length ? `<ul class="others-list">${g.items.map(o => `<li><div><strong>${esc(o.title)}</strong>${o.date ? `<span class="muted small"> · ${esc(fmtDate(o.date))}</span>` : ''}${o.type ? `<p class="muted small">${esc([o.type, o.level].filter(Boolean).join(' · '))}</p>` : ''}${o.details ? `<p class="small pre">${esc(o.details)}</p>` : ''}</div>${rowActions(o.id)}</li>`).join('')}</ul>`
         : '<p class="muted small">Nothing added yet.</p>'}</div>`).join('')}</div>${pagerIfMany(pg, 'entries')}`;
   }
 
@@ -417,7 +418,7 @@
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
         part('Educational Background', newestEducation(r.education).map(x => { const l = educationLines(x); return `<div class="report-entry"><h4 class="h4">${esc(l.title)}</h4>${text(l.years)}${text(l.place)}</div>`; }).join('')) +
         part('Previous Employment', tbl(['Company / Organization', 'Position', 'Employment Period', 'Responsibilities'], r.employment.map(x => [x.company, x.position, jobPeriod(x), x.responsibilities]))) +
-        part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '')))}`).join(''))) +
+        part('Relevant Skills', skillGroups.filter(g => g.list.length).map(({ type, list }) => `<h4 class="h4">${esc(skillLabel(type))}</h4>${bullets(list.map(x => esc(x.name) + (x.level ? ` (${esc(x.level)})` : '') + (x.details ? `: ${esc(x.details)}` : '')))}`).join(''))) +
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 

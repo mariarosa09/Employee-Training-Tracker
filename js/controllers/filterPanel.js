@@ -23,7 +23,7 @@
       const h = host.getBoundingClientRect(), b = btn.getBoundingClientRect();
       panel.style.top = (b.bottom - h.top + 8) + 'px';
       // Lined up with the button's right edge, unless that would push it past the left side.
-      panel.style.right = Math.max(12, Math.min(h.right - b.right, h.width - panel.offsetWidth - 12)) + 'px';
+      panel.style.right = Math.max(0, Math.min(h.right - b.right, h.width - panel.offsetWidth - 12)) + 'px';
     };
     const apply = () => {
       const open = !!st.filtersOpen;

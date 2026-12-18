@@ -40,6 +40,9 @@ App.core.constants = Object.freeze({
   PROJECT_CATEGORIES: ['Internal Initiative', 'Process Improvement', 'Research', 'Innovation', 'Passion Project', 'Community Engagement', 'Other'],
   OTHER_CATEGORIES: ['Hobby', 'Personal Interest', 'Relevant Skill', 'Personal Development', 'Other'],
   SKILL_TYPES: ['Technical', 'Professional', 'Other Competency'],
+  SKILL_LEVELS: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],
+  /** The Others category that shows the resume's Relevant Skills (one shared list). */
+  SKILL_CATEGORY: 'Relevant Skill',
   PAGE_SIZE: 60,
   PHOTO_MAX_PX: 480
 });
