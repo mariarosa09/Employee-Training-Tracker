@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
-  const { $, $$, esc, plural, pct, fmtDate, debounce, paginate, pageFor } = App.core.utils;
+  const { $, $$, esc, plural, pct, fmtDate, debounce, paginate, pageFor, todayISO } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -43,6 +43,47 @@
     V().print.print('Training Records', `<p class="print-meta">${esc(filterSummary(s))}</p>` + V().print.table(headers, rows));
   }
 
+  /** The cards above the table: calendar, today and upcoming, and finished courses without attendance. They ignore the table's filters. */
+  function drawOverview(root, s) {
+    const Course = M().course, T = V().training, today = todayISO();
+    const region = k => $(`[data-region="${k}"]`, root);
+    const lists = {
+      upcoming: () => { region('upcoming').innerHTML = T.upcoming(Course.todayAndUpcoming(), today, !!s.openLists.upcoming); },
+      unmarked: () => { region('unmarked').innerHTML = T.unmarked(Course.awaitingAttendance(), !!s.openLists.unmarked); }
+    };
+    const cal = region('calendar');
+    const drawCal = () => { cal.innerHTML = T.calendar({ month: s.calMonth, day: s.calDay, today, courses: Course.inMonth(s.calMonth) }); };
+    s.calMonth = s.calMonth || today.slice(0, 7);
+    if (s.calDay && !Course.inMonth(s.calMonth).some(c => c.date === s.calDay)) s.calDay = '';
+    cal.addEventListener('click', ev => {
+      const nav = ev.target.closest('[data-cal]'), day = ev.target.closest('[data-day]');
+      if (nav) {
+        const [y, m] = s.calMonth.split('-').map(Number), to = nav.dataset.cal;
+        const d = new Date(y, m - 1 + (to === 'next' ? 1 : -1), 1);
+        s.calMonth = to === 'today' ? today.slice(0, 7) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        s.calDay = '';
+        drawCal();
+        $(`[data-cal="${to}"]`, cal).focus({ preventScroll: true });
+      } else if (day) {
+        // Selecting the same day again shows the whole month.
+        const iso = day.dataset.day;
+        s.calDay = s.calDay === iso ? '' : iso;
+        drawCal();
+        $(`[data-day="${iso}"]`, cal).focus({ preventScroll: true });
+      }
+    });
+    Object.keys(lists).forEach(k => {
+      lists[k]();
+      region(k).addEventListener('click', ev => {
+        if (!ev.target.closest('[data-expand]')) return;
+        s.openLists[k] = !s.openLists[k];
+        lists[k]();
+        $('[data-expand]', region(k)).focus({ preventScroll: true });
+      });
+    });
+    drawCal();
+  }
+
   const TrainingController = {
     show() {
       const Course = M().course;
@@ -58,6 +99,7 @@
         cats: Course.allCategoryNames(), years: Course.years(),
         filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
+      drawOverview(root, s);
       const rows = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const draw = () => {

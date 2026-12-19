@@ -1725,6 +1725,19 @@ input[type=checkbox] { accent-color: var(--accent); }
   .table-wrap .table .th-sort { gap: 3px; }
 }
 
+/* Training Records table beside the calendar: when space is short, category and venue move under the title,
+   and registered and attended move under the attendance rate. */
+.narrow-only { display: none; }
+@media (min-width: 701px) {
+  .train-layout [data-region="rows"] { container-type: inline-size; }
+  @container (max-width: 960px) {
+    .course-table .narrow-only { display: block; }
+    .course-table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(7)) { display: none; }
+    .course-table td:nth-child(3) { white-space: nowrap; }
+  }
+  @container (max-width: 620px) { .course-table td:nth-child(3) { white-space: normal; min-width: 92px; } }
+}
+
 /* Reports: the report tabs and the Filters button share one line; on phones the button keeps only its icon */
 @media (max-width: 560px) {
   .report-toolbar { flex-wrap: nowrap; gap: 8px; }
@@ -1745,6 +1758,56 @@ input[type=checkbox] { accent-color: var(--accent); }
   thead .th-sort { min-height: 44px; padding: 0 14px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--surface); color: var(--ink-2); text-transform: none; letter-spacing: 0; font-size: .84rem; }
   thead .th-sort.on { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
 }
+
+/* ---------- Training Records: calendar and course lists ---------- */
+/* The calendar has its own column on the right and stays in view while the page scrolls. */
+.train-layout { display: grid; grid-template: "stats cal" auto "side cal" auto "table cal" 1fr / minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.train-layout > *, .train-side > .card { margin: 0; min-width: 0; }
+.train-layout > .stat-grid { grid-area: stats; }
+.train-side { grid-area: side; display: grid; gap: 20px; }
+.train-layout > .table-card { grid-area: table; }
+.train-cal { grid-area: cal; position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 124px); padding: 20px; }
+.train-cal > * { flex: none; }
+.train-cal > .cal-list { flex: 0 1 auto; min-height: 70px; max-height: none; }
+:is(.train-side, .train-cal) h2 { font-size: 1.14rem; font-weight: 600; }
+.cal-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.cal-head h2 { flex: 1; margin: 0; }
+.cal-grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.cal-grid th { padding: 4px 0 8px; font-size: .75rem; font-weight: 600; color: var(--muted); text-align: center; }
+.cal-grid td { padding: 2px; text-align: center; }
+.cal-day { position: relative; display: grid; place-items: center; width: 100%; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; }
+button.cal-day { font-weight: 700; cursor: pointer; }
+button.cal-day:hover { box-shadow: inset 0 0 0 1.5px currentColor; }
+.cal-day.today { box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
+button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor; }
+.cal-upcoming { color: var(--st-blue); background: var(--st-blue-bg); }
+.cal-ongoing { color: var(--st-amber); background: var(--st-amber-bg); }
+.cal-completed { color: var(--st-green); background: var(--st-green-bg); }
+.cal-cancelled { color: var(--st-gray); background: var(--st-gray-bg); }
+.cal-dots { position: absolute; bottom: 5px; display: flex; gap: 3px; }
+.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 12px 0 0; padding: 0; font-size: .82rem; color: var(--ink-2); }
+.cal-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 14px; height: 14px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px currentColor; }
+.cal-list { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); max-height: 220px; overflow-y: auto; }
+.cal-list > p { margin: 8px 0 0; }
+.tr-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.tr-item { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: 14px; color: var(--ink); text-decoration: none; }
+.cal-list .tr-item { margin: 0; }
+.tr-item:hover { background: var(--accent-soft); }
+.tr-date { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); font-size: .72rem; line-height: 1.15; text-align: center; }
+.tr-date strong { font-size: 1.05rem; }
+.tr-main { flex: 1; min-width: 0; display: grid; }
+.tr-main strong { font-weight: 600; }
+.tr-item .badge { flex: none; }
+@media (max-width: 1500px) { .train-layout > .stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1320px) { .train-layout { grid-template-columns: minmax(0, 1fr) 312px; } }
+@media (max-width: 1199px) {
+  .train-layout { grid-template: "stats stats" auto "side cal" auto "table table" auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .train-cal { position: static; max-height: none; }
+  .train-cal > .cal-list { max-height: 220px; }
+}
+@media (max-width: 760px) { .train-layout { grid-template: "stats" auto "side" auto "cal" auto "table" auto / minmax(0, 1fr); } }
 
 /* ---------- Touch screens: every control gets a 44px tap area. Last, so nothing above undoes it. ---------- */
 @media (pointer: coarse) {

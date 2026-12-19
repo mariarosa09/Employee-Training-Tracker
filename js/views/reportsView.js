@@ -30,6 +30,8 @@
 
   /** d = Report.training(filters) */
   function training(d) {
+    const courseBars = list => list.map(({ c, st }) => ({ label: c.title, value: st.attended, sub: `· ${st.rate}%` }));
+    const employeeBars = list => list.map(({ e, count }) => ({ label: e.name, value: count }));
     const maxYear = Math.max(1, ...d.byYear.map(([, o]) => o.Present + o.Late + o.Absent + o.Excused));
     return `
       <div class="stat-grid stat-grid-4">
@@ -40,10 +42,19 @@
       </div>
       <div class="grid-2">
         <section class="card"><h2>Most attended training courses</h2>
-          ${barList(d.most.map(({ c, st }) => ({ label: c.title, value: st.attended, sub: `· ${st.rate}%` })), { empty: 'No attendance recorded yet.' })}</section>
-        <section class="card"><h2>Training records by category</h2><p class="muted small">Completed training records in employee profiles, including manual entries.</p>
-          ${barList(d.byCat, { empty: 'No training records yet.' })}</section>
+          <p class="muted small">Employees who attended, and the attendance rate.</p>
+          ${barList(courseBars(d.most), { empty: 'No attendance recorded yet.' })}</section>
+        <section class="card"><h2>Least attended training courses</h2><p class="muted small">Only courses with attendance marked.</p>
+          ${barList(courseBars(d.least), { empty: 'No attendance recorded yet.' })}</section>
       </div>
+      <div class="grid-2">
+        <section class="card"><h2>Employees with the most training courses</h2><p class="muted small">Training records in employee profiles, including manual entries.</p>
+          ${barList(employeeBars(d.mostTrained), { empty: 'No training records yet.' })}</section>
+        <section class="card"><h2>Employees with the least training courses</h2><p class="muted small">${d.untrained ? `${plural(d.untrained, 'employee has', 'employees have')} no training records.` : 'Every employee has at least one training record.'}</p>
+          ${barList(employeeBars(d.leastTrained), { empty: 'No employees yet.' })}</section>
+      </div>
+      <section class="card"><h2>Training records by category</h2><p class="muted small">Completed training records in employee profiles, including manual entries.</p>
+        ${barList(d.byCat, { empty: 'No training records yet.' })}</section>
       <section class="card"><h2>Training participation by position</h2><p class="muted small">Attendance records, with employees who participated out of headcount.</p>
         ${barList(d.byPos.slice(0, 15).map(g => ({ label: g.label, value: g.value, sub: `· ${g.participants}/${g.headcount} staff` })))}</section>
       <section class="card"><div class="section-head"><div><h2>Training attendance trends by year</h2><p class="muted small">All years. Bars show marked attendance; the darker part is Present + Late.</p></div></div>
@@ -76,7 +87,7 @@
    * Training report PDF: column widths (%) by number of columns. All tables share the same column edges
    * (30, 51, 65, 76, 87), so the columns line up down the page even though the tables differ.
    */
-  const PDF_WIDTHS = { 2: [51, 49], 5: [30, 21, 25, 11, 13], 6: [30, 21, 14, 11, 11, 13], 7: [30, 11, 10, 14, 11, 11, 13] };
+  const PDF_WIDTHS = { 2: [51, 49], 3: [30, 35, 35], 5: [30, 21, 25, 11, 13], 6: [30, 21, 14, 11, 11, 13], 7: [30, 11, 10, 14, 11, 11, 13] };
   const employeeDoc = html => `<button type="button" class="back-link link-btn" data-action="all-employees">${icon('back')} All employees</button><div class="report-doc">${html}</div>`;
 
   App.views.reports = { page, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc, PDF_WIDTHS };

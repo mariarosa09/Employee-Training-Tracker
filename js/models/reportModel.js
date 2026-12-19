@@ -8,6 +8,9 @@
   const Course = () => App.models.course;
   const Att = () => App.models.attendance;
 
+  /** Entries in each most/least ranking. */
+  const TOP = 5;
+
   const Report = {
     /* ---------- Training report ---------- */
     /** f: { year, cat, status, provider, pos }, all optional. With a position, only its employees are counted. */
@@ -38,13 +41,15 @@
         return Object.entries(map).filter(([label]) => !f.pos || label === f.pos).map(([label, g]) => ({ label, value: g.attended, participants: g.emps.size, headcount: g.headcount }))
           .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
       })();
-      const catMap = {};
+      const catMap = {}, perEmployee = [];
       // Manual records have no course, so a status or provider filter leaves them out.
       const courseIds = new Set(courses.map(c => c.id)), linkedOnly = f.status || f.provider;
-      data.employees.filter(e => !f.pos || e.position === f.pos).forEach(e => e.trainings.forEach(t => {
-        if ((year && yearOf(t.date) !== year) || (f.cat && t.category !== f.cat) || (linkedOnly && !courseIds.has(t.courseId))) return;
-        const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1;
-      }));
+      data.employees.filter(e => !f.pos || e.position === f.pos).forEach(e => {
+        const mine = e.trainings.filter(t => (!year || yearOf(t.date) === year) && (!f.cat || t.category === f.cat) && (!linkedOnly || courseIds.has(t.courseId)));
+        mine.forEach(t => { const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1; });
+        perEmployee.push({ e, count: mine.length });
+      });
+      const held = per.filter(x => x.st.marked); // a course without any attendance mark can't be ranked
       const yearMap = {};
       matching.forEach(c => {
         const y = yearOf(c.date); if (!y) return;
@@ -55,7 +60,12 @@
       return {
         courses, totals, marked, attended, rate: pct(attended, totals.registered),
         conducted: courses.filter(c => c.status === 'Completed' || c.status === 'Ongoing').length,
-        most: per.filter(x => x.st.attended).sort((a, b) => b.st.attended - a.st.attended || b.st.rate - a.st.rate).slice(0, 8),
+        most: held.filter(x => x.st.attended).sort((a, b) => b.st.attended - a.st.attended || b.st.rate - a.st.rate).slice(0, TOP),
+        least: [...held].sort((a, b) => a.st.attended - b.st.attended || a.st.rate - b.st.rate).slice(0, TOP),
+        // Employees by number of training courses in their records; those without any only count as "least".
+        mostTrained: perEmployee.filter(x => x.count).sort((a, b) => b.count - a.count || byName(a.e, b.e)).slice(0, TOP),
+        leastTrained: [...perEmployee].sort((a, b) => a.count - b.count || byName(a.e, b.e)).slice(0, TOP),
+        untrained: perEmployee.filter(x => !x.count).length,
         byPos: byPosition,
         byCat: Object.entries(catMap).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
         byYear: Object.entries(yearMap).sort((a, b) => a[0].localeCompare(b[0]))
@@ -69,6 +79,8 @@
     /** Sectioned rows (CSV-style) for the training report. */
     trainingSections(d, f) {
       const out = [];
+      const courseRow = ({ c, st }) => [c.title, c.category, c.date, st.registered, st.attended, st.rate + '%'];
+      const employeeRow = ({ e, count }) => [e.name, e.position, count];
       out.push(['Training Report', Report.trainingFilterText(f) || 'All records', `Generated ${new Date().toLocaleString()}`], []);
       out.push(['Summary'], ['Metric', 'Value'],
         ['Training courses (in scope)', d.courses.length], ['Training courses conducted (Completed or Ongoing)', d.conducted],
@@ -76,7 +88,10 @@
         ['Attended (Present + Late)', d.attended], ['Present', d.totals.Present], ['Late', d.totals.Late], ['Absent', d.totals.Absent], ['Excused', d.totals.Excused],
         ['Overall attendance rate', d.rate + '%'], []);
       out.push(['Most Attended Training Courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'],
-        ...d.most.map(({ c, st }) => [c.title, c.category, c.date, st.registered, st.attended, st.rate + '%']), []);
+        ...d.most.map(courseRow), []);
+      out.push(['Least Attended Training Courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'], ...d.least.map(courseRow), []);
+      out.push(['Employees With the Most Training Courses'], ['Employee', 'Position', 'Training Courses'], ...d.mostTrained.map(employeeRow), []);
+      out.push(['Employees With the Least Training Courses'], ['Employee', 'Position', 'Training Courses'], ...d.leastTrained.map(employeeRow), []);
       out.push(['Training Participation by Position'], ['Position', 'Attendance Records (Present + Late)', 'Employees Who Participated', 'Headcount', 'Participation %'],
         ...d.byPos.map(g => [g.label, g.value, g.participants, g.headcount, pct(g.participants, g.headcount) + '%']), []);
       out.push(['Training Records by Category'], ['Training Category', 'Employee Training Records'], ...d.byCat.map(g => [g.label, g.value]), []);

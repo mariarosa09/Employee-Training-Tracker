@@ -52,7 +52,10 @@
         const headers = rows[i + 1], body = [];
         i += 2;
         while (i < rows.length && rows[i].length) body.push(rows[i++]);
-        const height = 75 + body.length * 22; // heading, header row, one-line rows
+        const cols = widths[headers.length], sum = cols ? cols.reduce((a, b) => a + b, 0) : 1;
+        const linesIn = r => Math.max(1, ...(cols ? r.map((v, c) => doc.wrap(String(v), 8.5, c === 0, cols[c] / sum * (doc.W - doc.M * 2) - 10).length) : []));
+        // Heading and header row, then the rows: 11 for every wrapped line plus the padding.
+        const height = 85 + appCells(body).reduce((h, r) => h + 11 + linesIn(r) * 11.3, 0);
         if (height < pageRoom) doc.ensure(height);
         doc.heading(r[0]);
         doc.table(headers, appCells(body), { widths: widths[headers.length], compact: true });

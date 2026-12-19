@@ -9,7 +9,7 @@
 
   /** Sort choices: [value for Employee.directory, label, icon]. */
   const SORTS = [['name-asc', 'Name (A–Z)', 'user'], ['name-desc', 'Name (Z–A)', 'user'], ['position-asc', 'Position (A–Z)', 'briefcase'],
-    ['trainings-desc', 'Most trainings', 'book'], ['certifications-desc', 'Most certifications', 'award'], ['hired-desc', 'Newest hires', 'calendar']];
+    ['trainings-desc', 'Most trainings', 'book'], ['certifications-desc', 'Most certifications', 'award'], ['hired-desc', 'Newest hires', 'calendar'], ['hired-asc', 'Oldest hires', 'history']];
   /** The other directions, reached from the table headers. */
   const REVERSED = { 'position-desc': 'Position (Z–A)', 'trainings-asc': 'Fewest trainings', 'certifications-asc': 'Fewest certifications' };
 

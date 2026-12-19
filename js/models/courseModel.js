@@ -4,6 +4,7 @@
   const { COURSE_STATUSES, ATT_STATUSES } = App.core.constants;
   const { str, norm, uid, pct, todayISO, uniqSorted, yearOf, byDateDesc, dateKey, sortRows, byText } = App.core.utils;
   const db = () => App.models.store.db;
+  const byStart = (a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
 
   const Course = {
     normalize(c) {
@@ -60,6 +61,20 @@
       if (!date) return 'Upcoming';
       const t = todayISO();
       return date > t ? 'Upcoming' : date === t ? 'Ongoing' : 'Completed';
+    },
+
+    /** Courses dated in a month ("YYYY-MM"), earliest first. */
+    inMonth(ym) { return db().courses.filter(c => c.date.startsWith(ym)).sort(byStart); },
+    /** Courses still marked Ongoing, held today, or coming up. Cancelled and completed courses are left out. */
+    todayAndUpcoming() {
+      const t = todayISO();
+      return db().courses.filter(c => c.status === 'Ongoing' || (c.status === 'Upcoming' && c.date >= t)).sort(byStart);
+    },
+    /** Finished courses with registered employees who have no attendance mark yet, latest first: [{ c, st }]. */
+    awaitingAttendance() {
+      const t = todayISO();
+      return db().courses.filter(c => c.status === 'Completed' || (c.status === 'Upcoming' && c.date && c.date < t))
+        .map(c => ({ c, st: Course.stats(c) })).filter(x => x.st.unmarked).sort((a, b) => byStart(b.c, a.c));
     },
 
     /** Directory listing with filters and sort. */
