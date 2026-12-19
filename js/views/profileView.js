@@ -130,9 +130,9 @@
 
   /* ---------- Overview ---------- */
   const SECTION_CARDS = [
-    ['resume', 'Resume', 'resume'], ['training', 'Training courses', 'book'], ['experience', 'Project experience', 'briefcase'],
+    ['resume', 'Resume', 'resume'], ['training', 'Training Courses', 'book'], ['experience', 'Project Experience', 'briefcase'],
     ['certifications', 'Certifications', 'award'], ['conferences', 'Conferences', 'mic'], ['organizations', 'Organizations', 'building'],
-    ['projects', 'Special projects', 'star'], ['others', 'Others', 'folder']
+    ['projects', 'Special Projects', 'star'], ['others', 'Others', 'folder']
   ];
   const COUNT_SUBS = { training: 'Courses attended', certifications: 'Credentials earned', conferences: 'Events attended', organizations: 'Memberships', projects: 'Initiatives', experience: 'Sites and work done', others: 'Interests and more' };
   /** Records shown in the overview timeline before "Show all". */
@@ -155,15 +155,15 @@
       </nav>
       <div class="grid-2 overview-grid">
         <section class="card">
-          <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">The ${TIMELINE_LIMIT} most recent records. Filter by record type.</p></div></div>
+          <div class="section-head"><div><h2>Professional Development Timeline</h2><p class="muted small">The ${TIMELINE_LIMIT} most recent records. Filter by record type.</p></div></div>
           ${timelineChips(timelineFilter)}
           <div data-region="timeline"></div>
         </section>
         <section class="card">
-          <div class="section-head"><div><h2>Training by category</h2><p class="muted small">Completed training records.</p></div></div>
+          <div class="section-head"><div><h2>Training by Category</h2><p class="muted small">Completed training records.</p></div></div>
           ${barList(categories, { empty: 'No training records yet.' })}
           <div class="divider"></div>
-          <h2 class="glance-title">Resume at a glance</h2>
+          <h2 class="glance-title">Resume at a Glance</h2>
           <dl class="mini-dl">
             <div><dt>Education</dt><dd>${plural(emp.resume.education.length, 'entry', 'entries')}</dd></div>
             <div><dt>Previous employment</dt><dd>${plural(emp.resume.employment.length, 'record')}</dd></div>
@@ -182,7 +182,7 @@
   /** Full timeline page. */
   function timelinePage(filter) {
     return `<section class="card">
-      <div class="section-head"><div><h2>Professional development timeline</h2><p class="muted small">Every record, newest first. Filter by record type.</p></div></div>
+      <div class="section-head"><div><h2>Professional Development Timeline</h2><p class="muted small">Every record, newest first. Filter by record type.</p></div></div>
       ${timelineChips(filter)}
       <div data-region="timeline"></div></section>`;
   }
@@ -296,15 +296,15 @@
         <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
           <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
         <div class="summary-cards">
-          ${[['user', 'Professional summary', r.summary, 'Not provided yet.'],
-             ['star', 'Career objectives', r.objective, 'Not provided.'],
-             ['briefcase', 'Relevant professional background', r.background, 'Not provided.']].map(([ic, title, text, none]) =>
+          ${[['user', 'Professional Summary', r.summary, 'Not provided yet.'],
+             ['star', 'Career Objectives', r.objective, 'Not provided.'],
+             ['briefcase', 'Relevant Professional Background', r.background, 'Not provided.']].map(([ic, title, text, none]) =>
             resumeCard(ic, title, `<p class="pre${text ? '' : ' muted'}">${text ? esc(text) : none}</p>`)).join('')}
         </div>
       </section>
 
       <section class="card">
-        <div class="section-head"><div><h2>Resume file</h2><p class="muted small">Upload the employee’s existing resume. It is stored in this browser.</p></div></div>
+        <div class="section-head"><div><h2>Resume File</h2><p class="muted small">Upload the employee’s existing resume. It is stored in this browser.</p></div></div>
         ${uploader(r.file)}
       </section>
       <section class="card">

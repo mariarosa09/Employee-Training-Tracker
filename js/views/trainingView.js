@@ -9,7 +9,7 @@
   function page(vm) {
     const s = vm.s;
     return pageHeader('Training Records', 'Manage training courses, registrations, and attendance. Attendance automatically updates each employee’s training history.',
-      iconButton('categories', 'tag', 'Categories') + iconButton('print', 'print', 'Print records') + iconButton('export', 'download', 'Download records')) +
+      iconButton('categories', 'tag', 'Categories') + iconButton('print', 'print', 'Print') + iconButton('export', 'download', 'Export')) +
       `<div class="train-layout">
       <div class="stat-grid stat-grid-4">
         ${kpi('book', 'Training courses', vm.total)}
@@ -84,11 +84,11 @@
     const n = Math.round((dayDate(date) - dayDate(today)) / 864e5);
     return n < 0 ? 'Ongoing' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
   }
-  const upcoming = (list, today, open) => `<h2>Today and upcoming</h2>${list.length
+  const upcoming = (list, today, open) => `<h2>Today and Upcoming</h2>${list.length
     ? courseList(list.map(c => courseItem(c, [timeRange(c), c.venue], badge(whenLabel(c.date, today), c.date <= today ? 'ongoing' : 'upcoming'))), open, 'upcoming')
     : '<p class="muted small">No training courses today or coming up.</p>'}`;
   /** list: [{ c, st }] from Course.awaitingAttendance */
-  const unmarked = (list, open) => `<h2>Attendance not marked</h2>${list.length
+  const unmarked = (list, open) => `<h2>Attendance Not Marked</h2>${list.length
     ? `<p class="muted small">Finished training courses that still need attendance. Select one to mark it.</p>` +
       courseList(list.map(({ c, st }) => courseItem(c, [fmtDate(c.date), c.venue], badge(`${st.unmarked} of ${st.registered} left`, 'late'))), open, 'unmarked')
     : '<p class="muted small">Attendance is marked for every finished training course.</p>'}`;

@@ -495,7 +495,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); c
   text-align: left; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
   font-weight: 700; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap;
 }
-.table td { padding: 12px 16px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+.table td { padding: 10px 16px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background .15s var(--ease); }
 .table tbody tr:hover td { background: var(--row-hover); }
@@ -673,10 +673,10 @@ a.meta-item:hover { color: var(--accent-strong); }
 .ring-label span { font-size: .75rem; color: var(--muted); }
 .ms-val { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ms-lbl { font-size: .75rem; color: var(--muted); font-weight: 650; }
-.seg-present { background: var(--st-green-fill); }
-.seg-late { background: #f59e0b; }
-.seg-excused { background: var(--st-slate-fill); }
-.seg-absent { background: var(--st-red-fill); }
+.seg-present { background: var(--ch-present); }
+.seg-late { background: var(--ch-late); }
+.seg-excused { background: var(--ch-excused); }
+.seg-absent { background: var(--ch-absent); }
 .seg-not-marked { background: var(--line-strong); }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
@@ -1259,7 +1259,7 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
 .doc-page .stat-card { min-height: 0; }
 
 /* ---------- Resume: icon-only add buttons, drag-and-drop upload, file card ---------- */
-.icon-btn.icon-add { width: 38px; height: 38px; background: var(--accent); color: #fff; border-radius: 10px; box-shadow: var(--shadow-btn); }
+.icon-btn.icon-add { width: 42px; height: 42px; background: var(--accent); color: #fff; border-radius: 10px; box-shadow: var(--shadow-btn); }
 .icon-btn.icon-add:hover { background: var(--accent-hover); color: #fff; }
 .icon-btn.icon-add .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .tip[data-tip]:is(.icon-add, .fc-actions .icon-btn)::after { bottom: auto; top: calc(100% + 8px); transform: translate(-50%, -4px); }
@@ -1728,13 +1728,11 @@ input[type=checkbox] { accent-color: var(--accent); }
   :is(.train-layout, .hist-layout, .course-layout) [data-region="rows"] { container-type: inline-size; }
   @container (max-width: 1010px) {
     .course-table th:first-child { width: 50%; }
-    .course-table td { padding-top: 9px; padding-bottom: 9px; }
     .course-table .narrow-only { display: block; }
     .course-table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(7)) { display: none; }
     .course-table td:nth-child(3) { white-space: nowrap; }
     .hist-table .narrow-only, .att-table .narrow-only { display: block; }
     .hist-table :is(th, td):is(:nth-child(2), :nth-child(5)) { display: none; }
-    .hist-table td { padding-top: 9px; padding-bottom: 9px; }
     .hist-table .narrow-only .link-btn { color: var(--muted); text-align: left; }
     .hist-table td:nth-child(4) { white-space: nowrap; }
     .att-table :is(th, td):nth-child(3) { display: none; }
@@ -1788,7 +1786,15 @@ input[type=checkbox] { accent-color: var(--accent); }
 .ch-values, .ch-num, .ch-heat, .ch-lolli, .ch-tick { font-variant-numeric: tabular-nums; }
 .ch-plot { padding: 20px 0 0 28px; }
 .ch-area { position: relative; height: 200px; }
-@media (min-width: 901px) { .grid-wide .ch-area { height: 270px; } }
+@media (min-width: 901px) {
+  .grid-wide .ch-area { height: 270px; }
+  /* The ring grows with the card, so the results card has no empty area beside the taller chart. */
+  .grid-wide > .card:has(.ch-donut) { display: flex; flex-direction: column; }
+  .grid-wide .ch-donut { flex: 1; flex-flow: column nowrap; align-items: stretch; }
+  .grid-wide .ch-ring { flex: 1 1 150px; width: auto; min-height: 150px; }
+  .grid-wide .ch-ring svg { position: absolute; inset: 0; height: 100%; }
+  .grid-wide .ch-values { flex: none; }
+}
 .ch-tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
 .ch-tick b { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 8px; font-size: .74rem; font-weight: 500; color: var(--muted); }
 .ch-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -1817,7 +1823,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .ch-lolli strong { text-align: right; }
 .ch-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .card-top { min-height: 36px; margin-bottom: 4px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.card-top h2 { min-width: 0; }
+.card-top h2 { min-width: 0; font-size: 1.14rem; }
 .seg-sm { flex: none; margin-top: -6px; }
 .seg-sm button { padding: 6px 14px; font: 650 .82rem/1.3 inherit; font-family: inherit; }
 .ch-stem { display: block; padding-right: 6px; }
@@ -1922,10 +1928,12 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
   .train-layout > .stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .train-layout .stat-card { padding: 14px 16px; }
   .train-layout .kpi-ico { display: none; }
-  .train-layout :is(.train-cal, .train-side > .card) { padding: 18px; }
+  .train-layout :is(.train-cal, .train-side > .card), .course-layout :is(.course-info, .course-sum) { padding: 20px; }
   .train-layout .cal-day { height: 38px; }
   .train-cal .cal-head { gap: 0; }
-  .train-cal .cal-head h2 { font-size: 1rem; white-space: nowrap; }
+  .train-cal .cal-head h2 { white-space: nowrap; letter-spacing: -.02em; }
+  .train-cal .cal-head .icon-btn { flex: none; }
+  .train-cal .cal-head .btn { padding-inline: 8px; }
   .train-side .tr-item { align-items: flex-start; flex-wrap: wrap; }
   .train-side .tr-main { flex-basis: 150px; }
   .train-side .tr-item .badge { margin-left: 58px; }

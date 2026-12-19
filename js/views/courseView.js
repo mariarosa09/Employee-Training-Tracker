@@ -20,7 +20,7 @@
           <div class="course-badges"><span class="tag">${esc(c.category)}</span>${statusBadge(c.status)}${sampleTag(c.isSample)}</div></div>
         <div class="profile-actions">
           ${iconButton('edit', 'edit', 'Edit course')}
-          ${iconButton('export', 'download', 'Download attendance list')}
+          ${iconButton('export', 'download', 'Export attendance list')}
           ${iconButton('print', 'print', 'Print attendance list')}
           ${iconButton('history', 'history', 'Attendance history')}
           ${iconButton('delete', 'trash', 'Delete course', ' danger')}
