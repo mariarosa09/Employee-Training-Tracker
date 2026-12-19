@@ -15,7 +15,7 @@
         ${kpi('book', 'Training courses', vm.total)}
         ${kpi('calendar', 'Upcoming', vm.upcoming)}
         ${kpi('check', 'Completed', vm.completed)}
-        ${kpi('chart', 'Overall attendance rate', vm.rate + '%', `<span class="muted small">${vm.totals.attended} attended of ${vm.totals.registered} registrations</span>`)}
+        ${kpi('chart', 'Overall attendance rate', vm.rate + '%', `<span class="muted small">${vm.totals.attended} of ${vm.totals.marked} marked records</span>`)}
       </div>
       <section class="card table-card">
         <div class="toolbar">
@@ -107,7 +107,7 @@
           <td data-label="Status">${statusBadge(c.status)}</td>
           <td data-label="Registered" class="num">${st.registered}</td>
           <td data-label="Attended" class="num">${st.attended}</td>
-          <td data-label="Attendance"><div class="mini-progress" title="${st.rate}% attended"><div style="width:${st.rate}%"></div></div><span class="small">${st.marked ? st.rate + '%' : '<span class="muted">Not taken</span>'}</span><div class="muted small narrow-only">${st.attended} of ${st.registered}</div></td>
+          <td data-label="Attendance"><div class="mini-progress" title="${st.rate}% attended"><div style="width:${st.rate}%"></div></div><span class="small">${st.marked ? st.rate + '%' : '<span class="muted">Not taken</span>'}</span><div class="muted small narrow-only">${st.marked ? `${st.attended} of ${st.marked} marked` : `${st.registered} registered`}</div></td>
           <td class="col-actions">${rowMenu(c.id, c.title)}</td>
         </tr>`).join('')}</tbody></table></div>${pager(pg, 'courses')}`;
   }

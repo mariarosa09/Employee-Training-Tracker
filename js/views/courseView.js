@@ -8,23 +8,16 @@
   const notFound = () => backLink('#/training', 'Training Records') +
     emptyState('Training course not found', 'It may have been deleted.', '<a class="btn btn-primary" href="#/training">Back to Training Records</a>', { icon: 'book', level: 1 });
 
+  /** One line of the Training Information card; left out when it has no value. */
+  const info = (ic, label, value) => (value ? `<div><dt>${icon(ic)}${label}</dt><dd>${esc(value)}</dd></div>` : '');
+
   /** vm: { c, af, positions, activeFilters } */
   function page({ c, af, positions, activeFilters }) {
     return `
       ${backLink('#/training', 'Training Records')}
-      <section class="card course-head">
-        <div class="course-head-main">
-          <div class="course-badges"><span class="tag">${esc(c.category)}</span>${statusBadge(c.status)}${sampleTag(c.isSample)}</div>
-          <h1>${esc(c.title)}</h1>
-          <div class="course-meta">
-            <span>${icon('calendar')}${esc(fmtDate(c.date))}</span>
-            ${timeRange(c) ? `<span>${icon('clock')}${esc(timeRange(c))}</span>` : ''}
-            ${c.venue ? `<span>${icon('pin')}${esc(c.venue)}</span>` : ''}
-            ${c.provider ? `<span>${icon('building')}${esc(c.provider)}</span>` : ''}
-          </div>
-          ${c.description ? `<p class="course-desc pre">${esc(c.description)}</p>` : ''}
-          ${c.notes ? `<p class="course-notes"><strong>Notes:</strong> ${esc(c.notes)}</p>` : ''}
-        </div>
+      <header class="course-head">
+        <div class="course-head-main"><h1>${esc(c.title)}</h1>
+          <div class="course-badges"><span class="tag">${esc(c.category)}</span>${statusBadge(c.status)}${sampleTag(c.isSample)}</div></div>
         <div class="profile-actions">
           ${iconButton('edit', 'edit', 'Edit course')}
           ${iconButton('export', 'download', 'Download attendance list')}
@@ -32,10 +25,16 @@
           ${iconButton('history', 'history', 'Attendance history')}
           ${iconButton('delete', 'trash', 'Delete course', ' danger')}
         </div>
+      </header>
+      <div class="course-layout">
+      <section class="card course-info"><h2>Training Information</h2>
+        <dl>${info('calendar', 'Date', fmtDate(c.date))}${info('clock', 'Time', timeRange(c))}${info('pin', 'Venue', c.venue)}${info('building', 'Provider', c.provider)}</dl>
+        ${c.description ? `<p class="course-desc pre">${esc(c.description)}</p>` : ''}
+        ${c.notes ? `<p class="course-notes"><strong>Notes:</strong> ${esc(c.notes)}</p>` : ''}
       </section>
-      <section class="card" data-region="summary" aria-live="polite"></section>
+      <section class="card course-sum" data-region="summary" aria-live="polite"></section>
       <section class="card table-card">
-        <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each registered employee, then save. Present and Late count as attended and are added to the employee’s training records.</p></div>
+        <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each employee, then save. Present and Late are added to their training records.</p></div>
           <button type="button" class="btn btn-secondary" data-action="registrants">${icon('users')}<span>Manage registrants (${c.registered.length})</span></button></div>
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search name or position', af.q)}
@@ -48,30 +47,20 @@
         <div class="bulk-bar" data-region="bulk"></div>
         <div data-region="rows"></div>
       </section>
+      </div>
       <div class="save-bar" data-region="savebar" hidden></div>`;
   }
 
   function summary(st, dirty) {
-    const segs = [['Present', st.Present], ['Late', st.Late], ['Excused', st.Excused], ['Absent', st.Absent], ['Not marked', st.unmarked]];
-    const R = 34, C = 2 * Math.PI * R;
-    return `<div class="section-head"><div><h2>Attendance Summary</h2><p class="muted small">${dirty ? '<strong class="warn-text">Preview includes unsaved changes.</strong>' : 'Attendance rate counts Present and Late.'}</p></div></div>
+    const counts = [['Present', st.Present], ['Late', st.Late], ['Excused', st.Excused], ['Absent', st.Absent], ['Not marked', st.unmarked]];
+    const R = 34, C = 2 * Math.PI * R, rate = st.marked ? st.rate + '%' : '0';
+    return `<h2>Attendance Summary</h2><p class="muted small">${dirty ? '<strong class="warn-text">Preview includes unsaved changes.</strong>' : `${st.marked} of ${st.registered} registered employees marked.`}</p>
       <div class="summary-layout">
-        <div class="ring-wrap" role="img" aria-label="Attendance rate ${st.rate} percent">
+        <div class="ring-wrap" role="img" aria-label="${st.marked ? `Attendance rate ${rate} of marked employees` : 'No attendance marked yet'}">
           <svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="${R}" class="ring-bg"/>${st.rate > 0 ? `<circle cx="40" cy="40" r="${R}" class="ring-fg" stroke-dasharray="${(st.rate / 100) * C} ${C}" transform="rotate(-90 40 40)"/>` : ''}</svg>
-          <div class="ring-label"><strong>${st.rate}%</strong><span>attended</span></div>
+          <div class="ring-label"><strong>${rate}</strong><span>${st.marked ? 'attended' : 'marked'}</span></div>
         </div>
-        <div class="summary-main">
-          <div class="mini-stats">
-            <div><span class="ms-val">${st.registered}</span><span class="ms-lbl">Registered</span></div>
-            <div><span class="ms-val">${st.Present}</span><span class="ms-lbl">Present</span></div>
-            <div><span class="ms-val">${st.Absent}</span><span class="ms-lbl">Absent</span></div>
-            <div><span class="ms-val">${st.Late}</span><span class="ms-lbl">Late</span></div>
-            <div><span class="ms-val">${st.Excused}</span><span class="ms-lbl">Excused</span></div>
-            <div><span class="ms-val">${st.unmarked}</span><span class="ms-lbl">Not marked</span></div>
-          </div>
-          <div class="stack-bar" aria-hidden="true">${st.registered ? segs.filter(x => x[1]).map(([k, v]) => `<div class="seg-${slug(k)}" style="width:${(v / st.registered) * 100}%" title="${k}: ${v}"></div>`).join('') : ''}</div>
-          <div class="stack-legend">${segs.map(([k, v]) => `<span><i class="dot seg-${slug(k)}"></i>${k} ${v}${st.registered ? ` (${pct(v, st.registered)}%)` : ''}</span>`).join('')}</div>
-        </div>
+        <ul class="sum-list">${counts.map(([k, v]) => `<li><i class="dot seg-${slug(k)}"></i><span>${k}</span><strong>${v}</strong><span class="muted">${k !== 'Not marked' && st.marked ? pct(v, st.marked) + '%' : ''}</span></li>`).join('')}</ul>
       </div>`;
   }
 
@@ -79,10 +68,10 @@
     if (!count) return '';
     return `<label class="check-label"><input type="checkbox" data-selall ${allSelected ? 'checked' : ''}> Select all shown</label>
       <span class="muted small">${selectedCount} selected</span>
+      <button type="button" class="btn btn-sm btn-secondary" data-allpresent title="Marks every employee shown who is not yet marked">${icon('check')}<span>Mark unmarked shown as Present</span></button>
       <div class="bulk-actions">
         <span class="small">Mark selected:</span>
         ${ATT_STATUSES.map(s => `<button type="button" class="btn btn-sm btn-ghost st-btn-${slug(s)}" data-bulk="${s}" ${selectedCount ? '' : 'disabled'}>${s}</button>`).join('')}
-        <button type="button" class="btn btn-sm btn-secondary" data-allpresent title="Marks every employee shown who is not yet marked">${icon('check')}<span>Mark unmarked shown as Present</span></button>
       </div>`;
   }
 
@@ -94,7 +83,7 @@
       <thead><tr><th class="col-check"><span class="sr-only">Select</span></th>${sortTh('name', 'Employee', s)}${sortTh('position', 'Position', s)}${sortTh('status', 'Attendance Status', s)}</tr></thead>
       <tbody>${list.map(({ e, cur, changed, selected }) => `<tr class="${changed ? 'changed' : ''}">
           <td class="col-check"><label class="check-hit"><input type="checkbox" data-sel="${esc(e.id)}" ${selected ? 'checked' : ''} aria-label="Select ${esc(e.name)}"></label></td>
-          <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a><span class="changed-tag${changed ? '' : ' is-off'}">Unsaved</span></div></div></td>
+          <td data-label="Employee"><div class="person">${avatar(e, 'sm')}<div><a class="strong-link" href="#/employee/${esc(e.id)}/training">${esc(e.name)}</a><span class="changed-tag${changed ? '' : ' is-off'}">Unsaved</span><div class="muted small narrow-only">${esc(e.position)}</div></div></div></td>
           <td data-label="Position">${esc(e.position)}</td>
           <td data-label="Attendance"><div class="att-seg" role="radiogroup" aria-label="Attendance for ${esc(e.name)}">
             ${ATT_STATUSES.map((s, i) => `<button type="button" role="radio" aria-checked="${cur === s}" tabindex="${cur === s || (!cur && !i) ? 0 : -1}" class="att-btn att-${slug(s)}${cur === s ? ' on' : ''}" data-mark="${s}" data-emp="${esc(e.id)}">${s}</button>`).join('')}

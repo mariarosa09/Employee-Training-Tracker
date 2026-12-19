@@ -12,8 +12,8 @@
 
   /** Ring of attendance parts with a figure in the middle and every value listed beside it. */
   function donut(o, value, label) {
-    const list = partsOf(o), total = list.reduce((a, x) => a + x[1], 0);
-    if (!total) return none('No registrations yet.');
+    const list = partsOf(o).filter(([k, v]) => v || k !== 'Not marked'), total = list.reduce((a, x) => a + x[1], 0);
+    if (!total) return none('No attendance recorded yet.');
     const R = 60, C = 2 * Math.PI * R, shown = list.filter(x => x[1]), gap = shown.length > 1 ? 3 : 0;
     let at = 0;
     const arcs = shown.map(([k, v]) => {

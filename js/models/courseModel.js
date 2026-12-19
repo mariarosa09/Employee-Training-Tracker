@@ -51,7 +51,7 @@
       c.registered.forEach(id => { const st = att[id]; if (ATT_STATUSES.includes(st)) s[st]++; else s.unmarked++; });
       s.attended = s.Present + s.Late;
       s.marked = s.registered - s.unmarked;
-      s.rate = pct(s.attended, s.registered);
+      s.rate = pct(s.attended, s.marked); // of marked records, so employees not marked yet do not lower it
       return s;
     },
     totals() {

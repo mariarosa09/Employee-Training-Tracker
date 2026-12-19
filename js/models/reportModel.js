@@ -60,7 +60,7 @@
         return Array.from({ length: 12 }, (_, i) => {
           const t = new Date(y, m - 12 + i, 1), key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`;
           const inMonth = held.filter(x => x.c.date.startsWith(key));
-          return { key, courses: inMonth.length, attended: inMonth.reduce((a, x) => a + x.st.attended, 0), registered: inMonth.reduce((a, x) => a + x.st.registered, 0) };
+          return { key, courses: inMonth.length, attended: inMonth.reduce((a, x) => a + x.st.attended, 0), marked: inMonth.reduce((a, x) => a + x.st.marked, 0) };
         });
       })();
       const periods = year ? ['Q1', 'Q2', 'Q3', 'Q4'].concat(catPeriods['No date'] ? ['No date'] : []) : Object.keys(catPeriods).sort();
@@ -72,7 +72,7 @@
         o.courses++; ATT_STATUSES.forEach(k => { o[k] += st[k]; });
       });
       return {
-        courses, totals, marked, attended, rate: pct(attended, totals.registered),
+        courses, totals, marked, attended, rate: pct(attended, marked),
         conducted: courses.filter(c => c.status === 'Completed' || c.status === 'Ongoing').length,
         most: held.filter(x => x.st.attended).sort((a, b) => b.st.attended - a.st.attended || b.st.rate - a.st.rate).slice(0, TOP),
         least: [...held].sort((a, b) => a.st.attended - b.st.attended || a.st.rate - b.st.rate).slice(0, TOP),
@@ -101,7 +101,7 @@
         ['Training courses (in scope)', d.courses.length], ['Training courses conducted (Completed or Ongoing)', d.conducted],
         ['Total registrations', d.totals.registered], ['Total employee attendance records (marked)', d.marked],
         ['Attended (Present + Late)', d.attended], ['Present', d.totals.Present], ['Late', d.totals.Late], ['Absent', d.totals.Absent], ['Excused', d.totals.Excused],
-        ['Overall attendance rate', d.rate + '%'], []);
+        ['Overall attendance rate (of marked records)', d.rate + '%'], []);
       out.push(['Most Attended Training Courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'],
         ...d.most.map(courseRow), []);
       out.push(['Least Attended Training Courses'], ['Training Course', 'Category', 'Date', 'Registered', 'Attended', 'Attendance %'], ...d.least.map(courseRow), []);
@@ -174,7 +174,7 @@
         return {
           title: 'Training Course Records', filterText, filename: `training-courses-${todayISO()}.csv`,
           headers: ['Training Course', 'Training Category', 'Description', 'Provider / Organizer', 'Training Date', 'Start Time', 'End Time', 'Venue', 'Training Status', 'Registered', 'Present', 'Late', 'Absent', 'Excused', 'Not Marked', 'Attendance %', 'Notes'],
-          rows: list.map(c => { const st = Course().stats(c); return [c.title, c.category, c.description, c.provider, c.date, fmtTime(c.start), fmtTime(c.end), c.venue, c.status, st.registered, st.Present, st.Late, st.Absent, st.Excused, st.unmarked, st.rate + '%', c.notes]; })
+          rows: list.map(c => { const st = Course().stats(c); return [c.title, c.category, c.description, c.provider, c.date, fmtTime(c.start), fmtTime(c.end), c.venue, c.status, st.registered, st.Present, st.Late, st.Absent, st.Excused, st.unmarked, st.marked ? st.rate + '%' : '', c.notes]; })
         };
       }
       if (o.type === 'course') {

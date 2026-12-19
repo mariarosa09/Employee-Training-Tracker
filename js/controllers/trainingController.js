@@ -95,7 +95,7 @@
         s, total: all.length,
         upcoming: all.filter(c => c.status === 'Upcoming').length,
         completed: all.filter(c => c.status === 'Completed').length,
-        totals, rate: pct(totals.attended, totals.registered),
+        totals, rate: pct(totals.attended, totals.marked),
         cats: Course.allCategoryNames(), years: Course.years(),
         filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
