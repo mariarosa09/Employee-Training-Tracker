@@ -145,6 +145,7 @@
         values: c || { status: 'Upcoming' },
         submitLabel: isNew ? 'Add Training Course' : 'Save Changes',
         resolveCategory: n => Course.ensureCategory(n),
+        exists: isNew ? undefined : () => Course.all().includes(c),
         onReady(form) {
           if (!isNew) return;
           form.elements.date.addEventListener('change', () => { form.elements.status.value = Course.suggestStatus(form.elements.date.value); });
@@ -153,13 +154,13 @@
           if (Course.findDuplicate(d, c)) return { key: 'title', msg: 'A training course with this title is already scheduled on that date.' };
           if (isNew) {
             const nc = Course.create(d);
-            Store.save();
+            if (!Store.save()) return false;
             toast('Training course added. Next, choose the registered employees.');
             Router.go('#/course/' + nc.id);
             setTimeout(() => C().course.openRegistrants(nc), 120);
           } else {
             Course.update(c, d);
-            Store.save();
+            if (!Store.save()) return false;
             toast('Training course updated. Linked employee training records were refreshed.');
             Router.route();
           }
@@ -177,8 +178,8 @@
       });
       if (!ok) return;
       M().course.remove(c);
+      if (!M().store.save()) return;
       C().state.dropCourse(c.id);
-      M().store.save();
       toast('Training course deleted.');
       if (location.hash.startsWith('#/course/')) C().router.go('#/training'); else C().router.route();
     },
@@ -196,7 +197,9 @@
         const v = input.value.trim();
         if (!v) return input.focus();
         if (Course.categoryExists(v)) return toast('That category already exists.', 'warn');
-        Course.addCategory(v); Store.save(); input.value = ''; draw(); toast(`Category “${v}” added.`);
+        Course.addCategory(v);
+        if (!Store.save()) return;
+        input.value = ''; draw(); toast(`Category “${v}” added.`);
       };
       $('[data-addcat]', m.el).addEventListener('click', addCat);
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
@@ -206,10 +209,12 @@
           const old = Course.categories()[+ren.dataset.ren];
           return V().modal.form({
             title: 'Rename Category', size: 'sm', values: { name: old }, fields: [{ key: 'name', label: 'Category name', required: true, full: true }],
+            exists: () => Course.categories().includes(old),
             onSubmit(d) {
               if (d.name !== old && Course.categoryExists(d.name, old)) return 'Another category already uses that name.';
               Course.renameCategory(old, d.name);
-              Store.save(); draw(); toast('Category renamed everywhere it is used.');
+              if (!Store.save()) return false;
+              draw(); toast('Category renamed everywhere it is used.');
               if (!location.hash.startsWith('#/employee')) C().router.route();
             }
           });
@@ -225,7 +230,8 @@
           });
           if (!ok) return;
           Course.deleteCategory(cat);
-          Store.save(); draw(); toast('Category deleted.');
+          if (!Store.save()) return;
+          draw(); toast('Category deleted.');
           C().router.route();
         }
       });

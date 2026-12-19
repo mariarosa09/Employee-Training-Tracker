@@ -3,6 +3,25 @@
   'use strict';
   const { STORAGE_KEY, DEFAULT_CATEGORIES, ATT_STATUSES } = App.core.constants;
 
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  /**
+   * Give `old` the content of `next` while keeping the objects already in use (matched by id), so an open
+   * page or form keeps working on live records instead of on copies that are no longer saved.
+   */
+  function mergeInto(old, next) {
+    if (Array.isArray(old) && Array.isArray(next)) {
+      const byId = new Map(old.filter(x => isObj(x) && x.id).map(x => [x.id, x]));
+      const items = next.map(x => (isObj(x) && byId.has(x.id) ? mergeInto(byId.get(x.id), x) : x));
+      old.length = 0;
+      items.forEach(x => old.push(x));
+      return old;
+    }
+    if (!isObj(old) || !isObj(next)) return next;
+    Object.keys(old).forEach(k => { if (!(k in next)) delete old[k]; });
+    Object.keys(next).forEach(k => { old[k] = mergeInto(old[k], next[k]); });
+    return old;
+  }
+
   const Store = {
     db: null,
     storageOK: true,
@@ -66,10 +85,22 @@
     },
     resetToSample() { this.replace(App.models.sampleData.build()); },
 
-    save() {
-      if (!this.storageOK) return false;
+    /** Take over data saved elsewhere (another tab, or the last saved state) without replacing the records in use. */
+    adopt(data) {
+      mergeInto(this.db, data);
+      App.models.attendance.syncAll();
+    },
+
+    /**
+     * Save everything. If the browser refuses (storage full), the unsaved change is undone, so the screen never
+     * shows data that would be gone after a reload, and false is returned. `quiet` leaves the message to the caller.
+     * Without any browser storage the data lives until the page closes (announced at startup), which counts as saved.
+     */
+    save(quiet = false) {
+      if (!this.storageOK) return true;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db)); return true; } catch (e) {
-        if (this.onSaveError) this.onSaveError('Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
+        try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) this.adopt(this.normalize(JSON.parse(raw))); } catch (_) { /* keep what is in memory */ }
+        if (!quiet && this.onSaveError) this.onSaveError('Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
         return false;
       }
     },

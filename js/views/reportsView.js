@@ -55,7 +55,7 @@
           ? C().line(months, 'Employees who attended', 'No attendance recorded yet.')
           : C().columns(d.byYear.filter(([, o]) => o.Present + o.Late + o.Absent + o.Excused).map(([y, o]) => ({ label: y, sub: `${plural(o.courses, 'course')} · ${pct(o.Present + o.Late, o.Present + o.Late + o.Absent + o.Excused)}% attended`, parts: o })), 'No attendance recorded yet.'),
           choose('trend', 'Show attendance by', [['month', 'Month'], ['year', 'Year']]))}
-        ${card('Attendance Results', `${plural(d.marked, 'marked record')} in ${plural(d.courses.length, 'training course')}, ${d.conducted} conducted.${unmarked ? ` ${plural(unmarked, 'registration is', 'registrations are')} not marked yet.` : ''}`, C().donut(d.totals, d.rate + '%', 'attended'))}
+        ${card('Attendance Results', `${plural(d.marked, 'marked record')} in ${plural(d.courses.length, 'training course')}, ${d.conducted} conducted.${unmarked ? ` ${plural(unmarked, 'registration is', 'registrations are')} not marked yet.` : ''}${d.cancelled ? ` ${plural(d.cancelled, 'cancelled course is', 'cancelled courses are')} not counted.` : ''}`, C().donut(d.totals, d.rate + '%', 'attended'))}
       </div>
       <div class="grid-2">
         ${card(`${most ? 'Most' : 'Least'} Attended Courses`, most ? 'A longer bar means more registered employees.' : 'Only courses with attendance marked.', C().stacked(courseRows(most ? d.most : d.least), courseMax, 'No attendance recorded yet.'),

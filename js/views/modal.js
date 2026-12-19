@@ -210,8 +210,9 @@
    * Generic form dialog. onSubmit(data, modal) may return an error (string or {key,msg}),
    * false to keep the dialog open, or anything else to close it.
    * `resolveCategory(name)` (optional) maps typed category names to stored ones.
+   * `exists()` (optional) is false once the edited record is gone, e.g. deleted in another tab.
    */
-  function form({ title, fields, values = {}, submitLabel = 'Save', size = '', intro = '', onSubmit, onReady, resolveCategory }) {
+  function form({ title, fields, values = {}, submitLabel = 'Save', size = '', intro = '', onSubmit, onReady, resolveCategory, exists }) {
     const body = `<form class="form" novalidate>
         ${intro ? `<p class="form-intro">${intro}</p>` : ''}
         <div class="form-grid">${fields.map(f => fieldHTML(f, values[f.key])).join('')}</div>
@@ -241,6 +242,7 @@
       const data = readFields(formEl, fields);
       const err = validateFields(fields, data);
       if (err) return showErr(err);
+      if (exists && !exists()) return showErr('This record was deleted in another tab, so it can no longer be changed.');
       busy = true;
       try {
         if (resolveCategory) fields.forEach(f => { if (f.type === 'category' && data[f.key]) data[f.key] = resolveCategory(data[f.key]); });

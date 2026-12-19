@@ -794,6 +794,8 @@ a.meta-item:hover { color: var(--accent-strong); }
 .modal-body { position: relative; padding: 20px 22px; overflow-y: auto; overscroll-behavior: contain; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line-2); flex-wrap: wrap; background: var(--surface-2); border-radius: 0 0 20px 20px; }
 .confirm-msg p { margin-bottom: 8px; }
+.confirm-msg ul { margin: 0 0 12px; padding-left: 20px; }
+.confirm-msg li { margin-bottom: 4px; overflow-wrap: anywhere; }
 .confirm-list { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: .9rem; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.985); } }

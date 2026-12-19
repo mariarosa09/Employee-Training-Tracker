@@ -54,8 +54,9 @@
       s.rate = pct(s.attended, s.marked); // of marked records, so employees not marked yet do not lower it
       return s;
     },
+    /** Attendance of every course that was not cancelled. */
     totals() {
-      return db().courses.reduce((a, c) => { const st = Course.stats(c); a.marked += st.marked; a.attended += st.attended; a.registered += st.registered; return a; }, { marked: 0, attended: 0, registered: 0 });
+      return db().courses.filter(c => c.status !== 'Cancelled').reduce((a, c) => { const st = Course.stats(c); a.marked += st.marked; a.attended += st.attended; a.registered += st.registered; return a; }, { marked: 0, attended: 0, registered: 0 });
     },
     suggestStatus(date) {
       if (!date) return 'Upcoming';

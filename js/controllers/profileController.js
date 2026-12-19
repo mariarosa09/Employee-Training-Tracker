@@ -10,6 +10,8 @@
   const save = () => M().store.save();
   const toast = (...a) => V().components.toast(...a);
   const refresh = () => C().router.route();
+  let shown = null; // the employee whose profile is open
+  const isListed = emp => M().employee.all().includes(emp);
 
   /** Move a section's floating Add button to the page root so it stays fixed while the page animates in. */
   function mountFab(body) {
@@ -20,8 +22,10 @@
 
   /* ---------- Generic sub-record add / edit / delete ---------- */
   /** values: form values when they differ from the item. prepare(data, item): last changes before saving. store(data): replaces the default saving. */
-  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories, values, prepare, store }) {
+  function editSubRecord({ list, item, fields, singular, dupCheck, intro, size, withCategories, values, prepare, store, exists }) {
+    const owner = shown;
     V().modal.form({
+      exists: () => isListed(owner) && (exists ? exists() : !item || list.includes(item)),
       title: (item ? 'Edit ' : 'Add ') + singular, fields, values: values || item || {}, intro, size,
       submitLabel: item ? 'Save Changes' : 'Add ' + singular,
       resolveCategory: withCategories ? n => M().course.ensureCategory(n) : undefined,
@@ -29,7 +33,7 @@
         if (dupCheck) { const msg = dupCheck(d, item); if (msg) return msg; }
         if (prepare) prepare(d, item);
         if (store) store(d); else if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
-        save();
+        if (!save()) return false;
         toast(`${singular} ${item ? 'updated' : 'added'}.`);
         refresh();
       }
@@ -40,7 +44,7 @@
     const ok = await V().modal.confirm({ title: `Delete ${singular}?`, danger: true, confirmLabel: 'Delete', message: `<p>Delete <strong>${esc(label)}</strong>?${note ? ' ' + esc(note) : ''} This cannot be undone.</p>` });
     if (!ok) return;
     M().employee.removeRecord(list, item);
-    save();
+    if (!save()) return;
     toast(`${singular[0].toUpperCase() + singular.slice(1)} deleted.`);
     refresh();
   }
@@ -63,6 +67,7 @@
       values: rec ? { ...rec, attendance: rec.attendance || 'Present' } : { attendance: 'Present' },
       submitLabel: rec ? 'Save Changes' : 'Add Training Record',
       resolveCategory: n => Course.ensureCategory(n),
+      exists: () => isListed(emp) && (!rec || emp.trainings.includes(rec)),
       onReady(form) {
         form.elements.courseId.addEventListener('change', () => {
           const c = Course.byId(form.elements.courseId.value);
@@ -90,8 +95,8 @@
         }
         const r = Att.saveTrainingRecord(emp, rec, d, updateCourse);
         if (!r.ok) return r.key ? { key: r.key, msg: r.msg } : r.msg;
+        if (!save()) return false;
         r.changedCourses.forEach(id => C().state.syncDraft(id, emp.id));
-        save();
         if (r.linked) toast(r.existed ? 'This course was already in the employee’s records, so the existing record was updated.' : 'Training record saved and synced with the course attendance.');
         else toast(r.unlinked ? 'Record unlinked from the course and saved as a manual entry.' : `Training record ${rec ? 'updated' : 'added'}.`);
         refresh();
@@ -108,8 +113,8 @@
     });
     if (!ok) return;
     const courseId = M().attendance.deleteTrainingRecord(emp, rec);
+    if (!save()) return;
     if (courseId) C().state.syncDraft(courseId, emp.id);
-    save();
     toast('Training record deleted.');
     refresh();
   }
@@ -199,7 +204,7 @@
         if (!o) return;
         Emp.updateRecord(o, { status: sel.value });
         sel.className = 'inline-select ' + V().profile.orgStatusClass(o.status);
-        save();
+        if (!save()) return;
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
       const sortMenu = V().menu.attachSort($('[data-action="sort"]', body), {
@@ -248,7 +253,8 @@
                 { key: 'summary', label: 'Professional summary', type: 'textarea', rows: 4, full: true, help: 'Also shown on the directory card.' },
                 { key: 'objective', label: 'Career objectives (optional)', type: 'textarea', full: true },
                 { key: 'background', label: 'Relevant professional background', type: 'textarea', rows: 4, full: true }],
-              onSubmit(d) { Emp.updateRecord(r, d); save(); toast('Professional summary saved.'); refresh(); }
+              exists: () => isListed(emp),
+              onSubmit(d) { Emp.updateRecord(r, d); if (!save()) return false; toast('Professional summary saved.'); refresh(); }
             });
           }
           if (a === 'add-edu') return editSubRecord(sub('edu'));
@@ -264,7 +270,7 @@
           }
           if (a === 'rmfile') {
             if (await V().modal.confirm({ title: 'Remove resume file?', danger: true, confirmLabel: 'Remove', message: `<p>Remove <strong>${esc(r.file.name)}</strong> from this profile?</p>` })) {
-              Emp.setResumeFile(emp, null); save(); toast('Resume file removed.'); refresh();
+              Emp.setResumeFile(emp, null); if (!save()) return; toast('Resume file removed.'); refresh();
             }
             return;
           }
@@ -431,7 +437,7 @@
         rows.innerHTML = P.otherCards(shown, pg);
       };
       const open = (item, cat) => editSubRecord({
-        item, singular: 'Entry',
+        item, singular: 'Entry', exists: () => !item || !!find(item.id),
         fields: item ? fields : fields.map(f => f.key === 'category' ? { ...f, default: cat || 'Hobby' } : f),
         dupCheck: d => Emp.otherDuplicate(emp, item && item.id, d),
         store: d => Emp.saveOther(emp, item && item.id, d)
@@ -594,6 +600,7 @@
       const before = emp.photo;
       M().employee.updateRecord(emp, { photo });
       if (!save()) { M().employee.updateRecord(emp, { photo: before }); return; }
+      if (!isListed(emp)) { m.close(); return toast('This employee was deleted in another tab.', 'error'); }
       m.close();
       toast(photo ? 'Profile picture updated.' : 'Profile picture removed.');
       refresh();
@@ -606,6 +613,7 @@
       const Emp = M().employee, P = V().profile, Report = M().report;
       const root = C().router.view();
       const emp = Emp.byId(id);
+      shown = emp;
       if (!emp) { root.innerHTML = P.notFound(); return; }
       if (!P.TABS.some(t => t[0] === tab)) tab = 'overview';
       root.innerHTML = P.page(emp, tab);

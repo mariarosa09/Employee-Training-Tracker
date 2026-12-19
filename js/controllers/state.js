@@ -38,6 +38,18 @@
       const ids = empId ? [empId] : Object.keys({ ...d.map, ...saved });
       ids.forEach(id => { if (saved[id]) d.map[id] = saved[id]; else delete d.map[id]; });
     },
+    /** Run a change to the saved data, then put this page's own unsaved marks back on top of the new saved ones. */
+    keepDrafts(change) {
+      const mine = Object.keys(ui.drafts).map(id => { const c = App.models.course.byId(id); return [id, c ? State.draftChanges(c) : []]; });
+      change();
+      mine.forEach(([id, changes]) => {
+        const c = App.models.course.byId(id);
+        if (!c) return State.dropCourse(id);
+        const map = { ...(db().attendance[id] || {}) };
+        changes.forEach(x => { if (!c.registered.includes(x.id)) return; if (x.to) map[x.id] = x.to; else delete map[x.id]; });
+        ui.drafts[id].map = map;
+      });
+    },
     dropDraft(courseId) { delete ui.drafts[courseId]; },
     dropEmployee(empId) {
       Object.values(ui.drafts).forEach(d => { delete d.map[empId]; });

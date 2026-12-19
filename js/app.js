@@ -8,6 +8,8 @@
 
   Store.onSaveError = msg => toast(msg, 'error', 6000);
   Store.load();
+  // A failed save undoes the change, so the page is drawn again from the saved data.
+  Store.onSaveError = msg => { toast(msg, 'error', 6000); router.route(); };
   App.views.select.start();
   App.views.combo.start();
   App.views.datepicker.start();
@@ -24,7 +26,7 @@
   // Re-read storage if another tab changes the data
   window.addEventListener('storage', e => {
     if (e.key !== STORAGE_KEY || !e.newValue) return;
-    try { Store.replace(Store.normalize(JSON.parse(e.newValue))); router.route(); toast('Data was updated in another tab.', 'info'); } catch (_) { /* ignore */ }
+    try { const data = Store.normalize(JSON.parse(e.newValue)); state.keepDrafts(() => Store.adopt(data)); router.route(); toast('Data was updated in another tab.', 'info'); } catch (_) { /* ignore */ }
   });
   router.route();
   if (Store.startupNotice) toast(Store.startupNotice, 'warn', 8000);

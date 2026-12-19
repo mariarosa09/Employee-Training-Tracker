@@ -13,14 +13,19 @@
 
   const Report = {
     /* ---------- Training report ---------- */
-    /** f: { year, cat, status, provider, pos }, all optional. With a position, only its employees are counted. */
+    /**
+     * f: { year, cat, status, provider, pos }, all optional. With a position, only its employees are counted.
+     * Cancelled courses are left out, unless the status filter asks for them.
+     */
     training(f = {}) {
       const data = db(), year = f.year;
       const ofPos = id => { const e = Emp().byId(id); return !!e && e.position === f.pos; };
       const statsOf = c => Course().stats(f.pos ? { id: c.id, registered: c.registered.filter(ofPos) } : c);
-      const matching = data.courses.filter(c => (!f.cat || c.category === f.cat) && (!f.status || c.status === f.status) &&
+      const inYear = c => !year || yearOf(c.date) === year;
+      const chosen = data.courses.filter(c => (!f.cat || c.category === f.cat) && (!f.status || c.status === f.status) &&
         (!f.provider || c.provider === f.provider) && (!f.pos || c.registered.some(ofPos)));
-      const courses = matching.filter(c => !year || yearOf(c.date) === year);
+      const matching = chosen.filter(c => f.status || c.status !== 'Cancelled');
+      const courses = matching.filter(inYear), cancelled = chosen.filter(inYear).length - courses.length;
       const per = courses.map(c => ({ c, st: statsOf(c) }));
       const totals = { Present: 0, Absent: 0, Late: 0, Excused: 0, registered: 0 };
       per.forEach(({ st }) => { ATT_STATUSES.forEach(k => { totals[k] += st[k]; }); totals.registered += st.registered; });
@@ -72,7 +77,7 @@
         o.courses++; ATT_STATUSES.forEach(k => { o[k] += st[k]; });
       });
       return {
-        courses, totals, marked, attended, rate: pct(attended, marked),
+        courses, cancelled, totals, marked, attended, rate: pct(attended, marked),
         conducted: courses.filter(c => c.status === 'Completed' || c.status === 'Ongoing').length,
         most: held.filter(x => x.st.attended).sort((a, b) => b.st.attended - a.st.attended || b.st.rate - a.st.rate).slice(0, TOP),
         least: [...held].sort((a, b) => a.st.attended - b.st.attended || a.st.rate - b.st.rate).slice(0, TOP),
@@ -98,7 +103,7 @@
       const employeeRow = ({ e, count }) => [e.name, e.position, count];
       out.push(['Training Report', Report.trainingFilterText(f) || 'All records', `Generated ${new Date().toLocaleString()}`], []);
       out.push(['Summary'], ['Metric', 'Value'],
-        ['Training courses (in scope)', d.courses.length], ['Training courses conducted (Completed or Ongoing)', d.conducted],
+        ['Training courses (in scope)', d.courses.length], ...(d.cancelled ? [['Cancelled training courses (not counted)', d.cancelled]] : []), ['Training courses conducted (Completed or Ongoing)', d.conducted],
         ['Total registrations', d.totals.registered], ['Total employee attendance records (marked)', d.marked],
         ['Attended (Present + Late)', d.attended], ['Present', d.totals.Present], ['Late', d.totals.Late], ['Absent', d.totals.Absent], ['Excused', d.totals.Excused],
         ['Overall attendance rate (of marked records)', d.rate + '%'], []);

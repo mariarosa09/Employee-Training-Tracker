@@ -145,7 +145,7 @@
         const ch = State.draftChanges(c);
         const impact = Att.changeImpact(ch);
         const ok = await V().modal.confirm({ title: 'Save attendance?', confirmLabel: 'Save attendance', message: CV.saveConfirm(c, ch.length, impact) });
-        if (!ok) return;
+        if (!ok || !M().course.all().includes(c)) return;
         Att.saveCourseMarks(c, draft.map);
         if (!M().store.save()) return;
         State.dropDraft(c.id);
@@ -196,10 +196,11 @@
           });
           if (!ok) return;
         }
+        if (!M().course.all().includes(c)) { m.close(); return toast('This training course was deleted in another tab.', 'error'); }
         const removed = Att.setRegistrants(c, sel);
+        if (!M().store.save()) return;
         const d = State.ui.drafts[c.id];
         if (d) removed.forEach(id => { delete d.map[id]; });
-        M().store.save();
         m.close();
         toast(`Registrants saved: ${plural(c.registered.length, 'employee')} registered.`);
         C().router.route();

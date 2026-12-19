@@ -48,15 +48,15 @@
   }
 
   const STATUS_ICONS = { Present: 'check', Absent: 'x', Late: 'clock', Excused: 'file' };
-  /** Clickable status cards (like the course attendance summary). counts: [[status, n]], status: active filter. */
-  function stats(counts, total, attended, status) {
-    const rate = pct(attended, total);
+  /** Clickable status cards (like the course attendance summary). counts: [[status, n]] of all `total` records; the rate uses the `counted` ones. status: active filter. */
+  function stats(counts, total, counted, attended, status) {
+    const rate = pct(attended, counted);
     const card = (st, n) => `<button type="button" class="att-stat ms-${slug(st)}${status === st ? ' on' : ''}" data-status="${esc(st)}" aria-pressed="${status === st}" title="${status === st ? 'Show all statuses' : 'Show only ' + esc(st)}">
         <span class="kpi-ico">${icon(STATUS_ICONS[st])}</span><span class="as-lbl">${esc(st)}</span><span class="as-val">${n}</span><span class="as-sub">${pct(n, total)}% of records</span></button>`;
     return counts.map(([st, n]) => card(st, n)).join('') +
       `<button type="button" class="att-stat as-rate${status ? '' : ' on'}" data-status="" aria-pressed="${!status}" title="Show all statuses">
         <span class="kpi-ico">${icon('chart')}</span><span class="as-lbl">Attendance rate</span><span class="as-val">${rate}%</span>
-        <span class="as-bar" aria-hidden="true"><i style="width:${rate}%"></i></span><span class="as-sub">${attended} of ${total} marked records</span></button>`;
+        <span class="as-bar" aria-hidden="true"><i style="width:${rate}%"></i></span><span class="as-sub">${attended} of ${counted} marked records${counted < total ? ', without cancelled courses' : ''}</span></button>`;
   }
 
   function rows(list, matched, total, s, pg) {

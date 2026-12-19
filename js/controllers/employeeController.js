@@ -79,28 +79,44 @@
         title: isNew ? 'Add Employee' : 'Edit Employee', fields, size: 'lg',
         values: emp ? { ...emp, summary: emp.resume.summary } : {},
         submitLabel: isNew ? 'Add Employee' : 'Save Changes',
+        exists: isNew ? undefined : () => Emp.all().includes(emp),
         onReady(form) { if (isNew) getResume = EmployeeController.wireResumeField(form); },
         async onSubmit(d) {
+          if (!await EmployeeController.confirmNotDuplicate(d, emp)) return false;
           if (isNew) {
             const file = await getResume();
-            const e = Emp.create(d);
+            let e = Emp.create(d);
             if (file) Emp.setResumeFile(e, file);
-            let saved = Store.save();
-            if (!saved && file) {
-              // Browser storage is full: keep the employee and leave the file out.
-              Emp.setResumeFile(e, null);
-              saved = Store.save();
-              if (saved) components.toast('The resume file was not saved because browser storage is full. The employee was still added.', 'warn', 6000);
+            if (!Store.save(!!file)) {
+              if (!file) return false;
+              // Browser storage is full: add the employee again, without the file.
+              e = Emp.create(d);
+              if (!Store.save()) return false;
+              components.toast('The resume file was not saved because browser storage is full. The employee was still added.', 'warn', 6000);
             }
             components.toast(`${e.name} was added to the directory.`);
             Router.go('#/employee/' + e.id);
           } else {
             Emp.update(emp, d);
-            Store.save();
+            if (!Store.save()) return false;
             components.toast('Employee information updated.');
             Router.route();
           }
         }
+      });
+    },
+
+    /** Ask before saving someone who looks like an employee already listed. Resolves true to go ahead. */
+    async confirmNotDuplicate(d, emp) {
+      const found = App.models.employee.findDuplicates(d, emp);
+      if (!found.length) return true;
+      const shown = found.slice(0, 5);
+      return App.views.modal.confirm({
+        title: 'Possible duplicate employee', confirmLabel: emp ? 'Save anyway' : 'Add anyway',
+        message: `<p><strong>${esc(d.name)}</strong> looks like ${found.length === 1 ? 'an employee' : 'employees'} already in the directory:</p>
+          <ul>${shown.map(x => `<li><strong>${esc(x.e.name)}</strong>${x.e.position ? `, ${esc(x.e.position)}` : ''}: same ${esc(x.same.join(' and '))}</li>`).join('')}</ul>
+          ${found.length > shown.length ? `<p>And ${found.length - shown.length} more.</p>` : ''}
+          <p>If this is a different person, you can continue.</p>`
       });
     },
 
@@ -115,8 +131,8 @@
       });
       if (!ok) return;
       App.models.employee.remove(emp);
+      if (!App.models.store.save()) return;
       App.controllers.state.dropEmployee(emp.id);
-      App.models.store.save();
       components.toast(`${emp.name} was deleted.`);
       const Router = App.controllers.router;
       if (location.hash.startsWith('#/employee/')) Router.go('#/home'); else Router.route();

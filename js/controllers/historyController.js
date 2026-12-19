@@ -47,7 +47,8 @@
         focusEl.innerHTML = H.focusChips(s.empId && Emp.byId(s.empId), s.courseId && Course.byId(s.courseId), s);
         // Cards count every record matching the other filters, so each status stays visible while one is selected.
         const base = Att.filter(all, { ...s, status: '' });
-        sumEl.innerHTML = H.stats(ATT_STATUSES.map(st => [st, base.filter(r => r.status === st).length]), base.length, base.filter(r => ATTENDED.includes(r.status)).length, s.status);
+        const held = base.filter(r => r.course.status !== 'Cancelled'); // a cancelled course does not count toward the rate
+        sumEl.innerHTML = H.stats(ATT_STATUSES.map(st => [st, base.filter(r => r.status === st).length]), base.length, held.length, held.filter(r => ATTENDED.includes(r.status)).length, s.status);
         const pg = paginate(rows, pageFor(s, JSON.stringify([s.q, s.status, s.cat, s.period, s.pos, s.empId, s.courseId, s.sort, s.dir])));
         rowsEl.innerHTML = H.rows(pg.items, rows.length, all.length, s, pg);
       };

@@ -27,6 +27,16 @@
     return e;
   }
 
+  /** Name for comparing people: ignores capitals, accents, punctuation, single initials and word order. */
+  const nameKey = v => {
+    const words = norm(v).normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const full = words.filter(w => w.length > 1);
+    return (full.length ? full : words).sort().join(' ');
+  };
+  /** Last ten digits of a phone number, so "+63 917..." and "0917..." match. Too short to compare: ''. */
+  const phoneKey = v => { const n = str(v).replace(/\D/g, ''); return n.length < 7 ? '' : n.slice(-10); };
+  const PERSON_KEYS = [['name', 'name', nameKey], ['email', 'email address', norm], ['phone', 'contact number', phoneKey]];
+
   const Employee = {
     /** Clean one employee object. Employee ID, department and status are kept for old data but no longer entered. */
     normalize(e) {
@@ -88,6 +98,16 @@
       return e;
     },
     update(emp, d) { Employee.applyForm(emp, d); },
+    /**
+     * Employees who share a name, email address or contact number with the form data: [{ e, same: [label] }], best match first.
+     * When editing `emp`, only the details that were changed are compared.
+     */
+    findDuplicates(d, emp) {
+      const keys = PERSON_KEYS.map(([k, label, key]) => [k, label, key, key(d[k])]).filter(([k, , key, v]) => v && !(emp && key(emp[k]) === v));
+      return db().employees.filter(e => e !== emp)
+        .map(e => ({ e, same: keys.filter(([k, , key, v]) => key(e[k]) === v).map(x => x[1]) }))
+        .filter(x => x.same.length).sort((a, b) => b.same.length - a.same.length || byName(a.e, b.e));
+    },
 
     /** Remove an employee and every reference to them in courses and attendance. */
     remove(emp) {
