@@ -1730,7 +1730,9 @@ input[type=checkbox] { accent-color: var(--accent); }
 .narrow-only { display: none; }
 @media (min-width: 701px) {
   .train-layout [data-region="rows"] { container-type: inline-size; }
-  @container (max-width: 860px) {
+  @container (max-width: 960px) {
+    .course-table th:first-child { width: 50%; }
+    .course-table td { padding-top: 9px; padding-bottom: 9px; }
     .course-table .narrow-only { display: block; }
     .course-table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(7)) { display: none; }
     .course-table td:nth-child(3) { white-space: nowrap; }
@@ -1830,12 +1832,11 @@ input[type=checkbox] { accent-color: var(--accent); }
 @media (max-width: 560px) { .ch-x > span > span { font-size: .68rem; } }
 
 /* ---------- Training Records: calendar and course lists ---------- */
-/* Number cards, then the course lists with the calendar on the right, then the table across the full width. */
-.train-layout { display: grid; grid-template: "stats stats" auto "side cal" auto "table table" auto / minmax(0, 1fr) minmax(340px, 420px); gap: 20px; }
+/* The table comes first. On wide screens every other card is in a column on the right; on smaller ones they follow the table. */
+.train-layout { display: grid; grid-template: "table stats" auto "table cal" auto "table side" 1fr / minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .train-layout > *, .train-side > .card { margin: 0; min-width: 0; }
 .train-layout > .stat-grid { grid-area: stats; }
 .train-side { grid-area: side; display: flex; flex-direction: column; gap: 20px; }
-.train-side > .card:last-child { flex: 1; }
 .train-layout > .table-card { grid-area: table; }
 .train-cal { grid-area: cal; }
 :is(.train-side, .train-cal) h2 { font-size: 1.14rem; font-weight: 600; }
@@ -1869,7 +1870,23 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
 .tr-main { flex: 1; min-width: 0; display: grid; }
 .tr-main strong { font-weight: 600; }
 .tr-item .badge { flex: none; }
-@media (max-width: 760px) { .train-layout { grid-template: "stats" auto "side" auto "cal" auto "table" auto / minmax(0, 1fr); } }
+@media (min-width: 1200px) {
+  .train-layout > .stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .train-layout .stat-card { padding: 14px 16px; }
+  .train-layout .kpi-ico { display: none; }
+  .train-layout :is(.train-cal, .train-side > .card) { padding: 18px; }
+  .train-layout .cal-day { height: 38px; }
+  .train-cal .cal-head { gap: 0; }
+  .train-cal .cal-head h2 { font-size: 1rem; white-space: nowrap; }
+  .train-side .tr-item { align-items: flex-start; flex-wrap: wrap; }
+  .train-side .tr-main { flex-basis: 150px; }
+  .train-side .tr-item .badge { margin-left: 58px; }
+  .train-cal .tr-item { flex-wrap: wrap; }
+  .train-cal .tr-main { flex-basis: 150px; }
+  .train-cal .tr-item .badge { margin-left: 58px; }
+}
+@media (max-width: 1199px) { .train-layout { grid-template: "stats stats" auto "table table" auto "side cal" auto / minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 760px) { .train-layout { grid-template: "stats" auto "table" auto "side" auto "cal" auto / minmax(0, 1fr); } }
 
 /* ---------- Touch screens: every control gets a 44px tap area. Last, so nothing above undoes it. ---------- */
 @media (pointer: coarse) {

@@ -17,11 +17,6 @@
         ${kpi('check', 'Completed', vm.completed)}
         ${kpi('chart', 'Overall attendance rate', vm.rate + '%', `<span class="muted small">${vm.totals.attended} attended of ${vm.totals.registered} registrations</span>`)}
       </div>
-      <div class="train-side">
-        <section class="card" data-region="upcoming"></section>
-        <section class="card" data-region="unmarked"></section>
-      </div>
-      <section class="card train-cal" data-region="calendar" aria-label="Training calendar"></section>
       <section class="card table-card">
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search courses, providers, venues', s.q)}
@@ -36,6 +31,11 @@
           <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
         <div data-region="rows"></div>
       </section>
+      <section class="card train-cal" data-region="calendar" aria-label="Training calendar"></section>
+      <div class="train-side">
+        <section class="card" data-region="upcoming"></section>
+        <section class="card" data-region="unmarked"></section>
+      </div>
       </div>
       <button type="button" class="fab" data-action="add" aria-label="Add training course"><span class="fab-icon">${icon('plus')}</span><span class="fab-tip" aria-hidden="true">Add training course</span></button>`;
   }
