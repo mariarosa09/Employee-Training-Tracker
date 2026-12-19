@@ -41,15 +41,29 @@
         return Object.entries(map).filter(([label]) => !f.pos || label === f.pos).map(([label, g]) => ({ label, value: g.attended, participants: g.emps.size, headcount: g.headcount }))
           .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
       })();
-      const catMap = {}, perEmployee = [];
+      const catMap = {}, catPeriods = {}, perEmployee = [];
+      // Categories are counted per year, or per quarter when one year is chosen.
+      const periodOf = d => (year ? (d ? 'Q' + Math.ceil(+d.slice(5, 7) / 3) : '') : yearOf(d)) || 'No date';
       // Manual records have no course, so a status or provider filter leaves them out.
       const courseIds = new Set(courses.map(c => c.id)), linkedOnly = f.status || f.provider;
       data.employees.filter(e => !f.pos || e.position === f.pos).forEach(e => {
         const mine = e.trainings.filter(t => (!year || yearOf(t.date) === year) && (!f.cat || t.category === f.cat) && (!linkedOnly || courseIds.has(t.courseId)));
-        mine.forEach(t => { const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1; });
+        mine.forEach(t => { const k = t.category || 'Uncategorized'; catMap[k] = (catMap[k] || 0) + 1; const p = periodOf(t.date), m = catPeriods[p] || (catPeriods[p] = {}); m[k] = (m[k] || 0) + 1; });
         perEmployee.push({ e, count: mine.length });
       });
       const held = per.filter(x => x.st.marked); // a course without any attendance mark can't be ranked
+      // Attendance per month: the chosen year, or the 12 months up to the latest one with attendance.
+      const months = (() => {
+        const last = held.map(x => x.c.date.slice(0, 7)).filter(Boolean).sort().pop();
+        if (!last) return [];
+        const [y, m] = (year ? `${year}-12` : last).split('-').map(Number);
+        return Array.from({ length: 12 }, (_, i) => {
+          const t = new Date(y, m - 12 + i, 1), key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`;
+          const inMonth = held.filter(x => x.c.date.startsWith(key));
+          return { key, courses: inMonth.length, attended: inMonth.reduce((a, x) => a + x.st.attended, 0), registered: inMonth.reduce((a, x) => a + x.st.registered, 0) };
+        });
+      })();
+      const periods = year ? ['Q1', 'Q2', 'Q3', 'Q4'].concat(catPeriods['No date'] ? ['No date'] : []) : Object.keys(catPeriods).sort();
       const yearMap = {};
       matching.forEach(c => {
         const y = yearOf(c.date); if (!y) return;
@@ -67,6 +81,7 @@
         leastTrained: [...perEmployee].sort((a, b) => a.count - b.count || byName(a.e, b.e)).slice(0, TOP),
         untrained: perEmployee.filter(x => !x.count).length,
         byPos: byPosition,
+        months, catPeriods: { cols: periods, cell: (cat, p) => (catPeriods[p] || {})[cat] || 0 },
         byCat: Object.entries(catMap).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
         byYear: Object.entries(yearMap).sort((a, b) => a[0].localeCompare(b[0]))
       };

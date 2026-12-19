@@ -67,16 +67,16 @@
     }
     while (cells.length % 7) cells.push('<td></td>');
     const weeks = Array.from({ length: cells.length / 7 }, (_, i) => `<tr>${cells.slice(i * 7, i * 7 + 7).join('')}</tr>`).join('');
-    const shown = vm.day ? vm.courses.filter(c => c.date === vm.day) : vm.courses;
+    const shown = vm.day ? vm.courses.filter(c => c.date === vm.day) : [];
     return `<div class="cal-head"><h2 aria-live="polite">${esc(title)}</h2>
         <button type="button" class="btn btn-ghost btn-sm" data-cal="today">Today</button>
         <button type="button" class="icon-btn" data-cal="prev" aria-label="Previous month">${icon('chevronLeft')}</button>
         <button type="button" class="icon-btn" data-cal="next" aria-label="Next month">${icon('chevronRight')}</button></div>
       <table class="cal-grid"><thead><tr>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>${weeks}</tbody></table>
       <ul class="cal-legend" aria-label="Colors by training status">${COURSE_STATUSES.map(s => `<li><i class="cal-${slug(s)}"></i>${esc(s)}</li>`).join('')}</ul>
-      <div class="cal-list">${shown.length
+      <div class="cal-list" aria-live="polite">${shown.length
         ? `<ul class="tr-list">${shown.map(c => courseItem(c, [timeRange(c), c.venue], statusBadge(c.status))).join('')}</ul>`
-        : '<p class="muted small">No training courses this month.</p>'}</div>`;
+        : `<p class="muted small">${vm.courses.length ? 'Select a colored day to see its training courses.' : 'No training courses this month.'}</p>`}</div>`;
   }
   /** "Today", "Tomorrow", "In 5 days", or "Ongoing" for a course that started earlier. */
   function whenLabel(date, today) {

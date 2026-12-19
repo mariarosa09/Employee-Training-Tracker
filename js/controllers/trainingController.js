@@ -65,7 +65,7 @@
         drawCal();
         $(`[data-cal="${to}"]`, cal).focus({ preventScroll: true });
       } else if (day) {
-        // Selecting the same day again shows the whole month.
+        // Selecting the same day again closes its list.
         const iso = day.dataset.day;
         s.calDay = s.calDay === iso ? '' : iso;
         drawCal();

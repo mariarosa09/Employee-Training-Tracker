@@ -5,6 +5,8 @@
   const { esc, pct, plural, fmtDate } = App.core.utils;
   const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, kpi, iconButton, filterButton, filterPanel, sortTh } = App.views.components;
 
+  const C = () => App.views.charts;
+
   /** filters: { html, open, count }, the options of the current tab shown in the Filters popup. */
   function page(tab, filters) {
     return pageHeader('Reports', 'Training statistics and employee professional development summaries.',
@@ -30,9 +32,19 @@
 
   /** d = Report.training(filters) */
   function training(d) {
-    const courseBars = list => list.map(({ c, st }) => ({ label: c.title, value: st.attended, sub: `· ${st.rate}%` }));
-    const employeeBars = list => list.map(({ e, count }) => ({ label: e.name, value: count }));
-    const maxYear = Math.max(1, ...d.byYear.map(([, o]) => o.Present + o.Late + o.Absent + o.Excused));
+    const courseRows = list => list.map(({ c, st }) => ({ label: c.title, parts: st, total: st.registered, value: `${st.attended} of ${st.registered}`, sub: `attended · ${st.rate}%` }));
+    const employeeRows = list => list.map(({ e, count }) => ({ label: e.name, value: count }));
+    // Both cards of a pair use the same scale, so they can be compared.
+    const courseMax = Math.max(1, ...d.most.concat(d.least).map(x => x.st.registered));
+    const trainMax = Math.max(1, ...d.mostTrained.map(x => x.count));
+    const month = (key, o) => new Date(key + '-01T00:00:00').toLocaleDateString(undefined, o);
+    const months = d.months.map((m, i) => ({
+      label: month(m.key, { month: 'short' }), sub: i === 0 || m.key.endsWith('-01') ? m.key.slice(0, 4) : '', value: m.attended,
+      tip: `${month(m.key, { month: 'long', year: 'numeric' })}: ${m.courses ? `${m.attended} of ${m.registered} attended, ${plural(m.courses, 'course')}` : 'no attendance recorded'}`
+    }));
+    const unmarked = Math.max(0, d.totals.registered - d.marked);
+    const periods = d.catPeriods.cols.slice(-5);
+    const card = (title, note, body) => `<section class="card"><h2>${title}</h2><p class="muted small">${note}</p>${body}</section>`;
     return `
       <div class="stat-grid stat-grid-4">
         ${kpi('book', 'Training courses conducted', d.conducted, `<span class="muted small">of ${plural(d.courses.length, 'course')}</span>`)}
@@ -40,29 +52,23 @@
         ${kpi('check', 'Attended (Present + Late)', d.attended, `<span class="muted small">${d.totals.Absent} absent · ${d.totals.Excused} excused</span>`)}
         ${kpi('chart', 'Overall attendance rate', d.rate + '%', `<div class="mini-progress"><div style="width:${d.rate}%"></div></div>`)}
       </div>
-      <div class="grid-2">
-        <section class="card"><h2>Most attended training courses</h2>
-          <p class="muted small">Employees who attended, and the attendance rate.</p>
-          ${barList(courseBars(d.most), { empty: 'No attendance recorded yet.' })}</section>
-        <section class="card"><h2>Least attended training courses</h2><p class="muted small">Only courses with attendance marked.</p>
-          ${barList(courseBars(d.least), { empty: 'No attendance recorded yet.' })}</section>
+      <div class="grid-2 grid-wide">
+        ${card('Attendance by month', 'Employees who attended (Present + Late), by the month of the training course.', C().line(months, 'Employees who attended', 'No attendance recorded yet.'))}
+        ${card('Attendance results', 'All registrations by attendance status.', C().donut({ ...d.totals, unmarked }, d.rate + '%', 'attended'))}
       </div>
       <div class="grid-2">
-        <section class="card"><h2>Employees with the most training courses</h2><p class="muted small">Training records in employee profiles, including manual entries.</p>
-          ${barList(employeeBars(d.mostTrained), { empty: 'No training records yet.' })}</section>
-        <section class="card"><h2>Employees with the least training courses</h2><p class="muted small">${d.untrained ? `${plural(d.untrained, 'employee has', 'employees have')} no training records.` : 'Every employee has at least one training record.'}</p>
-          ${barList(employeeBars(d.leastTrained), { empty: 'No employees yet.' })}</section>
+        ${card('Most attended training courses', 'A longer bar means more registered employees.', C().stacked(courseRows(d.most), courseMax, 'No attendance recorded yet.'))}
+        ${card('Least attended training courses', 'Only courses with attendance marked.', C().stacked(courseRows(d.least), courseMax, 'No attendance recorded yet.'))}
       </div>
-      <section class="card"><h2>Training records by category</h2><p class="muted small">Completed training records in employee profiles, including manual entries.</p>
-        ${barList(d.byCat, { empty: 'No training records yet.' })}</section>
-      <section class="card"><h2>Training participation by position</h2><p class="muted small">Attendance records, with employees who participated out of headcount.</p>
-        ${barList(d.byPos.slice(0, 15).map(g => ({ label: g.label, value: g.value, sub: `· ${g.participants}/${g.headcount} staff` })))}</section>
-      <section class="card"><div class="section-head"><div><h2>Training attendance trends by year</h2><p class="muted small">All years. Bars show marked attendance; the darker part is Present + Late.</p></div></div>
-        ${d.byYear.length ? `<div class="col-chart" role="img" aria-label="Attendance by year">${d.byYear.map(([y, o]) => {
-          const m = o.Present + o.Late + o.Absent + o.Excused; const a = o.Present + o.Late;
-          return `<div class="col"><div class="col-val">${a}/${m}</div><div class="col-bar" style="height:${(m / maxYear) * 160}px"><div class="col-fill" style="height:${m ? (a / m) * 100 : 0}%"></div></div><div class="col-lbl">${y}</div><div class="col-sub">${plural(o.courses, 'course')} · ${pct(a, m)}%</div></div>`;
-        }).join('')}</div>` : '<p class="muted small">No dated courses yet.</p>'}
-      </section>`;
+      <div class="grid-2">
+        ${card('Employees with the most training courses', 'Training records in employee profiles, including manual entries.', C().lollipop(employeeRows(d.mostTrained), trainMax, 'No training records yet.'))}
+        ${card('Employees with the least training courses', d.untrained ? `${plural(d.untrained, 'employee has', 'employees have')} no training records.` : 'Every employee has at least one training record.', C().lollipop(employeeRows(d.leastTrained), trainMax, 'No employees yet.'))}
+      </div>
+      <div class="grid-2">
+        ${card('Training records by category', `Training records in employee profiles. A stronger color means more records.${d.catPeriods.cols.length > periods.length ? ' The total includes earlier years.' : ''}`, C().heatmap('Category', periods, d.byCat.map(g => ({ label: g.label, total: g.value, cells: periods.map(p => d.catPeriods.cell(g.label, p)) })), 'No training records yet.'))}
+        ${card('Training attendance by year', 'All years, whichever year is chosen in the filters.', C().columns(d.byYear.filter(([, o]) => o.Present + o.Late + o.Absent + o.Excused).map(([y, o]) => ({ label: y, sub: `${plural(o.courses, 'course')} · ${pct(o.Present + o.Late, o.Present + o.Late + o.Absent + o.Excused)}% attended`, parts: o })), 'No attendance recorded yet.'))}
+      </div>
+      ${card('Training participation by position', 'Attendance records, with employees who participated out of headcount.', barList(d.byPos.slice(0, 15).map(g => ({ label: g.label, value: g.value, sub: `· ${g.participants}/${g.headcount} staff` }))))}`;
   }
 
   /** vm: { emps, empId, positions, pos } */
