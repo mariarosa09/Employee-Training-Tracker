@@ -1145,6 +1145,10 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
 .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .menu-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--surface-3); color: var(--accent-strong); }
 .menu-item:hover .menu-ico, .menu-item:focus .menu-ico { background: var(--surface); }
+.menu-item.danger .menu-label, .menu-item.danger .menu-ico { color: var(--danger); }
+.menu-item.danger:hover, .menu-item.danger:focus { background: var(--danger-soft); }
+.row-menu[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.row-menu .ico { width: 20px; height: 20px; fill: currentColor; }
 .menu-ico .ico { width: 17px; height: 17px; }
 .menu-text { display: flex; flex-direction: column; min-width: 0; }
 .menu-label { font-weight: 650; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
@@ -1813,6 +1817,11 @@ input[type=checkbox] { accent-color: var(--accent); }
 .ch-stack > span:last-child { border-radius: 0 4px 4px 0; }
 .ch-lolli li { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 24px; gap: 14px; align-items: center; font-size: .86rem; }
 .ch-lolli strong { text-align: right; }
+.ch-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.card-top { min-height: 36px; margin-bottom: 4px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card-top h2 { min-width: 0; }
+.seg-sm { flex: none; margin-top: -6px; }
+.seg-sm button { padding: 6px 14px; font: 650 .82rem/1.3 inherit; font-family: inherit; }
 .ch-stem { display: block; padding-right: 6px; }
 .ch-stem i { position: relative; display: block; height: 2px; background: var(--ch-mark); }
 .ch-stem i::after { content: ""; position: absolute; right: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--ch-mark); }
@@ -1828,7 +1837,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .ch-tip { position: fixed; z-index: 60; max-width: 260px; padding: 7px 11px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-ink); font-size: .8rem; font-weight: 600; pointer-events: none; }
 @media (max-width: 900px) { .grid-wide { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1100px) { .grid-2:has(.ch-heat) { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .ch-heat { font-size: .74rem; border-spacing: 1px; } .ch-heat td span { min-width: 22px; } .ch-heat th { padding: 4px 1px; overflow-wrap: anywhere; } .ch-heat thead th { overflow-wrap: normal; } }
+@media (max-width: 560px) { .ch-lolli li { grid-template-columns: 58% 1fr 20px; gap: 12px; } .ch-person { gap: 8px; } .ch-heat { font-size: .74rem; border-spacing: 1px; } .ch-heat td span { min-width: 22px; } .ch-heat th { padding: 4px 1px; overflow-wrap: anywhere; } .ch-heat thead th { overflow-wrap: normal; } }
 @media (max-width: 560px) { .ch-x > span > span { font-size: .68rem; } }
 
 /* ---------- Training Records: calendar and course lists ---------- */

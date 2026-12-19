@@ -11,7 +11,7 @@
     training: { q: '', cat: '', status: '', year: '', from: '', to: '', sort: 'date', dir: 'desc', calMonth: '', calDay: '', openLists: {} },
     // dateBy: '', 'date', 'month' or 'year'; period: the chosen YYYY-MM-DD, YYYY-MM or YYYY
     history: { q: '', status: '', cat: '', pos: '', dateBy: '', period: '', empId: '', courseId: '', sort: 'date', dir: 'desc' },
-    reports: { tab: 'training', training: { year: '', cat: '', status: '', provider: '', pos: '' }, empId: '', pos: '', sort: 'name', dir: 'asc' },
+    reports: { tab: 'training', training: { year: '', cat: '', status: '', provider: '', pos: '' }, views: { trend: 'month', courses: 'most', employees: 'most' }, empId: '', pos: '', sort: 'name', dir: 'asc' },
     drafts: {},
     attFilters: {}
   };

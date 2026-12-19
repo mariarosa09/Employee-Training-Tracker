@@ -3,7 +3,7 @@
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES, SKILL_CATEGORY } = App.core.constants;
   const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
-  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, barList, pager, pagerIfMany, sortButton, sortTh, iconButton } = App.views.components;
+  const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, rowMenu, barList, pager, pagerIfMany, sortButton, sortTh, iconButton } = App.views.components;
 
   const TABS = [
     ['overview', 'Overview'], ['timeline', 'Professional Development Timeline'], ['resume', 'Resume'],
@@ -228,7 +228,7 @@
     if (!items.length) return emptyState('No matching records', 'Try a different search or filter.');
     return `<div class="table-wrap"><table class="table table-cards">
       <thead><tr>${def.columns.map(c => sortTh(keyOf(c), c.label, sort)).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowActions(it.id)}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'records')}`;
+      <tbody>${items.map(it => `<tr>${def.columns.map(c => `<td data-label="${esc(c.label)}" class="${c.cls || ''}">${cellHTML(c, it)}</td>`).join('')}<td class="col-actions">${rowMenu(it.id, it[def.titleKey])}</td></tr>`).join('')}</tbody></table></div>${pager(pg, 'records')}`;
   }
 
   /* ---------- Resume file upload ---------- */

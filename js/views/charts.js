@@ -66,10 +66,10 @@
         <div class="ch-stack" role="img" aria-label="${esc(summary(r.parts))}" style="width:${r.total / max * 100}%">${partsOf(r.parts).filter(x => x[1]).map(([k, v]) => `<span class="ch-${slug(k)}" style="flex-grow:${v}" data-tip="${esc(`${k}: ${v} of ${r.total}`)}"></span>`).join('')}</div></li>`).join('')}</ul>${legend(PARTS)}`;
   }
 
-  /** Dot at the end of a thin line. rows: [{ label, value }] on a shared scale from 0 to max. */
+  /** Dot at the end of a thin line. rows: [{ label, value, picture? (HTML) }] on a shared scale from 0 to max. */
   function lollipop(rows, max, empty) {
     if (!rows.length) return none(empty);
-    return `<ul class="ch-lolli">${rows.map(r => `<li><span class="ch-name" title="${esc(r.label)}">${esc(r.label)}</span><span class="ch-stem"><i style="width:${r.value / Math.max(1, max) * 100}%"></i></span><strong>${r.value}</strong></li>`).join('')}</ul>`;
+    return `<ul class="ch-lolli">${rows.map(r => `<li><span class="ch-person">${r.picture || ''}<span class="ch-name" title="${esc(r.label)}">${esc(r.label)}</span></span><span class="ch-stem"><i style="width:${r.value / Math.max(1, max) * 100}%"></i></span><strong>${r.value}</strong></li>`).join('')}</ul>`;
   }
 
   /** Table whose cells get a stronger color with higher counts. rows: [{ label, cells: [numbers], total }] */

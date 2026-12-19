@@ -5,6 +5,7 @@
 
   const ICONS = {
     plus: '<path d="M12 5v14M5 12h14"/>',
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -82,6 +83,9 @@
   const backLink = (href, label) => `<a href="${href}" class="back-link">${icon('back')} ${esc(label)}</a>`;
   const rowActionButtons = (id, label = '') =>
     `<button type="button" class="icon-btn" data-edit="${esc(id)}" title="Edit" aria-label="Edit${label ? ' ' + esc(label) : ''}">${icon('edit')}</button><button type="button" class="icon-btn danger" data-del="${esc(id)}" title="Delete" aria-label="Delete${label ? ' ' + esc(label) : ''}">${icon('trash')}</button>`;
+  /** Options button of a table row. views/menu.js opens its popup; each choice presses the matching hidden button, so the page's own edit and delete handling applies. */
+  const rowMenu = (id, label = '') => `<div class="row-actions"><button type="button" class="icon-btn row-menu" data-rowmenu aria-haspopup="menu" aria-expanded="false" title="Options" aria-label="Options${label ? ' for ' + esc(label) : ''}">${icon('more')}</button>
+    <button type="button" data-edit="${esc(id)}" hidden></button><button type="button" data-del="${esc(id)}" hidden></button></div>`;
   const rowActions = (id, label) => `<div class="row-actions">${rowActionButtons(id, label)}</div>`;
   function barList(items, opts = {}) {
     if (!items.length) return `<p class="muted small">${opts.empty || 'No data yet.'}</p>`;
@@ -194,6 +198,6 @@
 
   App.views.components = {
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
-    backLink, rowActions, rowActionButtons, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, sortTh, onSortClick, iconButton, kpi
+    backLink, rowActions, rowActionButtons, rowMenu, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, sortTh, onSortClick, iconButton, kpi
   };
 })(window.App);

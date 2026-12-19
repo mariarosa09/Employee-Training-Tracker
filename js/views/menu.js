@@ -28,7 +28,7 @@
     const list = items();
     pop.innerHTML = list.map((it, i) => it.heading
       ? `<li role="presentation" class="menu-heading">${esc(it.heading)}</li>`
-      : `<li role="none"><button type="button" role="${'checked' in it ? `menuitemradio" aria-checked="${it.checked}` : 'menuitem'}" tabindex="-1" class="menu-item" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ''}>
+      : `<li role="none"><button type="button" role="${'checked' in it ? `menuitemradio" aria-checked="${it.checked}` : 'menuitem'}" tabindex="-1" class="menu-item${it.danger ? ' danger' : ''}" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ''}>
           ${it.icon ? `<span class="menu-ico">${icon(it.icon)}</span>` : ''}<span class="menu-text"><span class="menu-label">${esc(it.label)}</span>${it.sub ? `<span class="menu-sub">${esc(it.sub)}</span>` : ''}</span>${'checked' in it ? icon('check', 'menu-tick') : ''}</button></li>`).join('');
     document.body.appendChild(pop);
     btn.setAttribute('aria-expanded', 'true');
@@ -36,8 +36,8 @@
     btn.classList.add('open');
     // Right-align under the button, flipping up when there is no room below.
     const r = btn.getBoundingClientRect();
-    const pw = Math.max(pop.offsetWidth, r.width);
-    pop.style.minWidth = r.width + 'px';
+    pop.style.minWidth = Math.max(150, r.width) + 'px'; // before measuring
+    const pw = pop.offsetWidth;
     pop.style.left = Math.max(8, Math.min(r.right - pw, window.innerWidth - pw - 8)) + 'px';
     if (window.innerHeight - r.bottom < pop.offsetHeight + 16 && r.top > pop.offsetHeight + 16) {
       pop.style.bottom = (window.innerHeight - r.top + 6) + 'px'; pop.classList.add('up');
@@ -71,6 +71,22 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(btn, items, true); }
     });
   }
+
+  /** Row options in tables (components.rowMenu). Listens on the whole page, because tables are redrawn often. */
+  const rowItems = btn => () => {
+    const press = sel => () => btn.parentElement.querySelector(sel).click();
+    return [{ label: 'Edit', icon: 'edit', run: press('[data-edit]') }, { label: 'Delete', icon: 'trash', danger: true, run: press('[data-del]') }];
+  };
+  document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('[data-rowmenu]');
+    if (!btn) return;
+    e.stopPropagation(); // the row itself opens the record
+    if (cur && cur.btn === btn) close(); else open(btn, rowItems(btn), e.detail === 0);
+  }, true);
+  document.addEventListener('keydown', e => {
+    const btn = e.target.closest && e.target.closest('[data-rowmenu]');
+    if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); open(btn, rowItems(btn), true); }
+  });
 
   /**
    * Sort popup for an icon-only button. options: [[value, label, icon?]]; get() returns the current value, set(value) applies a new one.

@@ -3,7 +3,7 @@
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
   const { esc, plural, slug, fmtDate, timeRange } = App.core.utils;
-  const { icon, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowActionButtons, filterButton, filterPanel, pager, kpi, iconButton, sortTh } = App.views.components;
+  const { icon, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowMenu, filterButton, filterPanel, pager, kpi, iconButton, sortTh } = App.views.components;
 
   /** vm: { s, total, upcoming, completed, totals:{attended,registered}, rate, cats, years } */
   function page(vm) {
@@ -108,7 +108,7 @@
           <td data-label="Registered" class="num">${st.registered}</td>
           <td data-label="Attended" class="num">${st.attended}</td>
           <td data-label="Attendance"><div class="mini-progress" title="${st.rate}% attended"><div style="width:${st.rate}%"></div></div><span class="small">${st.marked ? st.rate + '%' : '<span class="muted">Not taken</span>'}</span><div class="muted small narrow-only">${st.attended} of ${st.registered}</div></td>
-          <td class="col-actions"><div class="row-actions">${rowActionButtons(c.id, c.title)}</div></td>
+          <td class="col-actions">${rowMenu(c.id, c.title)}</td>
         </tr>`).join('')}</tbody></table></div>${pager(pg, 'courses')}`;
   }
 

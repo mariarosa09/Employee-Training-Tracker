@@ -45,8 +45,17 @@
         values: f,
         filtersHtml: V().reports.trainingFilters({ f, years: lists.year, cats: lists.cat, providers: lists.provider, positions: lists.pos }),
         activeCount: () => ['year', 'cat', 'status', 'provider', 'pos'].filter(k => f[k]).length,
-        draw(out) { out.innerHTML = V().reports.training(M().report.training(f)); },
-        wire(out) { V().charts.wireTips(out.parentElement); }
+        draw(out) { out.innerHTML = V().reports.training(M().report.training(f), s.views); },
+        wire(out, selects, draw) {
+          V().charts.wireTips(out.parentElement);
+          out.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-view]');
+            if (!b) return;
+            s.views[b.dataset.view] = b.dataset.value;
+            draw();
+            $(`[data-view="${b.dataset.view}"][data-value="${b.dataset.value}"]`, out).focus({ preventScroll: true });
+          });
+        }
       };
     },
 

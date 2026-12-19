@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { esc, plural, colorFor, initials, splitSort } = App.core.utils;
-  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowActions, rowActionButtons, pager, sortButton, sortTh } = App.views.components;
+  const { icon, avatar, optionList, searchBox, emptyState, pageHeader, sampleTag, rowMenu, rowActionButtons, pager, sortButton, sortTh } = App.views.components;
 
   const NAV = [['home', 'Home', 'users', 'Home'], ['training', 'Training Records', 'book', 'Training'], ['history', 'Attendance History', 'history', 'Attendance'], ['reports', 'Reports', 'chart', 'Reports']];
   const nav = short => NAV.map(([k, l, i, s]) => `<a href="#/${k}" data-nav="${k}" data-label="${l}">${icon(i)}<span class="side-label">${short ? s : l}</span></a>`).join('');
@@ -76,7 +76,7 @@
         <td data-label="Position">${esc(emp.position)}</td>
         <td data-label="Trainings" class="num">${summary.trainings}</td>
         <td data-label="Certifications" class="num">${summary.certifications}</td>
-        <td class="col-actions">${rowActions(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <td class="col-actions">${rowMenu(emp.id, emp.name)}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
 
   /** vm: { items, total, matched, viewMode, pg, sort } (pg: pagination for cards and table) */
