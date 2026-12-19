@@ -9,6 +9,7 @@
     return `<p>All records are saved in this browser only. They stay after you refresh or reopen it, but other browsers and devices cannot see them.</p>
       <dl class="mini-dl data-dl"><div><dt>Employees</dt><dd>${vm.employees} (${vm.sampleEmployees} sample)</dd></div><div><dt>Training courses</dt><dd>${vm.courses} (${vm.sampleCourses} sample)</dd></div>
         <div><dt>Storage used</dt><dd>${fmtBytes(vm.bytes)} of about 5 MB</dd></div></dl>
+      <p class="muted small">Records are not encrypted and the app has no login, so anyone who uses this browser profile can open them. Backups and exports contain personal information: keep them private, and delete records you no longer need.</p>
       <p class="muted small">Sample records are fictional. You can edit or delete any of them individually, or remove them all here.</p>
       <div class="data-actions">
         <button type="button" class="btn btn-secondary" data-a="rm-sample" ${vm.sampleEmployees + vm.sampleCourses ? '' : 'disabled'}>Remove all sample data</button>

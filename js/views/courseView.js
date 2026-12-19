@@ -34,7 +34,7 @@
       </section>
       <section class="card course-sum" data-region="summary" aria-live="polite"></section>
       <section class="card table-card">
-        <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each employee, then save. Present and Late are added to their training records.</p></div>
+        <div class="section-head"><div><h2>Attendance Checklist</h2><p class="muted small">Mark each employee, then save. ${c.status === 'Cancelled' ? 'This course was cancelled, so it is not added to training records.' : 'Present and Late are added to their training records.'}</p></div>
           <button type="button" class="btn btn-secondary" data-action="registrants">${icon('users')}<span>Manage registrants (${c.registered.length})</span></button></div>
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search name or position', af.q)}
@@ -100,7 +100,7 @@
     return `<p>Save ${plural(n, 'change')} for <strong>${esc(c.title)}</strong>: ${impact.tally.join(', ')}.</p>
       <ul class="confirm-list">${impact.toAttended ? `<li>${plural(impact.toAttended, 'employee')} will get this course added to their training records.</li>` : ''}
       ${impact.fromAttended ? `<li>${plural(impact.fromAttended, 'employee')} will have this course removed from their completed training records.</li>` : ''}
-      <li>Absent and Excused employees are not recorded as having completed the training.</li></ul>`;
+      <li>${c.status === 'Cancelled' ? 'This course was cancelled, so it is not added to training records.' : 'Absent and Excused employees are not recorded as having completed the training.'}</li></ul>`;
   }
 
   /* ---------- Registrants dialog ---------- */

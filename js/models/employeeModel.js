@@ -37,6 +37,23 @@
   const phoneKey = v => { const n = str(v).replace(/\D/g, ''); return n.length < 7 ? '' : n.slice(-10); };
   const PERSON_KEYS = [['name', 'name', nameKey], ['email', 'email address', norm], ['phone', 'contact number', phoneKey]];
 
+  const PHOTO_DATA = /^data:image\/(png|jpeg|webp|gif);base64,/;
+  const FILE_TYPES = {
+    pdf: 'application/pdf', doc: 'application/msword', rtf: 'application/rtf', txt: 'text/plain',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  };
+  /**
+   * A resume file safe to keep, or null. Only embedded data is accepted (never a web address), and its type comes
+   * from the extension, so a web page renamed to .pdf in a tampered backup cannot open as a page inside the app.
+   */
+  function cleanFile(f) {
+    if (!f || typeof f !== 'object') return null;
+    const type = FILE_TYPES[(/\.([a-z]+)$/i.exec(str(f.name)) || [])[1]?.toLowerCase()];
+    const data = /^data:[^,]*;base64,([A-Za-z0-9+/=]+)$/.exec(str(f.data));
+    if (!type || !data) return null;
+    return { name: str(f.name), size: Number(f.size) || 0, type, data: `data:${type};base64,${data[1]}`, uploadedAt: Number(f.uploadedAt) || 0 };
+  }
+
   const Employee = {
     /** Clean one employee object. Employee ID, department and status are kept for old data but no longer entered. */
     normalize(e) {
@@ -48,12 +65,12 @@
         status: str(e.status) || 'Regular', dateHired: str(e.dateHired),
         email: str(e.email), phone: str(e.phone), address: str(e.address),
         emergency: str(e.emergency), notes: str(e.notes),
-        photo: typeof e.photo === 'string' && e.photo.startsWith('data:image') ? e.photo : '',
+        photo: PHOTO_DATA.test(str(e.photo)) ? e.photo : '',
         isSample: !!e.isSample, createdAt: Number(e.createdAt) || Date.now(),
         resume: {
           summary: str(r.summary), objective: str(r.objective), background: str(r.background),
           education: arrOf(r.education), employment: arrOf(r.employment), skills: arrOf(r.skills),
-          file: r.file && r.file.name ? r.file : null
+          file: cleanFile(r.file)
         },
         conferences: arrOf(e.conferences), certifications: arrOf(e.certifications),
         organizations: arrOf(e.organizations), projects: arrOf(e.projects), experience: arrOf(e.experience),
@@ -190,7 +207,7 @@
       return emp.others.some(o => o.id !== id && o.category === d.category && norm(o.title) === norm(d.title)) ? 'This entry already exists in that category.' : '';
     },
     /** Attach an uploaded resume file (data URL); returns the previous file so a failed save can be undone. */
-    setResumeFile(emp, file) { const prev = emp.resume.file; emp.resume.file = file; return prev; },
+    setResumeFile(emp, file) { const prev = emp.resume.file; emp.resume.file = cleanFile(file); return prev; },
     /** Returns a duplicate-check function comparing two keys. */
     dupBy(list, keyA, keyB, msg) {
       return (d, item) => list.some(x => x !== item && norm(x[keyA]) === norm(d[keyA]) && norm(x[keyB]) === norm(d[keyB])) ? msg : '';

@@ -174,7 +174,7 @@
       const ok = await V().modal.confirm({
         title: 'Delete training course?', danger: true, confirmLabel: 'Delete course',
         message: `<p>Delete <strong>${esc(c.title)}</strong> (${esc(fmtDate(c.date))}) and its attendance list of ${plural(st.registered, 'employee')}?</p>
-          ${st.attended ? `<p>The ${plural(st.attended, 'training record')} created from this course will be kept in employee profiles as manual entries, so completed training history is not lost.</p>` : ''}`
+          ${st.attended && c.status !== 'Cancelled' ? `<p>The ${plural(st.attended, 'training record')} created from this course will be kept in employee profiles as manual entries, so completed training history is not lost.</p>` : ''}`
       });
       if (!ok) return;
       M().course.remove(c);

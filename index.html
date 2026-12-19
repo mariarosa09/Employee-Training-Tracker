@@ -2,20 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <!-- Only this app's own files may run, and the page cannot send data anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Employee Training Record and Resume Tracker. Manage employee profiles, resumes, training courses, and attendance.">
   <title>Employee Training Record and Resume Tracker</title>
   <meta name="theme-color" content="#1e40af">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/logo.png">
-  <script>
-    /* Apply the saved theme before first paint (light by default). */
-    (function () { var t = 'light'; try { t = localStorage.getItem('etrt.theme') || 'light'; } catch (e) { /* storage blocked */ } document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261219g">
+  <script src="js/theme.js?v=20261219h"></script>
+  <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261219h">
 </head>
 <body>
   <a class="skip-link" href="#view">Skip to content</a>
@@ -77,48 +75,48 @@
 
   <!-- MVC: core → models → views → controllers → app (plain scripts, so the app also works from file://).
        Change the ?v= number after editing files, so browsers load the new copies. -->
-  <script src="js/core/constants.js?v=20261219g"></script>
-  <script src="js/core/utils.js?v=20261219g"></script>
-  <script src="js/models/store.js?v=20261219g"></script>
-  <script src="js/models/samplePhotos.js?v=20261219g"></script>
-  <script src="js/models/sampleData.js?v=20261219g"></script>
-  <script src="js/models/employeeModel.js?v=20261219g"></script>
-  <script src="js/models/courseModel.js?v=20261219g"></script>
-  <script src="js/models/attendanceModel.js?v=20261219g"></script>
-  <script src="js/models/reportModel.js?v=20261219g"></script>
-  <script src="js/views/components.js?v=20261219g"></script>
-  <script src="js/views/charts.js?v=20261219g"></script>
-  <script src="js/views/select.js?v=20261219g"></script>
-  <script src="js/views/combo.js?v=20261219g"></script>
-  <script src="js/views/datepicker.js?v=20261219g"></script>
-  <script src="js/views/timepicker.js?v=20261219g"></script>
-  <script src="js/views/menu.js?v=20261219g"></script>
-  <script src="js/views/modal.js?v=20261219g"></script>
-  <script src="js/views/xlsx.js?v=20261219g"></script>
-  <script src="js/views/print.js?v=20261219g"></script>
-  <script src="js/views/pdf.js?v=20261219g"></script>
-  <script src="js/views/pdfDocs.js?v=20261219g"></script>
-  <script src="js/views/docPreview.js?v=20261219g"></script>
-  <script src="js/views/homeView.js?v=20261219g"></script>
-  <script src="js/views/profileView.js?v=20261219g"></script>
-  <script src="js/views/trainingView.js?v=20261219g"></script>
-  <script src="js/views/courseView.js?v=20261219g"></script>
-  <script src="js/views/historyView.js?v=20261219g"></script>
-  <script src="js/views/reportsView.js?v=20261219g"></script>
-  <script src="js/views/exportView.js?v=20261219g"></script>
-  <script src="js/views/dataView.js?v=20261219g"></script>
-  <script src="js/controllers/state.js?v=20261219g"></script>
-  <script src="js/controllers/router.js?v=20261219g"></script>
-  <script src="js/controllers/filterPanel.js?v=20261219g"></script>
-  <script src="js/controllers/employeeController.js?v=20261219g"></script>
-  <script src="js/controllers/homeController.js?v=20261219g"></script>
-  <script src="js/controllers/profileController.js?v=20261219g"></script>
-  <script src="js/controllers/trainingController.js?v=20261219g"></script>
-  <script src="js/controllers/courseController.js?v=20261219g"></script>
-  <script src="js/controllers/historyController.js?v=20261219g"></script>
-  <script src="js/controllers/reportsController.js?v=20261219g"></script>
-  <script src="js/controllers/exportController.js?v=20261219g"></script>
-  <script src="js/controllers/dataController.js?v=20261219g"></script>
-  <script src="js/app.js?v=20261219g"></script>
+  <script src="js/core/constants.js?v=20261219h"></script>
+  <script src="js/core/utils.js?v=20261219h"></script>
+  <script src="js/models/store.js?v=20261219h"></script>
+  <script src="js/models/samplePhotos.js?v=20261219h"></script>
+  <script src="js/models/sampleData.js?v=20261219h"></script>
+  <script src="js/models/employeeModel.js?v=20261219h"></script>
+  <script src="js/models/courseModel.js?v=20261219h"></script>
+  <script src="js/models/attendanceModel.js?v=20261219h"></script>
+  <script src="js/models/reportModel.js?v=20261219h"></script>
+  <script src="js/views/components.js?v=20261219h"></script>
+  <script src="js/views/charts.js?v=20261219h"></script>
+  <script src="js/views/select.js?v=20261219h"></script>
+  <script src="js/views/combo.js?v=20261219h"></script>
+  <script src="js/views/datepicker.js?v=20261219h"></script>
+  <script src="js/views/timepicker.js?v=20261219h"></script>
+  <script src="js/views/menu.js?v=20261219h"></script>
+  <script src="js/views/modal.js?v=20261219h"></script>
+  <script src="js/views/xlsx.js?v=20261219h"></script>
+  <script src="js/views/print.js?v=20261219h"></script>
+  <script src="js/views/pdf.js?v=20261219h"></script>
+  <script src="js/views/pdfDocs.js?v=20261219h"></script>
+  <script src="js/views/docPreview.js?v=20261219h"></script>
+  <script src="js/views/homeView.js?v=20261219h"></script>
+  <script src="js/views/profileView.js?v=20261219h"></script>
+  <script src="js/views/trainingView.js?v=20261219h"></script>
+  <script src="js/views/courseView.js?v=20261219h"></script>
+  <script src="js/views/historyView.js?v=20261219h"></script>
+  <script src="js/views/reportsView.js?v=20261219h"></script>
+  <script src="js/views/exportView.js?v=20261219h"></script>
+  <script src="js/views/dataView.js?v=20261219h"></script>
+  <script src="js/controllers/state.js?v=20261219h"></script>
+  <script src="js/controllers/router.js?v=20261219h"></script>
+  <script src="js/controllers/filterPanel.js?v=20261219h"></script>
+  <script src="js/controllers/employeeController.js?v=20261219h"></script>
+  <script src="js/controllers/homeController.js?v=20261219h"></script>
+  <script src="js/controllers/profileController.js?v=20261219h"></script>
+  <script src="js/controllers/trainingController.js?v=20261219h"></script>
+  <script src="js/controllers/courseController.js?v=20261219h"></script>
+  <script src="js/controllers/historyController.js?v=20261219h"></script>
+  <script src="js/controllers/reportsController.js?v=20261219h"></script>
+  <script src="js/controllers/exportController.js?v=20261219h"></script>
+  <script src="js/controllers/dataController.js?v=20261219h"></script>
+  <script src="js/app.js?v=20261219h"></script>
 </body>
 </html>

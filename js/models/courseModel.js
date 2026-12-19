@@ -15,6 +15,7 @@
         venue: str(c.venue), status: COURSE_STATUSES.includes(c.status) ? c.status : 'Upcoming',
         notes: str(c.notes),
         registered: Array.isArray(c.registered) ? [...new Set(c.registered.map(String))] : [],
+        keptNotes: Object.fromEntries(Object.entries(c.keptNotes && typeof c.keptNotes === 'object' ? c.keptNotes : {}).map(([id, v]) => [id, str(v)])),
         isSample: !!c.isSample, createdAt: Number(c.createdAt) || Date.now()
       };
     },

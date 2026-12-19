@@ -3,6 +3,9 @@
   'use strict';
   const { STORAGE_KEY, DEFAULT_CATEGORIES, ATT_STATUSES } = App.core.constants;
 
+  const COPY_KEY = STORAGE_KEY + '.unreadable-backup';
+  /** JSON.parse that drops "__proto__", a key that could alter every object in the app. */
+  const parse = text => JSON.parse(text, (k, v) => (k === '__proto__' ? undefined : v));
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   /**
    * Give `old` the content of `next` while keeping the objects already in use (matched by id), so an open
@@ -63,12 +66,12 @@
       try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOK = false; }
       if (raw) {
         try {
-          const photos = this.replace(this.normalize(JSON.parse(raw)));
+          const photos = this.replace(this.normalize(parse(raw)));
           const jobs = App.models.sampleData.fillEmployment(this.db);
           if (photos || jobs) this.save();
           return;
         } catch (e) {
-          try { localStorage.setItem(STORAGE_KEY + '.unreadable-backup', raw); } catch (_) { /* ignore */ }
+          try { localStorage.setItem(COPY_KEY, raw); } catch (_) { /* ignore */ }
           this.startupNotice = 'Saved data could not be read, so sample data was loaded. A copy of the unreadable data was kept in browser storage.';
         }
       }
@@ -99,7 +102,7 @@
     save(quiet = false) {
       if (!this.storageOK) return true;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db)); return true; } catch (e) {
-        try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) this.adopt(this.normalize(JSON.parse(raw))); } catch (_) { /* keep what is in memory */ }
+        try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) this.adopt(this.normalize(parse(raw))); } catch (_) { /* keep what is in memory */ }
         if (!quiet && this.onSaveError) this.onSaveError('Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
         return false;
       }
@@ -136,10 +139,14 @@
       return { employees: addE.length, courses: addC.length };
     },
 
+    /** Delete the copy kept when saved data could not be read, so a reset leaves no personal data behind. */
+    dropUnreadableCopy() { try { localStorage.removeItem(COPY_KEY); } catch (e) { /* storage blocked */ } },
+
     sizeBytes() { try { return new Blob([JSON.stringify(this.db)]).size; } catch (e) { return 0; } },
     toJSON() { return JSON.stringify(this.db, null, 2); },
     prefs() { return this.db.prefs; }
   };
 
+  Store.parse = parse;
   App.models.store = Store;
 })(window.App);

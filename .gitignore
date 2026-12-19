@@ -1,2 +1,4 @@
-﻿/.claude/
+/.claude/
 /anti-slop/
+# Backups and exports hold personal data: never commit them
+training-tracker-backup-*.json

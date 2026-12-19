@@ -143,7 +143,7 @@
         }
         if (!ev.target.closest('[data-save]')) return;
         const ch = State.draftChanges(c);
-        const impact = Att.changeImpact(ch);
+        const impact = Att.changeImpact(ch, c);
         const ok = await V().modal.confirm({ title: 'Save attendance?', confirmLabel: 'Save attendance', message: CV.saveConfirm(c, ch.length, impact) });
         if (!ok || !M().course.all().includes(c)) return;
         Att.saveCourseMarks(c, draft.map);

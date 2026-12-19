@@ -10,24 +10,30 @@
   const Attendance = {
     marksFor(courseId) { return db().attendance[courseId] || {}; },
 
-    /** Make employee training records match the course's Present/Late marks. */
+    /**
+     * Make employee training records match the course's Present/Late marks. A cancelled course gives no training records;
+     * its marks, and any note written on a record, are kept so they return if the course is no longer cancelled.
+     */
     syncCourse(courseId) {
       const c = Course().byId(courseId);
       if (!c) return;
       const data = db();
       const att = data.attendance[courseId] || (data.attendance[courseId] = {});
+      const cancelled = c.status === 'Cancelled';
       data.employees.forEach(emp => {
-        const status = c.registered.includes(emp.id) ? att[emp.id] : undefined;
+        const status = !cancelled && c.registered.includes(emp.id) ? att[emp.id] : undefined;
         const linked = emp.trainings.filter(t => t.courseId === courseId);
         if (ATTENDED.includes(status)) {
           let rec = linked[0];
           if (!rec) {
-            rec = { id: uid('tr'), courseId, notes: c.notes || '', createdAt: Date.now() };
+            rec = { id: uid('tr'), courseId, notes: c.keptNotes[emp.id] ?? (c.notes || ''), createdAt: Date.now() };
+            delete c.keptNotes[emp.id];
             emp.trainings.push(rec);
           }
           rec.title = c.title; rec.date = c.date; rec.category = c.category; rec.attendance = status;
           if (linked.length > 1) emp.trainings = emp.trainings.filter(t => t.courseId !== courseId || t === rec);
         } else if (linked.length) {
+          if (cancelled && linked[0].notes !== c.notes) c.keptNotes[emp.id] = linked[0].notes;
           emp.trainings = emp.trainings.filter(t => t.courseId !== courseId);
         }
       });
@@ -57,9 +63,10 @@
       return c.registered.filter(id => (draftMap[id] || '') !== (saved[id] || '')).map(id => ({ id, from: saved[id] || '', to: draftMap[id] || '' }));
     },
     /** Summarise a change list for the save confirmation. */
-    changeImpact(ch) {
-      const toAttended = ch.filter(x => ATTENDED.includes(x.to) && !ATTENDED.includes(x.from)).length;
-      const fromAttended = ch.filter(x => ATTENDED.includes(x.from) && !ATTENDED.includes(x.to)).length;
+    changeImpact(ch, c) {
+      const counts = c.status !== 'Cancelled';
+      const toAttended = !counts ? 0 : ch.filter(x => ATTENDED.includes(x.to) && !ATTENDED.includes(x.from)).length;
+      const fromAttended = !counts ? 0 : ch.filter(x => ATTENDED.includes(x.from) && !ATTENDED.includes(x.to)).length;
       const tally = ATT_STATUSES.map(s => [s, ch.filter(x => x.to === s).length]).filter(x => x[1]).map(([s, n]) => `${n} ${s}`);
       const cleared = ch.filter(x => !x.to).length;
       if (cleared) tally.push(`${cleared} cleared`);
@@ -149,6 +156,7 @@
       if (d.courseId) {
         const c = Course().byId(d.courseId);
         if (!c) return { ok: false, msg: 'That training course no longer exists.' };
+        if (c.status === 'Cancelled') return { ok: false, key: 'courseId', msg: 'That training course was cancelled, so it cannot be added as completed training.' };
         if (updateCourse) {
           if (!validDateOrYear(d.date)) return { ok: false, key: 'date', msg: 'Enter a valid date.' };
           Object.assign(c, { title: d.title, date: d.date, category: d.category });

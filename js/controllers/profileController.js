@@ -54,7 +54,7 @@
     const Course = M().course, Att = M().attendance;
     const fields = [
       { key: 'courseId', label: 'Link to a training course', type: 'select', full: true,
-        options: [{ value: '', label: 'Not linked (external or earlier training)' }, ...Course.newestFirst().map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
+        options: [{ value: '', label: 'Not linked (external or earlier training)' }, ...Course.newestFirst().filter(c => c.status !== 'Cancelled').map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
         help: 'Linking records this employee’s attendance in that course. The course and this record then stay in sync.' },
       { key: 'attendance', label: 'Attendance status', type: 'select', options: ATTENDED, showIf: d => !!d.courseId },
       { key: 'title', label: 'Training course title', required: true, full: true },
@@ -262,7 +262,7 @@
           if (a === 'add-skill') return editSubRecord(sub('skill'));
           if (a === 'dlfile' || a === 'viewfile') {
             try {
-              const blob = await (await fetch(r.file.data)).blob();
+              const blob = fileBlob(r.file);
               if (a === 'dlfile') return V().print.download(r.file.name, blob);
               return previewUploaded(emp);
             } catch (e) { toast('The stored file could not be opened.', 'error'); }
@@ -463,7 +463,11 @@
 
   /* ---------- Resume and downloads ---------- */
   const isPdf = f => !!f && /\.pdf$/i.test(f.name);
-  const fileBlob = async f => (await fetch(f.data)).blob();
+  /** The stored file as a Blob, decoded here because the page is not allowed to make requests. */
+  function fileBlob(f) {
+    const bytes = Uint8Array.from(atob(f.data.slice(f.data.indexOf(',') + 1)), ch => ch.charCodeAt(0));
+    return new Blob([bytes], { type: f.type });
+  }
   /** Generated resume summary. */
   const summaryPdf = emp => V().pdfDocs.employee(emp, M().report.skillsByType(emp));
   const summaryName = emp => `resume-summary-${fileSafe(emp.name)}.pdf`;
@@ -476,7 +480,7 @@
     if (!f) return;
     const title = `Resume: ${emp.name}`;
     try {
-      const blob = await fileBlob(f);
+      const blob = fileBlob(f);
       const dl = { label: 'Download file', icon: 'download', primary: true, run: () => V().pdfDocs.save(blob, f.name) };
       if (isPdf(f)) {
         if (D.canShowPdf()) return V().pdfDocs.view(blob, { title, filename: f.name });
@@ -567,7 +571,7 @@
     const training = (label, sub, ic, kind) => ({ label, sub: none ? 'No training records yet' : sub, icon: ic, disabled: none, run: () => exportTraining(emp, kind) });
     return [
       { heading: 'Resume' },
-      ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name)).catch(() => toast('The stored file could not be read.', 'error')) }] : []),
+      ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => { try { V().pdfDocs.save(fileBlob(f), f.name); } catch (e) { toast('The stored file could not be read.', 'error'); } } }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
       training('Training record (Excel)', 'Formatted .xlsx with colours and filters', 'sheet', 'xlsx'),

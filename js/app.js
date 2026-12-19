@@ -26,7 +26,7 @@
   // Re-read storage if another tab changes the data
   window.addEventListener('storage', e => {
     if (e.key !== STORAGE_KEY || !e.newValue) return;
-    try { const data = Store.normalize(JSON.parse(e.newValue)); state.keepDrafts(() => Store.adopt(data)); router.route(); toast('Data was updated in another tab.', 'info'); } catch (_) { /* ignore */ }
+    try { const data = Store.normalize(Store.parse(e.newValue)); state.keepDrafts(() => Store.adopt(data)); router.route(); toast('Data was updated in another tab.', 'info'); } catch (_) { /* ignore */ }
   });
   router.route();
   if (Store.startupNotice) toast(Store.startupNotice, 'warn', 8000);

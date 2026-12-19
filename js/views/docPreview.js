@@ -10,6 +10,20 @@
   const canShowPdf = () => navigator.pdfViewerEnabled !== false;
   const extOf = name => (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1]?.toLowerCase() || '';
 
+  /** Largest document text to unpack: a small file can be made to expand until the browser runs out of memory. */
+  const MAX_TEXT = 20 * 1024 * 1024;
+  async function readLimited(stream) {
+    const reader = stream.getReader(), dec = new TextDecoder();
+    let text = '', size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + dec.decode();
+      size += value.length;
+      if (size > MAX_TEXT) { reader.cancel(); throw new Error('Document is too large to preview'); }
+      text += dec.decode(value, { stream: true });
+    }
+  }
+
   /* ---------- DOCX (a zip file containing word/document.xml) ---------- */
   async function unzipEntry(buf, wanted) {
     const v = new DataView(buf);
@@ -31,8 +45,7 @@
         const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
         const data = new Uint8Array(buf, start, size);
         if (method === 0) return dec.decode(data);
-        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        return await new Response(stream).text();
+        return await readLimited(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
       }
       p += 46 + nameLen + extraLen + commentLen;
     }
