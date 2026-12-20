@@ -1949,13 +1949,17 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
 
 /* Each part of the resume is a card of its own inside the section's card. */
 .entry-list, .resume-parts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.resume-parts { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
-.resume-parts > :first-child { grid-column: 1 / -1; }
 .entry { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); }
 .entry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .entry-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .entry h3 { font-size: 1rem; }
 .entry p { margin: 2px 0 0; color: var(--ink-2); line-height: 1.6; }
+.resume-top { margin: 0 0 20px; }
+.resume-top .section-head { flex-wrap: nowrap; }
+.resume-top .section-head > .icon-btn { flex: none; }
+/* Side by side, all the same height; one column on phones. */
+.resume-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .resume-parts { grid-template-columns: minmax(0, 1fr); } }
 .resume-parts .entry p { margin-top: 6px; }
 .entry .h4 { margin: 12px 0 2px; }
 .skill-group h3 { margin: 0 0 6px; font-size: .92rem; }

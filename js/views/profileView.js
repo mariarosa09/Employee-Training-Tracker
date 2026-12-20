@@ -295,22 +295,22 @@
   const jobEntry = x => entry(x.position, [x.company, jobPeriod(x)],
     entryText('Job responsibilities', x.responsibilities) + entryText('Relevant work experience', x.experience), rowActions('job:' + x.id));
   const skillChip = s => `<span class="skill-chip"><button type="button" class="skill-name" data-edit="skill:${esc(s.id)}" title="Edit skill">${esc(s.name)}${s.level ? `<span class="skill-level lvl-${slug(s.level)}">${esc(s.level)}</span>` : ''}</button><button type="button" class="skill-x" data-del="skill:${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${icon('x')}</button></span>`;
-  /** Main column: summary, employment, education. Side column: resume file and skills. */
+  /** Full width: summary. Main column: employment, education. Side column: resume file and skills. */
   function resume(emp) {
     const r = emp.resume;
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);
     const add = (act, label) => `<button type="button" class="icon-btn icon-add tip tip-below" data-act="${act}" aria-label="${label}" data-tip="${label}">${icon('plus')}</button>`;
     const list = (items, draw, none) => (items.length ? `<ul class="entry-list">${items.map(draw).join('')}</ul>` : `<p class="muted small">${none}</p>`);
-    return `<div class="side-layout resume-layout">
+    return `<section class="card resume-top">
+        <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
+          <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
+        <div class="resume-parts">
+          ${[['Summary', r.summary], ['Career Objectives', r.objective], ['Relevant Professional Background', r.background]].map(([title, text]) =>
+            `<div class="entry"><h3>${title}</h3><p class="pre${text ? '' : ' muted'}">${text ? esc(text) : 'Not provided.'}</p></div>`).join('')}
+        </div>
+      </section>
+      <div class="side-layout resume-layout">
       <div class="side-main">
-        <section class="card">
-          <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
-            <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
-          <div class="resume-parts">
-            ${[['Summary', r.summary], ['Career Objectives', r.objective], ['Relevant Professional Background', r.background]].map(([title, text]) =>
-              `<div class="entry"><h3>${title}</h3><p class="pre${text ? '' : ' muted'}">${text ? esc(text) : 'Not provided.'}</p></div>`).join('')}
-          </div>
-        </section>
         <section class="card">
           <div class="section-head"><div><h2>Previous Employment Record</h2></div>${add('add-job', 'Add employment')}</div>
           ${list(r.employment, jobEntry, 'No previous employment recorded.')}
