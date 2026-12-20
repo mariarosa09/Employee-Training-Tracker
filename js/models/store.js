@@ -1,4 +1,4 @@
-/* Model: Store. Owns the single data object and saves it, encrypted, through the Vault. */
+/* Model: Store. Owns the single data object and saves it through the Backend. */
 (function (App) {
   'use strict';
   const { STORAGE_KEY, DEFAULT_CATEGORIES, ATT_STATUSES } = App.core.constants;
@@ -65,7 +65,7 @@
       return out;
     },
 
-    /** Start with records read from the vault. */
+    /** Start with records read from the backend. */
     open(text) {
       lastSaved = text;
       this.replace(this.normalize(parse(text)));
@@ -88,7 +88,7 @@
       if (!raw) return null;
       try { return { data: this.normalize(parse(raw)) }; } catch (e) { return { unreadable: true }; }
     },
-    /** Remove the unencrypted copies once the records are in the vault. */
+    /** Remove the unencrypted copies once the records are encrypted. */
     dropOld() { [STORAGE_KEY, COPY_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); },
 
     /** Replace all data (already normalised) and re-run attendance sync. Returns true if sample photos were updated. */
@@ -107,14 +107,14 @@
     },
 
     /**
-     * Encrypt and save everything; resolves to true once it is really stored. If the browser refuses (disk or storage
+     * Save everything; resolves to true once it is really stored. If the browser refuses (disk or storage
      * full), the unsaved change is undone, so the screen never shows data that would be gone after a reload, and
      * the result is false. `quiet` leaves the message to the caller.
      */
     async save(quiet = false) {
       const text = JSON.stringify(this.db);
       this.pending++;
-      const job = queue.then(() => App.models.vault.writeData(text));
+      const job = queue.then(() => App.models.backend.save(text));
       queue = job.catch(() => {}); // one save at a time, in order
       try {
         await job;
@@ -130,7 +130,7 @@
     /** Take over what another tab has saved, after this tab's own saves are done. */
     async reload() {
       await queue;
-      const text = await App.models.vault.readData();
+      const text = await App.models.backend.load();
       lastSaved = text;
       this.adopt(this.normalize(parse(text)));
     },

@@ -145,7 +145,13 @@
     const file = r.file
       ? `<button type="button" class="link-btn file-link" data-act="openfile" title="Preview ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
       : 'None uploaded';
-    return `<div class="side-layout overview-layout">
+    return `<nav class="rec-panel" aria-labelledby="recTitle">
+        <div class="rec-head"><h2 id="recTitle">Employee Records</h2><p>Select one to view, add or edit its records.</p></div>
+        <ul>${SECTION_CARDS.map(([k, l, ic]) => `<li><a class="rec-tile" href="#/employee/${esc(emp.id)}/${k}">
+          <span class="rec-ico">${icon(ic)}</span><span class="rec-label">${l}</span>
+          <span class="rec-count">${k === 'resume' ? 'Education and skills' : plural(vm.counts[k] || 0, 'record')}</span>${icon('chevronRight', 'rec-go')}</a></li>`).join('')}</ul>
+      </nav>
+      <div class="side-layout overview-layout">
       <div class="side-main">
         <section class="card untaken" data-region="untaken">${untakenCourses(vm.untaken, vm.untakenOpen)}</section>
         <section class="card">
@@ -155,9 +161,6 @@
         </section>
       </div>
       <div class="side-col">
-        <nav class="card sec-nav" aria-label="Profile sections"><h2>Records</h2><ul>
-          ${SECTION_CARDS.map(([k, l, ic]) => `<li><a href="#/employee/${esc(emp.id)}/${k}">${icon(ic)}<span class="sec-label">${l}</span>${k === 'resume' ? '' : `<span class="sec-val">${vm.counts[k] || 0}</span>`}${icon('chevronRight', 'sec-go')}</a></li>`).join('')}
-        </ul></nav>
         <section class="card"><h2>Training by Category</h2><p class="muted small">Completed training records.</p>
           ${barList(vm.categories, { empty: 'No training records yet.' })}</section>
         <section class="card"><h2>Resume at a Glance</h2>

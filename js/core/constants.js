@@ -4,7 +4,7 @@
  * Vanilla JavaScript, organised as Model–View–Controller:
  *
  *   js/core/         shared constants and pure helpers (no DOM state)
- *   js/models/       data, encryption and business rules (Vault, Store, Employee, Course, Attendance, Report)
+ *   js/models/       data, encryption and business rules (Vault, Backend, Store, Employee, Course, Attendance, Report)
  *   js/views/        HTML templates and reusable UI components (no data access)
  *   js/controllers/  routing, UI state, event handling; connect models to views
  *   js/app.js        boots the application
@@ -12,7 +12,7 @@
  * Scripts are plain <script> files sharing one namespace (window.App), so the app
  * still works when index.html is opened directly from disk (file://).
  * Records are encrypted with a password (see js/models/vault.js) and belong to one browser:
- * sharing them between people or devices needs a server with a database and user accounts.
+ * js/models/backend.js is the one place to connect a server (such as Supabase) later.
  *
  * Data model (one JSON object, encrypted in IndexedDB):
  *   employees[]   – profile, resume, conferences, certifications, organizations,

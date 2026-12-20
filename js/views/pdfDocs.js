@@ -162,12 +162,15 @@
     const url = URL.createObjectURL(blob);
     const m = App.views.modal.open({
       title, size: 'xl',
-      body: `<div class="pdf-frame"><iframe src="${esc(url)}#view=FitH" title="${esc(title)}"></iframe></div>`,
+      body: `<div class="pdf-frame">${App.views.skeleton.sheet()}<iframe src="${esc(url)}#view=FitH" title="${esc(title)}"></iframe></div>`,
       footer: `<a class="btn btn-ghost" href="${esc(url)}" target="_blank" rel="noopener">${icon('arrow')}<span>Open in new tab</span></a>
         <button type="button" class="btn btn-primary" data-dl>${icon('download')}<span>Download</span></button>`,
       onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000)
     });
     m.el.querySelector('[data-dl]').addEventListener('click', () => save(blob, filename));
+    const ready = () => { const s = m.el.querySelector('.sk-sheet'); if (s) s.remove(); };
+    m.el.querySelector('iframe').addEventListener('load', () => setTimeout(ready, 250)); // the viewer draws the first page just after it loads
+    setTimeout(ready, 8000);
     return m;
   }
 

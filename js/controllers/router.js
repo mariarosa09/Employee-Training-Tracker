@@ -94,7 +94,9 @@
       Router.setSidebar(!!App.models.store.prefs().sidebarCollapsed, false);
       Router.syncTheme();
       $$('.app [data-action="theme"]').forEach(b => b.addEventListener('click', Router.toggleTheme));
-      $$('.app [data-action="lock"]').forEach(b => b.addEventListener('click', () => App.controllers.gate.lock()));
+      $$('.app [data-action="sign-out"]').forEach(b => b.addEventListener('click', () => App.controllers.gate.signOut()));
+      $$('.app [data-action="account"]').forEach(b => b.addEventListener('click', App.controllers.account.open));
+      App.controllers.account.refresh();
       $('[data-action="toggle-sidebar"]').addEventListener('click', () =>
         Router.setSidebar(!$('.app').classList.contains('nav-collapsed'), true));
     }

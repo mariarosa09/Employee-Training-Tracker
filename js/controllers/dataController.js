@@ -27,11 +27,8 @@
           if (!n.employees && !n.courses) return toast('All sample records are already present.', 'info');
           if (!await Store.save()) return;
           m.close(); toast(`Restored ${plural(n.employees, 'sample employee')} and ${plural(n.courses, 'sample course')}.`); C.router.route();
-        } else if (a === 'password') C.gate.changePassword();
-        else if (a === 'recovery') C.gate.newRecoveryKey();
-        else if (a === 'lock') C.gate.lock();
-        else if (a === 'backup') {
-          V.print.download(`training-tracker-backup-${todayISO()}.json`, await App.models.vault.backup(Store.toJSON()), 'application/json');
+        } else if (a === 'backup') {
+          V.print.download(`training-tracker-backup-${todayISO()}.json`, await App.models.backend.makeBackup(Store.toJSON()), 'application/json');
           toast('Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
         } else if (a === 'reset') {
           if (!await V.modal.confirm({ title: 'Reset everything?', danger: true, confirmLabel: 'Reset all data', message: '<p>This deletes <strong>all</strong> employees, courses, and attendance records in this browser and reloads the sample data. Download a backup first if you need your data.</p>' })) return;
@@ -60,7 +57,7 @@
         fr.onload = () => {
           let file;
           try { file = Store.parse(fr.result); } catch (e) { return notBackup(); }
-          if (App.models.vault.isBackup(file)) C.gate.openBackup(file, text => restore(Store.parse(text)));
+          if (App.models.backend.isBackup(file)) C.account.openBackup(file, text => restore(Store.parse(text)));
           else restore(file); // backups made before passwords were added are not encrypted
         };
         fr.readAsText(f);

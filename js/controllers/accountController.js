@@ -1,0 +1,109 @@
+/* Controller: the Account dialog (name, email, password, recovery key, sign out). */
+(function (App) {
+  'use strict';
+  const { $, $$ } = App.core.utils;
+  const Backend = App.models.backend, V = App.views;
+  const toast = (...a) => V.components.toast(...a);
+  /** Turn a rejected password into a message at its field. */
+  const atField = e => { if (e instanceof Backend.AuthError) return { key: e.field, msg: e.message }; throw e; };
+
+  const AccountController = {
+    /** Show the signed-in person on the account buttons. */
+    refresh() {
+      const a = Backend.account();
+      $$('.app [data-action="account"]').forEach(b => {
+        b.innerHTML = V.account.button(a);
+        b.setAttribute('aria-label', a ? `Account: ${a.name}` : 'Account');
+      });
+    },
+
+    open() {
+      const m = V.modal.open({ title: 'Account', size: 'md', body: V.account.body(Backend.account()), footer: V.account.foot });
+      m.el.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-a]');
+        if (!b) return;
+        const a = b.dataset.a;
+        if (a === 'signout') return App.controllers.gate.signOut();
+        m.close();
+        if (a === 'profile') AccountController.editProfile();
+        if (a === 'password') AccountController.changePassword();
+        if (a === 'recovery') AccountController.newRecoveryKey();
+      });
+    },
+
+    editProfile() {
+      const a = Backend.account();
+      V.modal.form({
+        title: a ? 'Edit Account' : 'Add Account Details', size: 'sm', submitLabel: 'Save', values: a || {},
+        fields: [{ key: 'name', label: 'Full name', autocomplete: 'name', required: true, full: true },
+          { key: 'email', label: 'Email', type: 'email', autocomplete: 'username', required: true, full: true, help: 'You sign in with this email from now on.' }],
+        async onSubmit(d) {
+          await Backend.updateAccount({ name: d.name, email: d.email });
+          Backend.tell('account');
+          AccountController.refresh();
+          toast('Account details saved.');
+        }
+      });
+    },
+
+    changePassword() {
+      const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
+      V.modal.form({
+        title: 'Change Password', size: 'sm', submitLabel: 'Change Password',
+        fields: [field('current', 'Current password', 'current-password'),
+          field('next', 'New password', 'new-password', { help: `At least ${Backend.minPassword} characters.`, validate: v => Backend.passwordProblem(v) }),
+          field('confirm', 'Confirm new password', 'new-password', { validate: (v, d) => (v !== d.next ? 'The two passwords are not the same.' : '') })],
+        async onSubmit(d) {
+          try { await Backend.changePassword(d.current, d.next); } catch (e) { return atField(e); }
+          toast('Password changed. Older backup files still open with the old password.', 'success', 6000);
+        }
+      });
+    },
+
+    newRecoveryKey() {
+      V.modal.form({
+        title: 'New Recovery Key', size: 'sm', submitLabel: 'Create New Key', intro: 'Your current recovery key stops working. Older backup files still open with it.',
+        fields: [{ key: 'current', label: 'Password', type: 'password', autocomplete: 'current-password', required: true, full: true }],
+        async onSubmit(d) {
+          let key;
+          try { key = await Backend.newRecoveryKey(d.current); } catch (e) { return atField(e); }
+          setTimeout(() => AccountController.showRecoveryKey(key), 0);
+        }
+      });
+    },
+
+    /** Show a new recovery key until the person confirms it is saved. */
+    showRecoveryKey(key, first) {
+      const m = V.modal.open({
+        title: 'Save Your Recovery Key', size: 'md', locked: true, body: V.account.recoveryKey(key),
+        footer: `<button type="button" class="btn btn-primary" data-key-done disabled>${first ? 'Open My Records' : 'Done'}</button>`
+      });
+      const done = $('[data-key-done]', m.el);
+      $('[data-key-saved]', m.el).addEventListener('change', e => { done.disabled = !e.target.checked; });
+      done.addEventListener('click', () => m.close());
+      $('[data-key-copy]', m.el).addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(key); toast('Recovery key copied.'); } catch (e) { toast('The key could not be copied. Select it and copy it yourself.', 'warn'); }
+      });
+      $('[data-key-save]', m.el).addEventListener('click', () => V.print.download('training-tracker-recovery-key.txt',
+        `Training Record and Resume Tracker\nRecovery key: ${key}\n\nAnyone who has this key together with your computer or a backup file can open the records. Keep it somewhere safe.\n`, 'text/plain'));
+    },
+
+    /** Ask for the password of an encrypted backup; done(text) receives its records. */
+    openBackup(file, done) {
+      V.modal.form({
+        title: 'Open Encrypted Backup', size: 'sm', submitLabel: 'Open Backup',
+        fields: [{ key: 'secret', label: 'Password or recovery key', type: 'password', autocomplete: 'off', required: true, full: true, help: 'Use the one that was set when this backup was made.' }],
+        async onSubmit(d) {
+          let text;
+          try { text = await Backend.openBackup(file, d.secret); } catch (e) {
+            if (e instanceof Backend.AuthError) return atField(e);
+            return 'This backup file is damaged and cannot be opened.';
+          }
+          setTimeout(() => done(text), 0);
+        }
+      });
+    }
+  };
+
+  App.controllers.account = AccountController;
+})(window.App);

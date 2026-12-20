@@ -1,15 +1,16 @@
-/* Controller: create, unlock and recover the encrypted records, and lock them again. */
+/* Controller: sign up, sign in, reset the password and sign out. */
 (function (App) {
   'use strict';
-  const { $ } = App.core.utils;
-  const IDLE_MINUTES = 15, NOTE_KEY = 'etrt.locked';
-  const Vault = App.models.vault, Store = App.models.store, V = App.views;
+  const { $, $$ } = App.core.utils;
+  const IDLE_MINUTES = 15, NOTE_KEY = 'etrt.note';
+  /** Shortest time a loading placeholder stays, so it does not flash by. */
+  const SKELETON_MS = 450;
+  const Backend = App.models.backend, Store = App.models.store, V = App.views, C = App.controllers;
   const toast = (...a) => V.components.toast(...a);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
 
   const root = $('#gate'), appEl = $('.app');
-  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('etrt') : null;
-  const tell = msg => { if (channel) channel.postMessage(msg); };
-  let onOpen = null, leaving = false;
+  let onOpen = null, leaving = false, status = {};
 
   /** A fresh page keeps no records and no key in memory. */
   function reload(note) {
@@ -19,29 +20,38 @@
   }
 
   /* ---------- Forms ---------- */
-  const problem = (field, msg) => Object.assign(new Error(msg), { field });
-  const wrongSecret = (field, msg) => e => { throw e instanceof Vault.WrongSecret ? problem(field, msg) : e; };
+  const problem = (field, msg) => new Backend.AuthError(msg, field);
 
   function showError(form, msg, name) {
     const el = $('.gate-error', form);
     el.textContent = msg; el.hidden = !msg;
-    form.querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
+    $$('[aria-invalid]', form).forEach(i => i.removeAttribute('aria-invalid'));
     const input = name && form.elements[name];
     if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); input.select(); }
   }
   /** Run a form's action with its button disabled; errors that name a field appear in the form. */
   async function submit(form, work) {
-    const b = $('[type=submit]', form), label = b.textContent;
+    const b = $('[type=submit]', form);
     if (b.disabled) return;
     showError(form, '');
-    b.disabled = true; b.textContent = 'Please wait'; form.setAttribute('aria-busy', 'true');
+    b.disabled = true; b.classList.add('is-loading'); form.setAttribute('aria-busy', 'true');
     try { await work(form); } catch (e) {
       if (e.field) showError(form, e.message, e.field);
       else showError(form, 'Something went wrong while reading or saving the records. Reload the page and try again.');
-    } finally { b.disabled = false; b.textContent = label; form.removeAttribute('aria-busy'); }
+    } finally { b.disabled = false; b.classList.remove('is-loading'); form.removeAttribute('aria-busy'); }
+  }
+  const required = (form, name, msg) => {
+    const v = form.elements[name].value;
+    if (!v.trim()) throw problem(name, msg);
+    return v;
+  };
+  function email(form) {
+    const v = required(form, 'email', 'Enter your email.').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw problem('email', 'Enter a valid email address.');
+    return v;
   }
   function newPassword(form) {
-    const p = form.elements.password.value, bad = Vault.passwordProblem(p);
+    const p = form.elements.password.value, bad = Backend.passwordProblem(p);
     if (bad) throw problem('password', bad);
     if (p !== form.elements.confirm.value) throw problem('confirm', 'The two passwords are not the same.');
     return p;
@@ -51,46 +61,53 @@
   function show(html) {
     root.innerHTML = html;
     root.hidden = false; appEl.hidden = true;
-    App.controllers.router.syncTheme();
-    const first = $('.gate-bar input:not([readonly])', root);
+    C.router.syncTheme();
+    const first = $('.gate-card input', root);
     if (first && matchMedia('(pointer: fine)').matches) first.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-  function open() {
+  function enter() {
     root.hidden = true; root.innerHTML = ''; appEl.hidden = false;
     watchIdle();
     onOpen();
   }
+  /** Signed in: show the page's placeholder while the records load, then open the app. */
+  async function openRecords() {
+    const page = location.hash.replace(/^#\/?/, '').split('/')[0];
+    C.router.view().innerHTML = V.skeleton.page(!page || page === 'home' ? 'cards' : 'rows');
+    $('#sideNav').innerHTML = V.skeleton.nav(4);
+    root.hidden = true; appEl.hidden = false;
+    try {
+      const [text] = await Promise.all([Backend.load(), wait(SKELETON_MS)]);
+      Store.open(text);
+    } catch (e) { root.hidden = false; appEl.hidden = true; throw e; }
+    enter();
+  }
 
   const actions = {
-    async create(form) {
-      const password = newPassword(form), old = Store.readOld();
+    async signUp(form) {
+      const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form) };
+      const old = Store.readOld();
       const text = Store.begin(old && old.data, !!form.elements.samples && form.elements.samples.checked);
       let key;
-      try { key = await Vault.create(password, text); } catch (e) {
-        if (await Vault.exists()) return reload('A password was already created in another tab.');
+      try { key = await Backend.signUp(account, text); } catch (e) {
+        if ((await Backend.status()).exists) return reload('An account was already created in another tab.');
         throw e;
       }
       if (!old || old.data) Store.dropOld();
-      tell('created');
-      open();
-      GateController.showRecoveryKey(key, true);
+      Backend.tell('created');
+      enter();
+      C.account.showRecoveryKey(key, true);
       if (old && old.unreadable) toast('Older records in this browser could not be read, so they were left as they are.', 'warn', 8000);
     },
-    async unlock(form) {
-      const p = form.elements.password.value;
-      if (!p) throw problem('password', 'Enter your password.');
-      Store.open(await Vault.unlock(p).catch(wrongSecret('password', 'That password is not correct.')));
-      open();
+    async signIn(form) {
+      await Backend.signIn({ email: form.elements.email && email(form), password: required(form, 'password', 'Enter your password.') });
+      await openRecords();
     },
-    async recover(form) {
-      const key = form.elements.key.value;
-      if (!key.trim()) throw problem('key', 'Enter your recovery key.');
-      const password = newPassword(form);
-      const text = await Vault.unlock(key, 'rec').catch(wrongSecret('key', 'That recovery key is not correct.'));
-      await Vault.setPassword(key, 'rec', password);
-      Store.open(text);
-      open();
+    async reset(form) {
+      const key = required(form, 'key', 'Enter your recovery key.'), password = newPassword(form);
+      await Backend.resetPassword({ key, password });
+      await openRecords();
       toast('Your new password is set. The recovery key still works.', 'success', 6000);
     }
   };
@@ -99,61 +116,67 @@
   root.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.action === 'theme') App.controllers.router.toggleTheme();
-    if (b.dataset.reveal) {
-      const input = document.getElementById(b.dataset.reveal), reveal = input.type === 'password';
+    const d = b.dataset;
+    if (d.action === 'theme') C.router.toggleTheme();
+    if (d.reveal) {
+      const input = document.getElementById(d.reveal), reveal = input.type === 'password';
       input.type = reveal ? 'text' : 'password';
       b.setAttribute('aria-pressed', String(reveal));
     }
-    if (b.dataset.goto) {
-      const s = document.getElementById(b.dataset.goto);
+    if (d.goto) {
+      const s = document.getElementById(d.goto);
       s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       s.focus({ preventScroll: true });
     }
-    if (b.dataset.show) show(V.gate[b.dataset.show]());
-    if ('erase' in b.dataset && await V.modal.confirm({
-      title: 'Erase all records?', danger: true, confirmLabel: 'Erase everything',
-      message: '<p>This permanently deletes every employee, training course and attendance record in this browser.</p><p>If you have a backup file, you can restore it afterwards with the password it was made with.</p>'
-    })) { await Vault.erase(); tell('erased'); reload(); }
+    if (d.screen) {
+      $$('[data-screen]', root).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      $('.gate-screen', root).innerHTML = V.gate.screen(d.screen);
+    }
+    if (d.show) show(V.gate[d.show](status));
+    if ('erase' in d && await V.modal.confirm({
+      title: 'Erase your account?', danger: true, confirmLabel: 'Erase everything',
+      message: '<p>This permanently deletes the account and every employee, training course and attendance record in this browser.</p><p>If you have a backup file, you can restore it afterwards with the password it was made with.</p>'
+    })) { await Backend.erase(); Backend.tell('erased'); reload(); }
   });
 
-  /* ---------- Locking ---------- */
+  /* ---------- Staying signed in, other tabs, signing out ---------- */
   let lastActive = Date.now(), lastTold = 0, warned = false;
   function watchIdle() {
     const active = () => {
       lastActive = Date.now(); warned = false;
-      if (lastActive - lastTold > 20000) { lastTold = lastActive; tell('active'); } // working in one tab keeps the others open
+      if (lastActive - lastTold > 20000) { lastTold = lastActive; Backend.tell('active'); } // working in one tab keeps the others open
     };
     active();
     ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, active, { passive: true, capture: true }));
     const check = () => {
       const minutes = (Date.now() - lastActive) / 60000;
       if (leaving) return;
-      if (minutes >= IDLE_MINUTES) GateController.lock(`Locked after ${IDLE_MINUTES} minutes without activity.`);
-      else if (minutes >= IDLE_MINUTES - 1 && !warned) { warned = true; toast('The app locks in one minute. Move the mouse or press a key to stay.', 'warn', 8000); }
+      if (minutes >= IDLE_MINUTES) GateController.signOut(`You were signed out after ${IDLE_MINUTES} minutes without activity.`);
+      else if (minutes >= IDLE_MINUTES - 1 && !warned) { warned = true; toast('You will be signed out in one minute. Move the mouse or press a key to stay.', 'warn', 8000); }
     };
     setInterval(check, 10000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   }
 
-  const takeOver = () => App.controllers.state.keepDrafts(() => Store.reload());
-  if (channel) channel.onmessage = async ({ data }) => {
+  const takeOver = () => C.state.keepDrafts(() => Store.reload());
+  Backend.listen(async message => {
     if (leaving) return;
-    if (data === 'erased' || (data === 'created' && !Vault.isOpen())) return reload();
-    if (!Vault.isOpen() || !Store.db) return;
-    if (data === 'active') { lastActive = Date.now(); warned = false; }
-    if (data === 'lock') return GateController.lock('', true);
-    if (data !== 'saved') return;
+    if (message === 'erased' || (message === 'created' && !Backend.isSignedIn())) return reload();
+    if (!Backend.isSignedIn() || !Store.db) return;
+    if (message === 'active') { lastActive = Date.now(); warned = false; }
+    if (message === 'signed-out') return GateController.signOut('', true);
+    if (message === 'account') { await Backend.refreshAccount(); C.account.refresh(); }
+    if (message !== 'saved') return;
     try { await takeOver(); } catch (e) { return; }
     if (leaving) return;
-    App.controllers.router.route();
+    C.router.route();
     toast('Data was updated in another tab.', 'info');
-  };
+  });
 
   const GateController = {
     /** True while the page reloads on purpose, so it does not ask about unsaved changes. */
     isLeaving: () => leaving,
-    tellSaved: () => tell('saved'),
+    tellSaved: () => Backend.tell('saved'),
 
     /** Show the right screen; `started` runs once, when the records are open. */
     async start(started) {
@@ -161,95 +184,34 @@
       // Inside another site's page, clicks could be hijacked, so nothing is offered to click there.
       if (window.top !== window.self) return show(V.gate.unsupported('For your safety, this app does not run inside another page. Open it in its own browser tab.'));
       const blocked = 'This browser blocks the storage the app needs. Try a normal window instead of a private one, or another browser.';
-      if (!Vault.supported()) return show(V.gate.unsupported(window.isSecureContext ? blocked : 'Encryption only works on a secure address. Open the site with https:// at the start of its address.'));
-      let exists;
-      try { exists = await Vault.exists(); } catch (e) { return show(V.gate.unsupported(blocked)); }
-      if (exists) {
+      const why = Backend.unavailable();
+      if (why) return show(V.gate.unsupported(why === 'blocked' ? blocked : 'Encryption only works on a secure address. Open the site with https:// at the start of its address.'));
+      try { status = await Backend.status(); } catch (e) { return show(V.gate.unsupported(blocked)); }
+      if (status.exists) {
         let note = '';
         try { note = sessionStorage.getItem(NOTE_KEY) || ''; sessionStorage.removeItem(NOTE_KEY); } catch (e) { /* storage blocked */ }
-        return show(V.gate.unlock(note));
+        return show(V.gate.signIn({ ...status, note }));
       }
       const old = Store.readOld();
-      show(V.gate.welcome({ old: old && old.data ? { employees: old.data.employees.length, courses: old.data.courses.length } : null }));
+      show(V.gate.signUp({ old: old && old.data ? { employees: old.data.employees.length, courses: old.data.courses.length } : null }));
     },
 
-    /** Lock every tab. Attendance marks that are not saved yet are kept, encrypted, and come back after unlocking. */
-    async lock(note = '', fromOtherTab = false) {
+    /** Sign out in every tab. Attendance marks that are not saved yet are kept, encrypted, and come back after signing in. */
+    async signOut(note = '', fromOtherTab = false) {
       if (leaving) return;
       leaving = true;
       try {
-        if (App.controllers.state.hasUnsavedDrafts()) {
+        if (C.state.hasUnsavedDrafts()) {
           if (fromOtherTab) await takeOver(); // marks the other tab has just put away
-          App.controllers.state.holdDrafts();
+          C.state.holdDrafts();
           await Store.save(true);
         }
-        while (Store.pending) await new Promise(r => setTimeout(r, 50));
-      } catch (e) { /* locking matters more than the unsaved marks */ }
-      if (!fromOtherTab) tell('lock');
+        while (Store.pending) await wait(50);
+      } catch (e) { /* signing out matters more than the unsaved marks */ }
+      if (!fromOtherTab) Backend.tell('signed-out');
       reload(note);
-    },
-
-    /** Show a new recovery key until the user confirms it is saved. */
-    showRecoveryKey(key, first) {
-      const m = V.modal.open({
-        title: 'Save Your Recovery Key', size: 'md', locked: true, body: V.gate.recoveryKey(key),
-        footer: `<button type="button" class="btn btn-primary" data-key-done disabled>${first ? 'Open My Records' : 'Done'}</button>`
-      });
-      const done = $('[data-key-done]', m.el);
-      $('[data-key-saved]', m.el).addEventListener('change', e => { done.disabled = !e.target.checked; });
-      done.addEventListener('click', () => m.close());
-      $('[data-key-copy]', m.el).addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(key); toast('Recovery key copied.'); } catch (e) { toast('The key could not be copied. Select it and copy it yourself.', 'warn'); }
-      });
-      $('[data-key-save]', m.el).addEventListener('click', () => V.print.download('training-tracker-recovery-key.txt',
-        `Training Record and Resume Tracker\nRecovery key: ${key}\n\nAnyone who has this key together with your computer or a backup file can open the records. Keep it somewhere safe.\n`, 'text/plain'));
-    },
-
-    changePassword() {
-      const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
-      V.modal.form({
-        title: 'Change Password', size: 'sm', submitLabel: 'Change Password',
-        fields: [field('current', 'Current password', 'current-password'),
-          field('next', 'New password', 'new-password', { help: `At least ${Vault.MIN_PASSWORD} characters.`, validate: v => Vault.passwordProblem(v) }),
-          field('confirm', 'Confirm new password', 'new-password', { validate: (v, d) => (v !== d.next ? 'The two passwords are not the same.' : '') })],
-        async onSubmit(d) {
-          try { await Vault.setPassword(d.current, 'pw', d.next); } catch (e) {
-            if (e instanceof Vault.WrongSecret) return { key: 'current', msg: 'That password is not correct.' };
-            throw e;
-          }
-          toast('Password changed. Older backup files still open with the old password.', 'success', 6000);
-        }
-      });
-    },
-    newRecoveryKey() {
-      V.modal.form({
-        title: 'New Recovery Key', size: 'sm', submitLabel: 'Create New Key', intro: 'The current recovery key stops working for the records in this browser.',
-        fields: [{ key: 'current', label: 'Password', type: 'password', autocomplete: 'current-password', required: true, full: true }],
-        async onSubmit(d) {
-          let key;
-          try { key = await Vault.replaceRecovery(d.current); } catch (e) {
-            if (e instanceof Vault.WrongSecret) return { key: 'current', msg: 'That password is not correct.' };
-            throw e;
-          }
-          setTimeout(() => GateController.showRecoveryKey(key), 0);
-        }
-      });
-    },
-    /** Ask for the password of an encrypted backup; done(text) receives its records. */
-    openBackup(file, done) {
-      V.modal.form({
-        title: 'Open Encrypted Backup', size: 'sm', submitLabel: 'Open Backup',
-        fields: [{ key: 'secret', label: 'Password or recovery key', type: 'password', autocomplete: 'off', required: true, full: true, help: 'Use the one that was set when this backup was made.' }],
-        async onSubmit(d) {
-          let text;
-          try { text = await Vault.openBackup(file, d.secret); } catch (e) {
-            return e instanceof Vault.WrongSecret ? { key: 'secret', msg: 'That password or recovery key does not open this backup.' } : 'This backup file is damaged and cannot be opened.';
-          }
-          setTimeout(() => done(text), 0);
-        }
-      });
     }
   };
 
-  App.controllers.gate = GateController;
+  C.gate = GateController;
 })(window.App);

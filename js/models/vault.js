@@ -87,8 +87,10 @@
     MIN_PASSWORD: 12,
     /** Encryption needs a secure address (https, or this computer) and IndexedDB. */
     supported: () => !!(window.isSecureContext && subtle && window.indexedDB),
-    exists: async () => !!await read(HEAD),
+    /** { exists, needsEmail }: whether there is a vault, and whether it has an account with an email. */
+    async status() { const head = await read(HEAD); return { exists: !!head, needsEmail: !!(head && head.profile) }; },
     isOpen: () => !!dataKey,
+    close() { dataKey = null; },
 
     /** Why a new password is not accepted ('' when it is fine). */
     passwordProblem(p) {
@@ -98,9 +100,9 @@
     },
 
     /** Create the vault with its first records. Returns the recovery key, which is shown once and never stored. */
-    async create(password, text) {
+    async create(password, text, profile) {
       const raw = random(32), key = await importKey(raw), recovery = newRecoveryKey();
-      const head = { version: 1, pw: await wrap(raw, cleanPassword(password), 'etrt-pw'), rec: await wrap(raw, cleanRecovery(recovery), 'etrt-rec') };
+      const head = { version: 1, pw: await wrap(raw, cleanPassword(password), 'etrt-pw'), rec: await wrap(raw, cleanRecovery(recovery), 'etrt-rec'), profile: await seal(key, enc.encode(profile), 'etrt-profile') };
       const data = await seal(key, enc.encode(text), 'etrt-data');
       // add() fails when another tab created a vault in the meantime, so that one is never replaced.
       await run('readwrite', t => { t.add(head, HEAD); return t.put(data, DATA); });
@@ -108,12 +110,15 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to clear it on its own
       return recovery;
     },
-    /** Open with the password ('pw') or recovery key ('rec') and return the records as text. */
+    /** Open with the password ('pw') or recovery key ('rec'). */
     async unlock(secret, kind = 'pw') {
-      const key = await importKey(await openHead(await read(HEAD), kind, secret));
-      const text = dec.decode(await unseal(key, await read(DATA), 'etrt-data'));
-      dataKey = key;
-      return text;
+      dataKey = await importKey(await openHead(await read(HEAD), kind, secret));
+    },
+    /** The account's name and email as text, encrypted like the records ('' when none was entered). */
+    async readProfile() { const { profile } = await read(HEAD); return profile ? dec.decode(await unseal(dataKey, profile, 'etrt-profile')) : ''; },
+    async writeProfile(text) {
+      const head = await read(HEAD), profile = await seal(dataKey, enc.encode(text), 'etrt-profile');
+      await run('readwrite', t => t.put({ ...head, profile }, HEAD));
     },
     async readData() { return dec.decode(await unseal(dataKey, await read(DATA), 'etrt-data')); },
     async writeData(text) {
