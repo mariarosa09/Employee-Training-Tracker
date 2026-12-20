@@ -123,10 +123,22 @@
       input.type = reveal ? 'text' : 'password';
       b.setAttribute('aria-pressed', String(reveal));
     }
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (d.goto) {
       const s = document.getElementById(d.goto);
-      s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      s.scrollIntoView({ behavior });
       s.focus({ preventScroll: true });
+    }
+    if ('toForm' in d) {
+      const form = $('.gate-card', root);
+      window.scrollTo({ top: Math.max(0, form.getBoundingClientRect().top + window.scrollY - 100), behavior });
+      $('input', form).focus({ preventScroll: true });
+    }
+    if (d.step) {
+      const box = b.closest('[data-steps]'), turn = d.turn;
+      box.innerHTML = V.gate.steps(+d.step);
+      // Focus stays on the button that was used; at the first and last step that button is off, so the step itself gets it.
+      ($(`[data-turn="${turn}"]:not(:disabled)`, box) || $('[aria-current]', box)).focus({ preventScroll: true });
     }
     if (d.show) show(V.gate[d.show](status));
     if ('erase' in d && await V.modal.confirm({

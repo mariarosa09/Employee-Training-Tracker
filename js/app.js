@@ -21,7 +21,7 @@
   // The address holds the current page, so the skip link moves focus instead of following its #view target.
   document.querySelector('.skip-link').addEventListener('click', e => {
     e.preventDefault();
-    (Store.db ? router.view() : document.querySelector('.gate-bar input:not([readonly])') || document.body).focus();
+    (Store.db ? router.view() : document.querySelector('.gate-card input') || document.body).focus();
   });
 
   gate.start(() => {
