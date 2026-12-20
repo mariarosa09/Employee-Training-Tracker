@@ -1,7 +1,7 @@
 /* View: the PDF documents the app can produce (tables, sectioned reports, employee resume), plus saving and an in-app PDF viewer. Layout only; data comes from models. */
 (function (App) {
   'use strict';
-  const { esc, fmtDate, projectPeriod, jobPeriod, byDateDesc, colorFor, initials, plural, listLines, educationLines, newestEducation } = App.core.utils;
+  const { esc, fmtDate, jobPeriod, byDateDesc, colorFor, initials, plural, educationLines, newestEducation } = App.core.utils;
   const { icon, toast } = App.views.components;
   const pdf = () => App.views.pdf;
   /** Show ISO dates the way the app does (e.g. Dec 13, 2026). */
@@ -24,10 +24,8 @@
     texts.forEach(t => doc.para(t, { after: 4 }));
     doc.y += 8;
   }
-  const experienceEntry = x => ({ title: x.title, under: App.views.profile.placeOf(x), items: listLines(x.details), texts: [x.description] });
-  const labelled = (label, v) => (v ? `${label}: ${v}` : '');
-  const specialEntry = p => ({ title: p.title, under: projectPeriod(p, ''), items: [p.category, p.role],
-    texts: [p.description, labelled('Contributions and achievements', p.contributions), labelled('Notes', p.notes)] });
+  const experienceEntry = x => App.views.profile.experienceEntry(x);
+  const specialEntry = p => App.views.profile.specialEntry(p);
   /** Projects on their own, with a line between them. */
   function projectList(title, sub, list) {
     const doc = pdf().create({ title });
@@ -151,8 +149,7 @@
       grid(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], c => [c.title, fmtDate(c.date), c.category, c.notes]));
     section('Organizations', e.organizations,
       grid(['Organization', 'Date Joined', 'Membership Status', 'Notes'], o => [o.name, fmtDate(o.joined), o.status, o.notes]));
-    section('Special Projects', newest(e.projects, 'start'),
-      grid(['Project', 'Category', 'Role', 'Period'], p => [p.title, p.category, p.role, projectPeriod(p, '')]));
+    section('Special Projects', newest(e.projects, 'start'), list => list.forEach(p => projectEntry(doc, specialEntry(p))));
     section('Others', otherGroups, groups => groups.forEach(g => {
       doc.subheading(App.views.profile.otherLabel(g.cat));
       doc.bullets(g.items.map(o => `${o.title}${o.date ? ` (${fmtDate(o.date)})` : ''}${o.details ? `: ${o.details}` : ''}`));

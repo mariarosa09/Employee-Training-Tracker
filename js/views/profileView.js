@@ -396,6 +396,11 @@
   const skillLabel = type => (type === 'Other Competency' ? 'Other Competencies' : type + ' Skills');
   /** Column widths (%) shared by every four-column table of the employee report and the generated resume, so their columns line up. */
   const RECORD_WIDTHS = [30, 20, 23, 27];
+  /** Projects as text for resumes and reports: title, line under it, items joined by "|", then paragraphs. */
+  const experienceEntry = x => ({ title: x.title, under: placeOf(x), items: listLines(x.details), texts: [x.description] });
+  const labelled = (label, v) => (v ? `${label}: ${v}` : '');
+  const specialEntry = p => ({ title: p.title, under: projectPeriod(p, ''), items: [p.category, p.role],
+    texts: [p.description, labelled('Contributions and achievements', p.contributions), labelled('Notes', p.notes)] });
   /** Sections without records are left out. Tables keep all their columns, and empty cells stay blank. */
   function report(e, s, skillGroups) {
     const r = e.resume;
@@ -404,6 +409,7 @@
     const newest = (list, key) => [...list].sort(byDateDesc(key));
     const part = (title, html) => (html ? `<h3 class="h3">${title}</h3>${html}` : '');
     const text = v => (v ? `<p class="pre">${esc(v)}</p>` : '');
+    const entry = x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${x.under ? `<p class="muted small">${esc(x.under)}</p>` : ''}${text(x.items.filter(Boolean).join(' | '))}${x.texts.map(text).join('')}</div>`;
     const bullets = items => `<ul class="bullet-list">${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
     const stats = [['Training Courses', s.trainings], ['Certifications', s.certifications], ['Conferences', s.conferences], ['Organizations', s.organizations], ['Special Projects', s.projects]]
       .filter(x => x[1]).map(([l, v]) => `<div class="stat-card"><span class="stat-label">${l}</span><span class="stat-value">${v}</span></div>`).join('') +
@@ -418,8 +424,8 @@
       section('Certifications', tbl(['Certification', 'Date/Year Completed', 'Provider', 'Notes'], newest(e.certifications, 'date').map(c => [c.name, fmtDate(c.date), c.provider, c.notes]))) +
       section('Conferences Attended', tbl(['Conference', 'Date/Year Completed', 'Training Category', 'Notes'], newest(e.conferences, 'date').map(c => [c.title, fmtDate(c.date), c.category, c.notes]))) +
       section('Organizations', tbl(['Organization', 'Date Joined', 'Membership Status', 'Notes'], e.organizations.map(o => [o.name, fmtDate(o.joined), o.status, o.notes]))) +
-      section('Special Projects', tbl(['Project', 'Category', 'Role', 'Period'], newest(e.projects, 'start').map(p => [p.title, p.category, p.role, projectPeriod(p, '')]))) +
-      section('Project Experience', e.experience.map(x => `<div class="report-entry"><h4 class="h4">${esc(x.title)}</h4>${placeOf(x) ? `<p class="muted small">${esc(placeOf(x))}</p>` : ''}${text(listLines(x.details).join(' | '))}${text(x.description)}</div>`).join('')) +
+      section('Special Projects', newest(e.projects, 'start').map(specialEntry).map(entry).join('')) +
+      section('Project Experience', e.experience.map(experienceEntry).map(entry).join('')) +
       section('Resume Information',
         part('Professional Summary', text(r.summary)) + part('Career Objectives', text(r.objective)) + part('Relevant Professional Background', text(r.background)) +
         part('Educational Background', newestEducation(r.education).map(x => { const l = educationLines(x); return `<div class="report-entry"><h4 class="h4">${esc(l.title)}</h4>${text(l.years)}${text(l.place)}</div>`; }).join('')) +
@@ -428,5 +434,5 @@
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, RECORD_WIDTHS, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report, untakenCourses };
+  App.views.profile = { experienceEntry, specialEntry, TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, RECORD_WIDTHS, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report, untakenCourses };
 })(window.App);
