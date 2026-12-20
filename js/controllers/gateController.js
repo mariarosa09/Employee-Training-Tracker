@@ -10,6 +10,8 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   const root = $('#gate'), appEl = $('.app');
+  /** Attendance marks of the try-it example; they are never saved. */
+  let marks = [];
   let onOpen = null, leaving = false, status = {};
 
   /** A fresh page keeps no records and no key in memory. */
@@ -60,6 +62,7 @@
   /* ---------- Screens ---------- */
   function show(html) {
     root.innerHTML = html;
+    marks = [...V.gate.demoStart];
     root.hidden = false; appEl.hidden = true;
     C.router.syncTheme();
     const first = $('.gate-card input', root);
@@ -134,11 +137,11 @@
       window.scrollTo({ top: Math.max(0, form.getBoundingClientRect().top + window.scrollY - 100), behavior });
       $('input', form).focus({ preventScroll: true });
     }
-    if (d.step) {
-      const box = b.closest('[data-steps]'), turn = d.turn;
-      box.innerHTML = V.gate.steps(+d.step);
-      // Focus stays on the button that was used; at the first and last step that button is off, so the step itself gets it.
-      ($(`[data-turn="${turn}"]:not(:disabled)`, box) || $('[aria-current]', box)).focus({ preventScroll: true });
+    if (d.mark) {
+      const person = +b.parentElement.dataset.person;
+      marks[person] = d.mark;
+      [...b.parentElement.children].forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('on', x === b); });
+      $('[data-demo]', root).innerHTML = V.gate.demo(marks, person);
     }
     if (d.show) show(V.gate[d.show](status));
     if ('erase' in d && await V.modal.confirm({
