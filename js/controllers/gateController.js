@@ -128,10 +128,6 @@
       s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       s.focus({ preventScroll: true });
     }
-    if (d.screen) {
-      $$('[data-screen]', root).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      $('.gate-screen', root).innerHTML = V.gate.screen(d.screen);
-    }
     if (d.show) show(V.gate[d.show](status));
     if ('erase' in d && await V.modal.confirm({
       title: 'Erase your account?', danger: true, confirmLabel: 'Erase everything',

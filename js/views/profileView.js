@@ -306,10 +306,9 @@
         <section class="card">
           <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
             <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
-          <p class="pre resume-lead${r.summary ? '' : ' muted'}">${r.summary ? esc(r.summary) : 'Not provided yet.'}</p>
-          <div class="resume-pair">
-            ${[['Career Objectives', r.objective], ['Relevant Professional Background', r.background]].map(([title, text]) =>
-              `<div><h3>${title}</h3><p class="pre${text ? '' : ' muted'}">${text ? esc(text) : 'Not provided.'}</p></div>`).join('')}
+          <div class="resume-parts">
+            ${[['Summary', r.summary], ['Career Objectives', r.objective], ['Relevant Professional Background', r.background]].map(([title, text]) =>
+              `<div class="entry"><h3>${title}</h3><p class="pre${text ? '' : ' muted'}">${text ? esc(text) : 'Not provided.'}</p></div>`).join('')}
           </div>
         </section>
         <section class="card">
