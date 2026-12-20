@@ -7,14 +7,15 @@
 
   /* ---------- Modal ---------- */
   const modalStack = [];
-  function open({ title, body, footer = '', size = '', onClose }) {
+  /** locked: only the dialog's own buttons close it (no X, no Escape). */
+  function open({ title, body, footer = '', size = '', onClose, locked = false }) {
     const wrap = document.createElement('div');
     wrap.className = 'modal-backdrop';
     const hid = uid('mh');
     wrap.innerHTML = `
       <div class="modal ${size ? 'modal-' + size : ''}" role="dialog" aria-modal="true" aria-labelledby="${hid}" tabindex="-1">
         <div class="modal-head"><h2 id="${hid}">${esc(title)}</h2>
-          <button type="button" class="icon-btn" data-close aria-label="Close">${icon('x')}</button></div>
+          ${locked ? '' : `<button type="button" class="icon-btn" data-close aria-label="Close">${icon('x')}</button>`}</div>
         <div class="modal-body">${body}</div>
         ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
       </div>`;
@@ -23,7 +24,7 @@
     const prevFocus = document.activeElement;
     let closed = false;
     const m = {
-      el: wrap,
+      el: wrap, locked,
       close() {
         if (closed) return;
         closed = true;
@@ -47,7 +48,7 @@
   document.addEventListener('keydown', e => {
     if (!modalStack.length) return;
     const top = modalStack[modalStack.length - 1];
-    if (e.key === 'Escape') { top.close(); return; }
+    if (e.key === 'Escape') { if (!top.locked) top.close(); return; }
     if (e.key !== 'Tab') return;
     const dialog = top.el.querySelector('.modal');
     const focusables = $$('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', dialog)
@@ -121,7 +122,7 @@
         break;
       default: {
         const hasList = f.suggestions && f.suggestions.length;
-        control = `<input id="${id}" name="${f.key}" type="${f.type || 'text'}" value="${esc(val)}"${ph}${req}${hasList ? ` list="${id}_dl"` : ''}>` +
+        control = `<input id="${id}" name="${f.key}" type="${f.type || 'text'}"${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ''} value="${esc(val)}"${ph}${req}${hasList ? ` list="${id}_dl"` : ''}>` +
           (hasList ? `<datalist id="${id}_dl">${f.suggestions.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>` : '');
       }
     }
@@ -135,7 +136,7 @@
       const el = form.elements[f.key];
       if (!el) return;
       const v = el.value;
-      d[f.key] = typeof v === 'string' ? v.trim() : v;
+      d[f.key] = typeof v === 'string' && f.type !== 'password' ? v.trim() : v;
     });
     return d;
   }

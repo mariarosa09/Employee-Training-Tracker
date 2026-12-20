@@ -29,11 +29,11 @@
       title: (item ? 'Edit ' : 'Add ') + singular, fields, values: values || item || {}, intro, size,
       submitLabel: item ? 'Save Changes' : 'Add ' + singular,
       resolveCategory: withCategories ? n => M().course.ensureCategory(n) : undefined,
-      onSubmit(d) {
+      async onSubmit(d) {
         if (dupCheck) { const msg = dupCheck(d, item); if (msg) return msg; }
         if (prepare) prepare(d, item);
         if (store) store(d); else if (item) M().employee.updateRecord(item, d); else M().employee.addRecord(list, d);
-        if (!save()) return false;
+        if (!await save()) return false;
         toast(`${singular} ${item ? 'updated' : 'added'}.`);
         refresh();
       }
@@ -44,7 +44,7 @@
     const ok = await V().modal.confirm({ title: `Delete ${singular}?`, danger: true, confirmLabel: 'Delete', message: `<p>Delete <strong>${esc(label)}</strong>?${note ? ' ' + esc(note) : ''} This cannot be undone.</p>` });
     if (!ok) return;
     M().employee.removeRecord(list, item);
-    if (!save()) return;
+    if (!await save()) return;
     toast(`${singular[0].toUpperCase() + singular.slice(1)} deleted.`);
     refresh();
   }
@@ -95,7 +95,7 @@
         }
         const r = Att.saveTrainingRecord(emp, rec, d, updateCourse);
         if (!r.ok) return r.key ? { key: r.key, msg: r.msg } : r.msg;
-        if (!save()) return false;
+        if (!await save()) return false;
         r.changedCourses.forEach(id => C().state.syncDraft(id, emp.id));
         if (r.linked) toast(r.existed ? 'This course was already in the employee’s records, so the existing record was updated.' : 'Training record saved and synced with the course attendance.');
         else toast(r.unlinked ? 'Record unlinked from the course and saved as a manual entry.' : `Training record ${rec ? 'updated' : 'added'}.`);
@@ -113,7 +113,7 @@
     });
     if (!ok) return;
     const courseId = M().attendance.deleteTrainingRecord(emp, rec);
-    if (!save()) return;
+    if (!await save()) return;
     if (courseId) C().state.syncDraft(courseId, emp.id);
     toast('Training record deleted.');
     refresh();
@@ -145,7 +145,15 @@
         training: emp.trainings.length, conferences: emp.conferences.length, certifications: emp.certifications.length,
         organizations: emp.organizations.length, projects: emp.projects.length, experience: emp.experience.length, others: Emp.otherCount(emp)
       };
-      body.innerHTML = P.overview(emp, Emp.devSummary(emp), Emp.trainingCategoryCounts(emp), ui.timeline, counts);
+      const untaken = M().course.untakenBy(emp);
+      let untakenOpen = false;
+      body.innerHTML = P.overview(emp, { categories: Emp.trainingCategoryCounts(emp), timeline: ui.timeline, counts, untaken, untakenOpen });
+      $('[data-region="untaken"]', body).addEventListener('click', ev => {
+        if (!ev.target.closest('[data-untaken]')) return;
+        untakenOpen = !untakenOpen;
+        ev.currentTarget.innerHTML = P.untakenCourses(untaken, untakenOpen);
+        $('[data-untaken]', ev.currentTarget).focus({ preventScroll: true });
+      });
       const fileLink = $('[data-act="openfile"]', body);
       if (fileLink) fileLink.addEventListener('click', () => openResumeFile(emp));
       bindTimeline(body, emp, (items, filter) => P.timelinePreview(emp, items, filter));
@@ -197,14 +205,14 @@
         if (key === 'trainings') return deleteTrainingRecord(emp, item);
         if (item) deleteSubRecord(emp[key], item, item[def.titleKey], def.singular.toLowerCase());
       });
-      rows.addEventListener('change', ev => {
+      rows.addEventListener('change', async ev => {
         const sel = ev.target.closest('[data-orgstatus]');
         if (!sel) return;
         const o = emp.organizations.find(x => x.id === sel.dataset.orgstatus);
         if (!o) return;
         Emp.updateRecord(o, { status: sel.value });
         sel.className = 'inline-select ' + V().profile.orgStatusClass(o.status);
-        if (!save()) return;
+        if (!await save()) return;
         toast(`Membership status for ${o.name} set to ${o.status}.`);
       });
       const sortMenu = V().menu.attachSort($('[data-action="sort"]', body), {
@@ -254,7 +262,7 @@
                 { key: 'objective', label: 'Career objectives (optional)', type: 'textarea', full: true },
                 { key: 'background', label: 'Relevant professional background', type: 'textarea', rows: 4, full: true }],
               exists: () => isListed(emp),
-              onSubmit(d) { Emp.updateRecord(r, d); if (!save()) return false; toast('Professional summary saved.'); refresh(); }
+              async onSubmit(d) { Emp.updateRecord(r, d); if (!await save()) return false; toast('Professional summary saved.'); refresh(); }
             });
           }
           if (a === 'add-edu') return editSubRecord(sub('edu'));
@@ -270,7 +278,7 @@
           }
           if (a === 'rmfile') {
             if (await V().modal.confirm({ title: 'Remove resume file?', danger: true, confirmLabel: 'Remove', message: `<p>Remove <strong>${esc(r.file.name)}</strong> from this profile?</p>` })) {
-              Emp.setResumeFile(emp, null); if (!save()) return; toast('Resume file removed.'); refresh();
+              Emp.setResumeFile(emp, null); if (!await save()) return; toast('Resume file removed.'); refresh();
             }
             return;
           }
@@ -312,9 +320,9 @@
         const finish = () => {
           slot.querySelector('.file-card').classList.add('done');
           $('[data-fc-meta]', slot).textContent = 'Upload complete';
-          setTimeout(() => {
+          setTimeout(async () => {
             const prev = Emp.setResumeFile(emp, { name: file.name, size: file.size, type: file.type, data: result, uploadedAt: Date.now() });
-            if (!save()) { Emp.setResumeFile(emp, prev); restore(); return; }
+            if (!await save()) { Emp.setResumeFile(emp, prev); restore(); return; }
             toast('Resume file uploaded.');
             refresh();
           }, 350);
@@ -600,10 +608,10 @@
       ev.target.value = '';
     });
     rm.addEventListener('click', () => { show(''); (saveBtn.disabled ? $('[data-photo-input]', m.el) : saveBtn).focus(); });
-    saveBtn.addEventListener('click', () => {
+    saveBtn.addEventListener('click', async () => {
       const before = emp.photo;
       M().employee.updateRecord(emp, { photo });
-      if (!save()) { M().employee.updateRecord(emp, { photo: before }); return; }
+      if (!await save()) { M().employee.updateRecord(emp, { photo: before }); return; }
       if (!isListed(emp)) { m.close(); return toast('This employee was deleted in another tab.', 'error'); }
       m.close();
       toast(photo ? 'Profile picture updated.' : 'Profile picture removed.');

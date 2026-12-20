@@ -34,12 +34,30 @@
   }
   const axis = s => s.ticks.map(t => `<span class="ch-tick" style="bottom:${t / s.top * 100}%"><b>${t}</b></span>`).join('');
 
+  /**
+   * Curve through all points that never rises above or falls below them between two months
+   * (monotone cubic, Fritsch-Carlson), so the line does not suggest values that are not in the data.
+   */
+  function smooth(p) {
+    const f = v => v.toFixed(2), n = p.length, slope = [], m = [];
+    for (let i = 0; i < n - 1; i++) slope.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+    for (let i = 0; i < n; i++) {
+      const a = slope[i - 1], b = slope[i];
+      m.push(a === undefined ? b || 0 : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b));
+    }
+    return p.map(([x, y], i) => {
+      if (!i) return `${f(x)},${f(y)}`;
+      const [px, py] = p[i - 1], d = (x - px) / 3;
+      return `C${f(px + d)},${f(py + m[i - 1] * d)} ${f(x - d)},${f(y - m[i] * d)} ${f(x)},${f(y)}`;
+    }).join(' ');
+  }
+
   /** points: [{ label, sub, value, tip }] in time order. */
   function line(points, name, empty) {
     if (!points.some(p => p.value)) return none(empty);
     const s = scale(Math.max(...points.map(p => p.value))), n = points.length;
     const x = i => (i + .5) / n * 100, y = v => 100 - v / s.top * 100;
-    const path = points.map((p, i) => `${x(i).toFixed(2)},${y(p.value).toFixed(2)}`).join(' L');
+    const path = smooth(points.map((p, i) => [x(i), y(p.value)]));
     const peak = points.reduce((b, p, i) => (p.value > points[b].value ? i : b), 0);
     return `<div class="ch-plot" role="img" aria-label="${esc(`${name}: ${points.map(p => `${p.label} ${p.sub} ${p.value}`).join(', ')}`)}">
         <div class="ch-area">${axis(s)}
@@ -89,7 +107,7 @@
     tip.setAttribute('aria-hidden', 'true');
     root.appendChild(tip);
     const move = ev => {
-      const mark = ev.target.closest('[data-tip]');
+      const mark = ev.target.closest('[data-tip]:not(.tip)');
       tip.hidden = !mark;
       if (!mark) return;
       tip.textContent = mark.dataset.tip;

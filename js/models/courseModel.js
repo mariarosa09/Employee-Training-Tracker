@@ -79,6 +79,20 @@
         .map(c => ({ c, st: Course.stats(c) })).filter(x => x.st.unmarked).sort((a, b) => byStart(b.c, a.c));
     },
 
+    /**
+     * Courses an employee has no training record for (cancelled ones left out), upcoming first, then latest first:
+     * [{ c, state }]. A course given several times under one title counts as taken once any of them is, and is listed once.
+     */
+    untakenBy(emp) {
+      const t = todayISO(), taken = new Set(emp.trainings.map(x => norm(x.title)));
+      const ahead = c => c.status === 'Ongoing' || (c.status === 'Upcoming' && (!c.date || c.date >= t));
+      const open = db().courses.filter(c => c.status !== 'Cancelled' && !taken.has(norm(c.title)));
+      const listed = new Set();
+      return [...open.filter(ahead).sort(byStart), ...open.filter(c => !ahead(c)).sort((a, b) => byStart(b, a))]
+        .filter(c => !listed.has(norm(c.title)) && listed.add(norm(c.title)))
+        .map(c => ({ c, state: !c.registered.includes(emp.id) ? 'Not registered' : App.models.attendance.marksFor(c.id)[emp.id] || (ahead(c) ? 'Registered' : 'Not marked') }));
+    },
+
     /** Directory listing with filters and sort. */
     list(s) {
       const q = norm(s.q);

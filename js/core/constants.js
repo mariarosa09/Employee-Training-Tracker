@@ -1,19 +1,20 @@
 'use strict';
 /*
  * Employee Training Record and Resume Tracker: frontend prototype
- * Vanilla JavaScript + LocalStorage, organised as Model–View–Controller:
+ * Vanilla JavaScript, organised as Model–View–Controller:
  *
  *   js/core/         shared constants and pure helpers (no DOM state)
- *   js/models/       data and business rules (Store, Employee, Course, Attendance, Report)
+ *   js/models/       data, encryption and business rules (Vault, Store, Employee, Course, Attendance, Report)
  *   js/views/        HTML templates and reusable UI components (no data access)
  *   js/controllers/  routing, UI state, event handling; connect models to views
  *   js/app.js        boots the application
  *
  * Scripts are plain <script> files sharing one namespace (window.App), so the app
  * still works when index.html is opened directly from disk (file://).
- * LocalStorage belongs to one browser: several users or large uploads need a backend database.
+ * Records are encrypted with a password (see js/models/vault.js) and belong to one browser:
+ * sharing them between people or devices needs a server with a database and user accounts.
  *
- * Data model (one JSON object in LocalStorage):
+ * Data model (one JSON object, encrypted in IndexedDB):
  *   employees[]   – profile, resume, conferences, certifications, organizations,
  *                   projects, experience (project experience), others, trainings[] (training records)
  *   courses[]     – training courses, each with registered[] employee ids

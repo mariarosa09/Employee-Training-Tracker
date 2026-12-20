@@ -120,5 +120,5 @@
     <div class="row-actions"><button type="button" class="icon-btn" data-ren="${i}" title="Rename" aria-label="Rename ${esc(c.name)}">${icon('edit')}</button>
     <button type="button" class="icon-btn danger" data-rm="${i}" title="Delete" aria-label="Delete ${esc(c.name)}">${icon('trash')}</button></div></li>`).join('');
 
-  App.views.training = { page, calendar, upcoming, unmarked, rows, categoriesBody, categoryItems };
+  App.views.training = { courseItem, page, calendar, upcoming, unmarked, rows, categoriesBody, categoryItems };
 })(window.App);

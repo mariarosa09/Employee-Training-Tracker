@@ -134,44 +134,50 @@
     ['certifications', 'Certifications', 'award'], ['conferences', 'Conferences', 'mic'], ['organizations', 'Organizations', 'building'],
     ['projects', 'Special Projects', 'star'], ['others', 'Others', 'folder']
   ];
-  const COUNT_SUBS = { training: 'Courses attended', certifications: 'Credentials earned', conferences: 'Events attended', organizations: 'Memberships', projects: 'Initiatives', experience: 'Sites and work done', others: 'Interests and more' };
   /** Records shown in the overview timeline before "Show all". */
   const TIMELINE_LIMIT = 5;
   const timelineChips = filter => `<div class="chips" role="group" aria-label="Filter timeline by category">${TIMELINE_TYPES.map(t => `<button type="button" class="chip${filter === t ? ' on' : ''}" data-tl="${t}" aria-pressed="${filter === t}">${t === 'All' ? 'All records' : t}</button>`).join('')}</div>`;
-  function overview(emp, sum, categories, timelineFilter, counts) {
+  /** Untaken courses shown before "Show all". */
+  const UNTAKEN_LIMIT = 5;
+  /** vm: { categories, timeline (filter), counts, untaken: [{ c, state }], untakenOpen } */
+  function overview(emp, vm) {
     const r = emp.resume;
-    const subs = {
-      resume: `${plural(r.education.length, 'school')} · ${plural(r.skills.length, 'skill')}`
-    };
     const file = r.file
       ? `<button type="button" class="link-btn file-link" data-act="openfile" title="Preview ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
       : 'None uploaded';
-    return `
-      <nav class="section-cards" aria-label="Profile sections">
-        ${SECTION_CARDS.map(([k, l, ic]) => `<a class="sec-card" href="#/employee/${esc(emp.id)}/${k}">
-          <span class="sec-ico">${icon(ic)}</span>
-          <span class="sec-text"><span class="sec-label">${l}</span><span class="sec-sub">${esc(subs[k] || COUNT_SUBS[k])}</span></span>
-          ${subs[k] ? icon('chevronRight', 'sec-go') : `<span class="sec-val">${counts[k] || 0}</span>`}</a>`).join('')}
-      </nav>
-      <div class="grid-2 overview-grid">
+    return `<div class="side-layout overview-layout">
+      <div class="side-main">
+        <section class="card untaken" data-region="untaken">${untakenCourses(vm.untaken, vm.untakenOpen)}</section>
         <section class="card">
           <div class="section-head"><div><h2>Professional Development Timeline</h2><p class="muted small">The ${TIMELINE_LIMIT} most recent records. Filter by record type.</p></div></div>
-          ${timelineChips(timelineFilter)}
+          ${timelineChips(vm.timeline)}
           <div data-region="timeline"></div>
         </section>
-        <section class="card">
-          <div class="section-head"><div><h2>Training by Category</h2><p class="muted small">Completed training records.</p></div></div>
-          ${barList(categories, { empty: 'No training records yet.' })}
-          <div class="divider"></div>
-          <h2 class="glance-title">Resume at a Glance</h2>
-          <dl class="mini-dl">
-            <div><dt>Education</dt><dd>${plural(emp.resume.education.length, 'entry', 'entries')}</dd></div>
-            <div><dt>Previous employment</dt><dd>${plural(emp.resume.employment.length, 'record')}</dd></div>
-            <div><dt>Skills listed</dt><dd>${emp.resume.skills.length}</dd></div>
+      </div>
+      <div class="side-col">
+        <nav class="card sec-nav" aria-label="Profile sections"><h2>Records</h2><ul>
+          ${SECTION_CARDS.map(([k, l, ic]) => `<li><a href="#/employee/${esc(emp.id)}/${k}">${icon(ic)}<span class="sec-label">${l}</span>${k === 'resume' ? '' : `<span class="sec-val">${vm.counts[k] || 0}</span>`}${icon('chevronRight', 'sec-go')}</a></li>`).join('')}
+        </ul></nav>
+        <section class="card"><h2>Training by Category</h2><p class="muted small">Completed training records.</p>
+          ${barList(vm.categories, { empty: 'No training records yet.' })}</section>
+        <section class="card"><h2>Resume at a Glance</h2>
+          <dl class="side-dl">
+            <div><dt>Education</dt><dd>${plural(r.education.length, 'entry', 'entries')}</dd></div>
+            <div><dt>Previous employment</dt><dd>${plural(r.employment.length, 'record')}</dd></div>
+            <div><dt>Skills</dt><dd>${r.skills.length}</dd></div>
             <div><dt>Resume file</dt><dd>${file}</dd></div>
-          </dl>
-        </section>
-      </div>`;
+          </dl></section>
+      </div></div>`;
+  }
+  /** Courses this employee has no training record for. items: [{ c, state }] */
+  function untakenCourses(items, open) {
+    const kind = { Registered: 'upcoming', 'Not registered': 'neutral', 'Not marked': 'late' };
+    const rows = (open ? items : items.slice(0, UNTAKEN_LIMIT)).map(({ c, state }) =>
+      App.views.training.courseItem(c, [[c.status, yearOf(c.date)].filter(Boolean).join(' '), c.category, c.venue], badge(state, kind[state] || slug(state))));
+    return `<div class="section-head"><div><h2>Untaken Training Courses</h2><p class="muted small">${items.length
+      ? `${plural(items.length, 'course')} without a training record for this employee. Upcoming courses come first.` : 'This employee has taken every listed training course.'}</p></div></div>
+      ${items.length ? `<ul class="tr-list">${rows.join('')}</ul>` : ''}
+      ${items.length > UNTAKEN_LIMIT ? `<button type="button" class="btn btn-secondary tl-all" data-untaken aria-expanded="${!!open}">${open ? 'Show fewer' : `Show all ${items.length} courses`}</button>` : ''}`;
   }
   /** The newest records, with a link to the full timeline page when there are more. */
   function timelinePreview(emp, items, filter) {
@@ -274,59 +280,55 @@
       <div data-upload-slot></div>`;
   }
   /* ---------- Resume ---------- */
-  /** Card of the resume page: optional icon, title and buttons on top, then the content. */
-  const resumeCard = (ic, title, html, actions = '') => `<article class="summary-card">
-      <div class="summary-card-head">${ic ? `<span class="summary-ico" aria-hidden="true">${icon(ic)}</span>` : ''}<h3>${title}</h3>${actions}</div>
-      ${html}</article>`;
-  /** Degree (Field of Study) / years / University, country. */
-  function eduCard(x, actions) {
+  /** One education or employment entry: title and buttons, lines below, then longer text. */
+  const entry = (title, lines, more, actions) => `<li class="entry"><div class="entry-head"><div><h3>${esc(title)}</h3>
+      ${lines.filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}</div>${actions}</div>${more}</li>`;
+  const entryText = (title, text) => (text ? `<h4 class="h4">${title}</h4><p class="pre">${esc(text)}</p>` : '');
+  /** Degree (Field of Study) / University, country / years. */
+  function eduEntry(x) {
     const l = educationLines(x);
-    return resumeCard('', esc(l.title), `<div class="entry-lines">${l.years ? `<p>${esc(l.years)}</p>` : ''}${l.place ? `<p>${esc(l.place)}</p>` : ''}</div>`, actions);
+    return entry(l.title, [l.place, l.years], '', rowActions('edu:' + x.id));
   }
-  const jobCard = (x, actions) => resumeCard('', esc(x.position), `<div class="entry-lines"><p>${esc(x.company)}</p>${jobPeriod(x) ? `<p>${esc(jobPeriod(x))}</p>` : ''}</div>
-      ${x.responsibilities ? `<div><h4 class="h4">Job responsibilities</h4><p class="pre">${esc(x.responsibilities)}</p></div>` : ''}
-      ${x.experience ? `<div><h4 class="h4">Relevant work experience</h4><p class="pre">${esc(x.experience)}</p></div>` : ''}`, actions);
-  const SKILL_ICONS = { Technical: 'database', Professional: 'users' };
+  const jobEntry = x => entry(x.position, [x.company, jobPeriod(x)],
+    entryText('Job responsibilities', x.responsibilities) + entryText('Relevant work experience', x.experience), rowActions('job:' + x.id));
   const skillChip = s => `<span class="skill-chip"><button type="button" class="skill-name" data-edit="skill:${esc(s.id)}" title="Edit skill">${esc(s.name)}${s.level ? `<span class="skill-level lvl-${slug(s.level)}">${esc(s.level)}</span>` : ''}</button><button type="button" class="skill-x" data-del="skill:${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${icon('x')}</button></span>`;
+  /** Main column: summary, employment, education. Side column: resume file and skills. */
   function resume(emp) {
     const r = emp.resume;
     const skillsBy = t => r.skills.filter(s => (s.type || 'Other Competency') === t);
-    return `
-      <section class="card">
-        <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
-          <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
-        <div class="summary-cards">
-          ${[['user', 'Professional Summary', r.summary, 'Not provided yet.'],
-             ['star', 'Career Objectives', r.objective, 'Not provided.'],
-             ['briefcase', 'Relevant Professional Background', r.background, 'Not provided.']].map(([ic, title, text, none]) =>
-            resumeCard(ic, title, `<p class="pre${text ? '' : ' muted'}">${text ? esc(text) : none}</p>`)).join('')}
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="section-head"><div><h2>Resume File</h2><p class="muted small">Upload the employee’s existing resume. It is stored in this browser.</p></div></div>
-        ${uploader(r.file)}
-      </section>
-      <section class="card">
-        <div class="section-head"><div><h2>Educational Background</h2></div>
-          <button type="button" class="icon-btn icon-add tip" data-act="add-edu" aria-label="Add education" data-tip="Add education">${icon('plus')}</button></div>
-        ${r.education.length ? `<div class="summary-cards entry-cards">${newestEducation(r.education).map(x => eduCard(x, rowActions('edu:' + x.id))).join('')}</div>`
-        : '<p class="muted small">No education entries yet.</p>'}
-      </section>
-
-      <section class="card">
-        <div class="section-head"><div><h2>Previous Employment Record</h2></div>
-          <button type="button" class="icon-btn icon-add tip" data-act="add-job" aria-label="Add employment" data-tip="Add employment">${icon('plus')}</button></div>
-        ${r.employment.length ? `<div class="summary-cards entry-cards">${r.employment.map(x => jobCard(x, rowActions('job:' + x.id))).join('')}</div>`
-        : '<p class="muted small">No previous employment recorded.</p>'}
-      </section>
-
-      <section class="card">
-        <div class="section-head"><div><h2>Relevant Skills</h2><p class="muted small">Select a skill to edit it.</p></div>
-          <button type="button" class="icon-btn icon-add tip" data-act="add-skill" aria-label="Add skill" data-tip="Add skill">${icon('plus')}</button></div>
-        <div class="summary-cards">${SKILL_TYPES.map(t => resumeCard(SKILL_ICONS[t] || 'star', t === 'Other Competency' ? 'Other competencies' : t + ' skills',
-          `<div class="skill-chips">${skillsBy(t).map(skillChip).join('') || '<span class="muted small">None listed</span>'}</div>`)).join('')}</div>
-      </section>`;
+    const add = (act, label) => `<button type="button" class="icon-btn icon-add tip tip-below" data-act="${act}" aria-label="${label}" data-tip="${label}">${icon('plus')}</button>`;
+    const list = (items, draw, none) => (items.length ? `<ul class="entry-list">${items.map(draw).join('')}</ul>` : `<p class="muted small">${none}</p>`);
+    return `<div class="side-layout resume-layout">
+      <div class="side-main">
+        <section class="card">
+          <div class="section-head"><div><h2>Professional Summary</h2><p class="muted small">The summary also appears on the directory card.</p></div>
+            <button type="button" class="icon-btn outline tip tip-below" data-act="summary" aria-label="Edit summary" data-tip="Edit summary">${icon('edit')}</button></div>
+          <p class="pre resume-lead${r.summary ? '' : ' muted'}">${r.summary ? esc(r.summary) : 'Not provided yet.'}</p>
+          <div class="resume-pair">
+            ${[['Career Objectives', r.objective], ['Relevant Professional Background', r.background]].map(([title, text]) =>
+              `<div><h3>${title}</h3><p class="pre${text ? '' : ' muted'}">${text ? esc(text) : 'Not provided.'}</p></div>`).join('')}
+          </div>
+        </section>
+        <section class="card">
+          <div class="section-head"><div><h2>Previous Employment Record</h2></div>${add('add-job', 'Add employment')}</div>
+          ${list(r.employment, jobEntry, 'No previous employment recorded.')}
+        </section>
+        <section class="card">
+          <div class="section-head"><div><h2>Educational Background</h2></div>${add('add-edu', 'Add education')}</div>
+          ${list(newestEducation(r.education), eduEntry, 'No education entries yet.')}
+        </section>
+      </div>
+      <div class="side-col">
+        <section class="card">
+          <div class="section-head"><div><h2>Resume File</h2></div></div>
+          ${uploader(r.file)}
+        </section>
+        <section class="card">
+          <div class="section-head"><div><h2>Relevant Skills</h2><p class="muted small">Select a skill to edit it.</p></div>${add('add-skill', 'Add skill')}</div>
+          ${SKILL_TYPES.map(t => `<div class="skill-group"><h3>${t === 'Other Competency' ? 'Other Competencies' : t + ' Skills'}</h3>
+            <div class="skill-chips">${skillsBy(t).map(skillChip).join('') || '<span class="muted small">None listed</span>'}</div></div>`).join('')}
+        </section>
+      </div></div>`;
   }
 
   /* ---------- Special projects ---------- */
@@ -424,5 +426,5 @@
       section('Others', filledOthers(e).map(g => `<h4 class="h4">${esc(otherLabel(g.cat))}</h4>${bullets(g.items.map(o => `<strong>${esc(o.title)}</strong>${o.date ? ` (${esc(fmtDate(o.date))})` : ''}${o.details ? `: ${esc(o.details)}` : ''}`))}`).join(''));
   }
 
-  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, RECORD_WIDTHS, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report };
+  App.views.profile = { TABS, SECTIONS, TAB_TO_SECTION, notFound, page, photoDialog, photoStage, overview, timeline, timelinePreview, timelinePage, fileCard, pickedFile, uploader, otherLabel, skillLabel, RECORD_WIDTHS, filledOthers, placeOf, orgStatusClass, experience, experienceRows, recordSection, recordRows, resume, projects, projectRows, others, otherCards, report, untakenCourses };
 })(window.App);

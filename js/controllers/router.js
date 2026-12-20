@@ -81,18 +81,20 @@
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.content = light ? '#1e40af' : '#0f172a';
     },
+    toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('etrt.theme', next); } catch (e) { /* storage blocked */ }
+      Router.syncTheme();
+    },
     buildNav() {
       $('#sideNav').innerHTML = App.views.layout.nav(false);
       $('#bottomNav').innerHTML = App.views.layout.nav(true);
       $$('[data-action="data-menu"]').forEach(b => b.addEventListener('click', () => App.controllers.data.open()));
       Router.setSidebar(!!App.models.store.prefs().sidebarCollapsed, false);
       Router.syncTheme();
-      $$('[data-action="theme"]').forEach(b => b.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem('etrt.theme', next); } catch (e) { /* storage blocked */ }
-        Router.syncTheme();
-      }));
+      $$('.app [data-action="theme"]').forEach(b => b.addEventListener('click', Router.toggleTheme));
+      $$('.app [data-action="lock"]').forEach(b => b.addEventListener('click', () => App.controllers.gate.lock()));
       $('[data-action="toggle-sidebar"]').addEventListener('click', () =>
         Router.setSidebar(!$('.app').classList.contains('nav-collapsed'), true));
     }

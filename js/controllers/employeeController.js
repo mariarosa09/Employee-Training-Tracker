@@ -87,18 +87,18 @@
             const file = await getResume();
             let e = Emp.create(d);
             if (file) Emp.setResumeFile(e, file);
-            if (!Store.save(!!file)) {
+            if (!await Store.save(!!file)) {
               if (!file) return false;
               // Browser storage is full: add the employee again, without the file.
               e = Emp.create(d);
-              if (!Store.save()) return false;
+              if (!await Store.save()) return false;
               components.toast('The resume file was not saved because browser storage is full. The employee was still added.', 'warn', 6000);
             }
             components.toast(`${e.name} was added to the directory.`);
             Router.go('#/employee/' + e.id);
           } else {
             Emp.update(emp, d);
-            if (!Store.save()) return false;
+            if (!await Store.save()) return false;
             components.toast('Employee information updated.');
             Router.route();
           }
@@ -131,7 +131,7 @@
       });
       if (!ok) return;
       App.models.employee.remove(emp);
-      if (!App.models.store.save()) return;
+      if (!await App.models.store.save()) return;
       App.controllers.state.dropEmployee(emp.id);
       components.toast(`${emp.name} was deleted.`);
       const Router = App.controllers.router;

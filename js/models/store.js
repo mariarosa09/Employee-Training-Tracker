@@ -1,4 +1,4 @@
-/* Model: Store. Owns the single data object and its persistence in LocalStorage. */
+/* Model: Store. Owns the single data object and saves it, encrypted, through the Vault. */
 (function (App) {
   'use strict';
   const { STORAGE_KEY, DEFAULT_CATEGORIES, ATT_STATUSES } = App.core.constants;
@@ -6,6 +6,8 @@
   const COPY_KEY = STORAGE_KEY + '.unreadable-backup';
   /** JSON.parse that drops "__proto__", a key that could alter every object in the app. */
   const parse = text => JSON.parse(text, (k, v) => (k === '__proto__' ? undefined : v));
+  let lastSaved = ''; // the records as last stored, to undo a failed save
+  let queue = Promise.resolve();
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   /**
    * Give `old` the content of `next` while keeping the objects already in use (matched by id), so an open
@@ -27,10 +29,12 @@
 
   const Store = {
     db: null,
-    storageOK: true,
-    startupNotice: '',
+    /** Saves still being written. */
+    pending: 0,
     /** Called with a message when saving fails (set by the app controller). */
     onSaveError: null,
+    /** Called after each save (tells other tabs). */
+    onSaved: null,
 
     /** Validate and clean any data object (from storage or a backup file). Throws if unusable. */
     normalize(d) {
@@ -61,23 +65,31 @@
       return out;
     },
 
-    load() {
-      let raw = null;
-      try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOK = false; }
-      if (raw) {
-        try {
-          const photos = this.replace(this.normalize(parse(raw)));
-          const jobs = App.models.sampleData.fillEmployment(this.db);
-          if (photos || jobs) this.save();
-          return;
-        } catch (e) {
-          try { localStorage.setItem(COPY_KEY, raw); } catch (_) { /* ignore */ }
-          this.startupNotice = 'Saved data could not be read, so sample data was loaded. A copy of the unreadable data was kept in browser storage.';
-        }
-      }
-      this.resetToSample();
-      this.save();
+    /** Start with records read from the vault. */
+    open(text) {
+      lastSaved = text;
+      this.replace(this.normalize(parse(text)));
+      App.models.sampleData.fillEmployment(this.db);
     },
+    /** Start a new set of records: the given data, else the samples or nothing at all. */
+    begin(data, samples) {
+      if (data) this.replace(data);
+      else if (samples) this.resetToSample();
+      else this.replace(this.normalize({ employees: [], courses: [] }));
+      App.models.sampleData.fillEmployment(this.db);
+      lastSaved = JSON.stringify(this.db);
+      return lastSaved;
+    },
+
+    /** Unencrypted records saved by versions of the app without a password: { data }, { unreadable } or null. */
+    readOld() {
+      let raw = null;
+      try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+      if (!raw) return null;
+      try { return { data: this.normalize(parse(raw)) }; } catch (e) { return { unreadable: true }; }
+    },
+    /** Remove the unencrypted copies once the records are in the vault. */
+    dropOld() { [STORAGE_KEY, COPY_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); },
 
     /** Replace all data (already normalised) and re-run attendance sync. Returns true if sample photos were updated. */
     replace(data) {
@@ -95,17 +107,32 @@
     },
 
     /**
-     * Save everything. If the browser refuses (storage full), the unsaved change is undone, so the screen never
-     * shows data that would be gone after a reload, and false is returned. `quiet` leaves the message to the caller.
-     * Without any browser storage the data lives until the page closes (announced at startup), which counts as saved.
+     * Encrypt and save everything; resolves to true once it is really stored. If the browser refuses (disk or storage
+     * full), the unsaved change is undone, so the screen never shows data that would be gone after a reload, and
+     * the result is false. `quiet` leaves the message to the caller.
      */
-    save(quiet = false) {
-      if (!this.storageOK) return true;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db)); return true; } catch (e) {
-        try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) this.adopt(this.normalize(parse(raw))); } catch (_) { /* keep what is in memory */ }
+    async save(quiet = false) {
+      const text = JSON.stringify(this.db);
+      this.pending++;
+      const job = queue.then(() => App.models.vault.writeData(text));
+      queue = job.catch(() => {}); // one save at a time, in order
+      try {
+        await job;
+        lastSaved = text;
+        if (this.onSaved) this.onSaved();
+        return true;
+      } catch (e) {
+        this.adopt(this.normalize(parse(lastSaved)));
         if (!quiet && this.onSaveError) this.onSaveError('Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
         return false;
-      }
+      } finally { this.pending--; }
+    },
+    /** Take over what another tab has saved, after this tab's own saves are done. */
+    async reload() {
+      await queue;
+      const text = await App.models.vault.readData();
+      lastSaved = text;
+      this.adopt(this.normalize(parse(text)));
     },
 
     /** Delete sample employees and courses; returns the removed course ids. */
@@ -138,9 +165,6 @@
       App.models.attendance.syncAll();
       return { employees: addE.length, courses: addC.length };
     },
-
-    /** Delete the copy kept when saved data could not be read, so a reset leaves no personal data behind. */
-    dropUnreadableCopy() { try { localStorage.removeItem(COPY_KEY); } catch (e) { /* storage blocked */ } },
 
     sizeBytes() { try { return new Blob([JSON.stringify(this.db)]).size; } catch (e) { return 0; } },
     toJSON() { return JSON.stringify(this.db, null, 2); },

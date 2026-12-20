@@ -11,7 +11,9 @@ SIL Open Font License 1.1. Full text: `assets/fonts/OFL.txt`.
 
 ## Sample employee photos
 
-File: `js/models/samplePhotos.js` (the source address of each photo is listed there)
+Files: `js/models/samplePhotos.js` (the source address of each photo is listed there),
+`assets/welcome.webp` (https://images.unsplash.com/photo-1552664730-d307ca884978) and the sample
+portraits visible in `assets/screen-directory.webp`, `screen-training.webp` and `screen-reports.webp`
 
 Photos from Unsplash, used under the Unsplash License (https://unsplash.com/license).
 The people shown are not connected to the sample names or records, and do not endorse this app.
