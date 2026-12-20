@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ATTENDED, PROJECT_CATEGORIES, OTHER_CATEGORIES, SKILL_TYPES, SKILL_LEVELS, SKILL_CATEGORY } = App.core.constants;
-  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, paginate, pageFor, splitSort, todayISO, byDateDesc, resumeFileError, jobYears } = App.core.utils;
+  const { $, $$, esc, plural, norm, fmtDate, debounce, uniqSorted, fileSafe, shortFile, paginate, pageFor, splitSort, byDateDesc, resumeFileError, jobYears } = App.core.utils;
 
   const M = () => App.models;
   const V = () => App.views;
@@ -56,7 +56,7 @@
       { key: 'courseId', label: 'Link to a training course', type: 'select', full: true,
         options: [{ value: '', label: 'Not linked (external or earlier training)' }, ...Course.newestFirst().filter(c => c.status !== 'Cancelled').map(c => ({ value: c.id, label: `${c.title} · ${fmtDate(c.date)}` }))],
         help: 'Linking records this employee’s attendance in that course. The course and this record then stay in sync.' },
-      { key: 'attendance', label: 'Attendance status', type: 'select', options: ATTENDED, showIf: d => !!d.courseId },
+      { key: 'attendance', label: 'Attendance status', type: 'select', full: true, options: ATTENDED, showIf: d => !!d.courseId },
       { key: 'title', label: 'Training course title', required: true, full: true },
       { key: 'date', label: 'Date or year completed', type: 'datey', required: true },
       { key: 'category', label: 'Training category', type: 'category', required: true, options: Course.categories() },
@@ -478,7 +478,7 @@
   }
   /** Generated resume summary. */
   const summaryPdf = emp => V().pdfDocs.employee(emp, M().report.skillsByType(emp));
-  const summaryName = emp => `resume-summary-${fileSafe(emp.name)}.pdf`;
+  const summaryName = emp => `resume-${fileSafe(emp.name)}.pdf`;
 
   const noPreview = (name, msg) => `<div class="doc-empty">${V().components.icon('file')}<h3>${esc(name)}</h3><p>${msg}</p></div>`;
 
@@ -517,7 +517,7 @@
   function resumeItems(emp) {
     const f = emp.resume.file;
     return [
-      f ? { label: 'Uploaded resume', sub: f.name, icon: 'resume', run: () => previewUploaded(emp) }
+      f ? { label: 'Uploaded resume', sub: shortFile(f.name), icon: 'resume', run: () => previewUploaded(emp) }
         : { label: 'Uploaded resume', sub: 'No file uploaded yet', icon: 'resume', disabled: true, run() {} },
       { label: 'Generated resume', sub: 'Summary built from this profile', icon: 'file', run: () => previewGenerated(emp) }
     ];
@@ -561,12 +561,12 @@
     const rows = def.rows(emp);
     if (!rows.length) return toast(`There are no ${def.title.toLowerCase()} to export yet.`, 'warn');
     const title = `${def.title}: ${emp.name}`;
-    const filename = `${def.file}-${fileSafe(emp.name)}-${todayISO()}.csv`;
+    const filename = `${def.file}-${fileSafe(emp.name)}.csv`;
     if (kind !== 'pdf') {
       return V().print.exportSheet(kind, filename, def.headers, rows, false, { title, sub: emp.position });
     }
     const D = V().pdfDocs;
-    D.save(key === 'experience' ? D.experience(emp, title) : D.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
+    D.save(D.entries[key] ? D.entries[key](emp, title) : D.table({ title, sub: emp.position, headers: def.headers, rows, empty: def.empty }), filename.replace(/\.csv$/, '.pdf'));
   }
   /** Wire a section's Export button to the Excel / CSV / PDF menu. */
   function attachExport(body, emp, key) {
@@ -579,7 +579,7 @@
     const training = (label, sub, ic, kind) => ({ label, sub: none ? 'No training records yet' : sub, icon: ic, disabled: none, run: () => exportTraining(emp, kind) });
     return [
       { heading: 'Resume' },
-      ...(f ? [{ label: f.name, sub: 'Uploaded resume file', icon: 'resume', run: () => { try { V().pdfDocs.save(fileBlob(f), f.name); } catch (e) { toast('The stored file could not be read.', 'error'); } } }] : []),
+      ...(f ? [{ label: shortFile(f.name), sub: 'Uploaded resume file', icon: 'resume', run: () => { try { V().pdfDocs.save(fileBlob(f), f.name); } catch (e) { toast('The stored file could not be read.', 'error'); } } }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
       training('Training record (Excel)', 'Formatted .xlsx with colours and filters', 'sheet', 'xlsx'),

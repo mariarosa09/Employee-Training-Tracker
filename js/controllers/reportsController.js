@@ -32,8 +32,19 @@
       $('[data-action="clear"]', root).addEventListener('click', () => { selects.forEach(sel => { tab.values[sel.dataset.filter] = sel.value = ''; }); draw(); });
       tab.wire(out, selects, draw);
       draw();
-      V().menu.attach($('[data-action="export"]', root), V().menu.exportItems(() => ReportsController.exportCSV(), () => ReportsController.exportPDF(), () => ReportsController.exportCSV('xlsx')));
-      $('[data-action="print"]', root).addEventListener('click', () => ReportsController.print());
+      V().menu.attach($('[data-action="export"]', root), () => [
+        { heading: 'PDF' },
+        { label: 'Tables', sub: 'Every figure in rows and columns', icon: 'list', run: () => ReportsController.exportPDF() },
+        { label: 'Graphs', sub: 'Charts only, easier to present', icon: 'chart', run: () => ReportsController.exportGraphs() },
+        { heading: 'Spreadsheet (tables only)' },
+        { label: 'Excel workbook', sub: 'Formatted .xlsx with colours and filters', icon: 'sheet', run: () => ReportsController.exportCSV('xlsx') },
+        { label: 'CSV file', sub: 'Plain data for any spreadsheet app', icon: 'sheet', run: () => ReportsController.exportCSV() }
+      ]);
+      V().menu.attach($('[data-action="print"]', root), () => [
+        { heading: 'Print' },
+        { label: 'Tables', sub: 'Every figure in rows and columns', icon: 'list', run: () => ReportsController.print() },
+        { label: 'Graphs', sub: 'Charts only, easier to present', icon: 'chart', run: () => ReportsController.printGraphs() }
+      ]);
     },
 
     /* Each tab: { values (filter values by key), filtersHtml, activeCount(), draw(out, selects), wire(out, selects, draw) } */
@@ -118,10 +129,10 @@
           { title: `Training Report${f.year ? ': ' + f.year : ''}`, sub: Report.trainingFilterText(f) });
       } else if (s.empId) {
         const e = M().employee.byId(s.empId);
-        P.exportSheet(kind, `employee-report-${fileSafe(e.name)}-${todayISO()}.csv`, null, Report.employeeSections(e), true,
+        P.exportSheet(kind, `report-${fileSafe(e.name)}.csv`, null, Report.employeeSections(e), true,
           { title: `Employee Report: ${e.name}`, sub: e.position });
       } else {
-        P.exportSheet(kind, `employee-development-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos, s).map(r => r.cells), false,
+        P.exportSheet(kind, `employee-summary-${todayISO()}.csv`, Report.employeeSummaryHeaders, Report.employeeSummaryRows(s.pos, s).map(r => r.cells), false,
           { title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions' });
       }
     },
@@ -133,11 +144,34 @@
           `training-report${f.year ? '-' + f.year : ''}-${todayISO()}.pdf`);
       } else if (s.empId) {
         const e = Emp.byId(s.empId);
-        D.save(await D.employee(e, Report.skillsByType(e)), `employee-report-${fileSafe(e.name)}-${todayISO()}.pdf`);
+        D.save(await D.employee(e, Report.skillsByType(e)), `report-${fileSafe(e.name)}.pdf`);
       } else {
         D.save(D.table({ title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions',
-          headers: Report.employeeSummaryHeaders, rows: Report.employeeSummaryRows(s.pos, s).map(r => r.cells) }), `employee-development-summary-${todayISO()}.pdf`);
+          headers: Report.employeeSummaryHeaders, rows: Report.employeeSummaryRows(s.pos, s).map(r => r.cells) }), `employee-summary-${todayISO()}.pdf`);
       }
+    },
+
+    /** The chosen report as graphs: { title, sub, file, list }, with the same filters as the tables. */
+    graphs() {
+      const s = C().state.ui.reports, f = s.training, Report = M().report, R = V().reports, Emp = M().employee;
+      if (s.tab === 'training') {
+        return { title: `Training Report${f.year ? ': ' + f.year : ''}`, sub: Report.trainingFilterText(f) || 'All records',
+          file: `training-graphs${f.year ? '-' + f.year : ''}-${todayISO()}.pdf`, list: R.trainingGraphs(Report.training(f)) };
+      }
+      if (s.empId) {
+        const e = Emp.byId(s.empId);
+        return { title: `Employee Report: ${e.name}`, sub: e.position, file: `graphs-${fileSafe(e.name)}.pdf`, list: R.employeeGraphs(e, Emp.devSummary(e), Emp.trainingCategoryCounts(e)) };
+      }
+      return { title: 'Employee Professional Development Summary', sub: s.pos ? 'Position: ' + s.pos : 'All positions',
+        file: `employee-graphs-${todayISO()}.pdf`, list: R.employeesGraphs(Report.employeeSummaryRows(s.pos, s)) };
+    },
+    exportGraphs() {
+      const g = ReportsController.graphs();
+      V().pdfDocs.save(V().pdfGraphs.build(g.title, g.sub, g.list), g.file);
+    },
+    printGraphs() {
+      const g = ReportsController.graphs();
+      V().print.print(g.title, V().reports.graphsHtml(g.list), g.sub);
     },
 
     print() {

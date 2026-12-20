@@ -3,8 +3,8 @@
   'use strict';
   const { $, $$ } = App.core.utils;
   const IDLE_MINUTES = 15, NOTE_KEY = 'etrt.note';
-  /** Shortest time a loading placeholder stays, so it does not flash by. */
-  const SKELETON_MS = 450;
+  /** Loading placeholders appear only when the records take longer than this to load. */
+  const SLOW_MS = 200;
   const Backend = App.models.backend, Store = App.models.store, V = App.views, C = App.controllers;
   const toast = (...a) => V.components.toast(...a);
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -74,16 +74,19 @@
     watchIdle();
     onOpen();
   }
-  /** Signed in: show the page's placeholder while the records load, then open the app. */
-  async function openRecords() {
+  function showPlaceholder() {
     const page = location.hash.replace(/^#\/?/, '').split('/')[0];
     C.router.view().innerHTML = V.skeleton.page(!page || page === 'home' ? 'cards' : 'rows');
     $('#sideNav').innerHTML = V.skeleton.nav(4);
     root.hidden = true; appEl.hidden = false;
-    try {
-      const [text] = await Promise.all([Backend.load(), wait(SKELETON_MS)]);
-      Store.open(text);
-    } catch (e) { root.hidden = false; appEl.hidden = true; throw e; }
+  }
+  /** Signed in: load the records and open the app as soon as they are ready. */
+  async function openRecords() {
+    const slow = setTimeout(showPlaceholder, SLOW_MS);
+    try { Store.open(await Backend.load()); } catch (e) {
+      root.hidden = false; appEl.hidden = true;
+      throw e;
+    } finally { clearTimeout(slow); }
     enter();
   }
 

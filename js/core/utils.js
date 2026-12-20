@@ -102,7 +102,9 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
   const toCSV = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
-  const fileSafe = s => str(s).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50) || 'export';
+  const fileSafe = s => str(s).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 24).replace(/-$/, '') || 'export';
+  /** A long file name shortened in the middle, so its ending and file type stay visible. */
+  const shortFile = (name, max = 26) => (str(name).length <= max ? str(name) : str(name).slice(0, max - 11).trimEnd() + '…' + str(name).slice(-10));
 
   /* Avatar colour + initials (deterministic per employee) */
   // Modern SaaS palette; white initials are 5:1+ on every colour (WCAG AA).
@@ -168,6 +170,6 @@
     sortRows, splitSort, LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,
-    csvCell, toCSV, fileSafe, colorFor, initials
+    csvCell, toCSV, fileSafe, shortFile, colorFor, initials
   };
 })(window.App);

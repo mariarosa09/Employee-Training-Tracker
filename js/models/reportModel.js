@@ -209,14 +209,14 @@
         const dropStatus = r => r.filter((_, i) => !o.hideStatus || headers[i] !== 'Attendance Status');
         return {
           title: one ? `Training History: ${one.name}` : 'Employee Training Histories', filterText,
-          filename: one ? `training-history-${fileSafe(one.name)}-${todayISO()}.csv` : `employee-training-histories-${todayISO()}.csv`,
+          filename: one ? `training-${fileSafe(one.name)}.csv` : `training-histories-${todayISO()}.csv`,
           headers: dropStatus(headers), rows: rows.map(dropStatus)
         };
       }
       // consolidated attendance
       const rows = Att().filter(Att().rows(), { status: o.status, cat: o.cat, period: o.year, pos: o.pos })
         .sort((a, b) => dateKey(b.course.date).localeCompare(dateKey(a.course.date)) || a.emp.name.localeCompare(b.emp.name));
-      return { title: 'Consolidated Employee Attendance Records', filterText, headers: H, rows: rows.map(Att().historyRow), filename: `consolidated-attendance-${todayISO()}.csv` };
+      return { title: 'Consolidated Employee Attendance Records', filterText, headers: H, rows: rows.map(Att().historyRow), filename: `attendance-${todayISO()}.csv` };
     }
   };
 

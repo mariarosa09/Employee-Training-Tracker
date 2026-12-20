@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { ORG_STATUSES, SKILL_TYPES, OTHER_CATEGORIES, SKILL_CATEGORY } = App.core.constants;
-  const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation } = App.core.utils;
+  const { esc, plural, slug, fmtDate, projectPeriod, jobPeriod, fmtBytes, yearOf, byDateDesc, listLines, educationLines, newestEducation, shortFile } = App.core.utils;
   const { icon, avatar, badge, sampleTag, optionList, searchBox, emptyState, backLink, rowActions, rowMenu, barList, pager, pagerIfMany, sortButton, sortTh, iconButton } = App.views.components;
 
   const TABS = [
@@ -143,7 +143,7 @@
   function overview(emp, vm) {
     const r = emp.resume;
     const file = r.file
-      ? `<button type="button" class="link-btn file-link" data-act="openfile" title="Preview ${esc(r.file.name)}">${icon('file')}<span>${esc(r.file.name)}</span></button>`
+      ? `<button type="button" class="link-btn file-link" data-act="openfile" title="Preview ${esc(r.file.name)}">${icon('file')}<span>${esc(shortFile(r.file.name, 22))}</span></button>`
       : 'None uploaded';
     return `<nav class="rec-panel" aria-labelledby="recTitle">
         <div class="rec-head"><h2 id="recTitle">Employee Records</h2><p>Select one to view, add or edit its records.</p></div>

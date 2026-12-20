@@ -98,7 +98,7 @@
     return `<div class="bars">${items.map(i => `
       <div class="bar-row">
         <div class="bar-label" title="${esc(i.label)}">${esc(i.label)}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, (i.value / max) * 100)}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${i.value ? Math.max(2, (i.value / max) * 100) : 0}%"></div></div>
         <div class="bar-val">${esc(i.value)}${i.sub ? `<span class="muted small"> ${esc(i.sub)}</span>` : ''}</div>
       </div>`).join('')}</div>`;
   }

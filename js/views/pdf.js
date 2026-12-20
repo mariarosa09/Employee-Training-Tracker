@@ -164,6 +164,22 @@
     doc.line = (x1, y1, x2, y2, { color = COLORS.line, lw = 0.6 } = {}) => {
       ops.push(`${rgb(color)} RG ${n(lw)} w ${n(x1)} ${Y(y1)} m ${n(x2)} ${Y(y2)} l S`);
     };
+    /**
+     * Shape from a charts.smooth() string ("x,y Cx,y x,y x,y ..."). fill closes it through the points in `close`.
+     */
+    doc.path = (curve, { stroke, fill, lw = 1, close = [] }) => {
+      const pair = p => { const [x, y] = p.split(',').map(Number); return `${n(x)} ${Y(y)}`; };
+      const [first, ...rest] = curve.split(' C');
+      const d = [`${pair(first)} m`, ...rest.map(c => c.split(' ').map(pair).join(' ') + ' c'), ...close.map(([x, y]) => `${n(x)} ${Y(y)} l`)].join(' ');
+      ops.push(fill ? `${rgb(fill)} rg ${d} h f` : `${rgb(stroke)} RG ${n(lw)} w ${d} S`);
+    };
+    /** Part of a ring, clockwise from the top. from and to are shares of the circle (0..1). */
+    doc.ring = (cx, cy, outer, inner, from, to, fill) => {
+      const steps = Math.max(2, Math.ceil((to - from) * 120)), at = (r, t) => `${n(cx + r * Math.sin(t * 2 * Math.PI))} ${Y(cy - r * Math.cos(t * 2 * Math.PI))}`;
+      const ts = Array.from({ length: steps + 1 }, (_, i) => from + (to - from) * i / steps);
+      const pts = [...ts.map(t => at(outer, t)), ...ts.reverse().map(t => at(inner, t))];
+      ops.push(`${rgb(fill)} rg 1 1 1 RG 1.5 w ${pts[0]} m ${pts.slice(1).map(p => p + ' l').join(' ')} h B`);
+    };
     /** Draw a loaded image, optionally clipped to a circle. */
     doc.image = (img, x, y, size, round) => {
       if (!img) return;
@@ -378,5 +394,5 @@
     return doc;
   }
 
-  App.views.pdf = { create, loadImage, COLORS, toneOf };
+  App.views.pdf = { create, loadImage, widthOf, COLORS, toneOf };
 })(window.App);

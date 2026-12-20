@@ -15,26 +15,35 @@
     return doc.toBlob();
   }
 
-  /** One project experience entry as text: title, place, "item | item | item", description. Blank parts are skipped. */
-  function projectEntry(doc, x, titleSize = 10) {
+  /** One project as text: title, muted line below it, "item | item | item", then paragraphs. Blank parts are skipped. */
+  function projectEntry(doc, { title, under, items, texts }, titleSize = 10) {
     doc.ensure(70);
-    doc.para(x.title, { size: titleSize, bold: true, color: pdf().COLORS.ink, after: 1 });
-    doc.para(App.views.profile.placeOf(x), { size: 9.5, color: pdf().COLORS.muted, after: 4 });
-    doc.para(listLines(x.details).join(' | '), { after: 4 });
-    doc.para(x.description, { after: 4 });
+    doc.para(title, { size: titleSize, bold: true, color: pdf().COLORS.ink, after: 1 });
+    doc.para(under, { size: 9.5, color: pdf().COLORS.muted, after: 4 });
+    doc.para(items.filter(Boolean).join(' | '), { after: 4 });
+    texts.forEach(t => doc.para(t, { after: 4 }));
     doc.y += 8;
   }
-  /** Project experience on its own, with a line between projects. */
-  function experience(emp, title) {
+  const experienceEntry = x => ({ title: x.title, under: App.views.profile.placeOf(x), items: listLines(x.details), texts: [x.description] });
+  const labelled = (label, v) => (v ? `${label}: ${v}` : '');
+  const specialEntry = p => ({ title: p.title, under: projectPeriod(p, ''), items: [p.category, p.role],
+    texts: [p.description, labelled('Contributions and achievements', p.contributions), labelled('Notes', p.notes)] });
+  /** Projects on their own, with a line between them. */
+  function projectList(title, sub, list) {
     const doc = pdf().create({ title });
-    doc.titleBlock(title, emp.position, [plural(emp.experience.length, 'record')]);
-    emp.experience.forEach((x, i) => {
+    doc.titleBlock(title, sub, [plural(list.length, 'record')]);
+    list.forEach((x, i) => {
       doc.ensure(84);
       if (i) { doc.line(doc.M, doc.y, doc.W - doc.M, doc.y); doc.y += 14; }
       projectEntry(doc, x, 12);
     });
     return doc.toBlob();
   }
+  /** Profile sections exported as text entries instead of a table, by section key. */
+  const entries = {
+    experience: (emp, title) => projectList(title, emp.position, emp.experience.map(experienceEntry)),
+    projects: (emp, title) => projectList(title, emp.position, [...emp.projects].sort(byDateDesc('start')).map(specialEntry))
+  };
 
   /**
    * Sectioned CSV-style rows (section title row, header row, data rows, blank row …).
@@ -127,7 +136,7 @@
       doc.space(4);
     }));
 
-    section('Project Experience', e.experience, list => list.forEach(x2 => projectEntry(doc, x2)));
+    section('Project Experience', e.experience, list => list.forEach(x2 => projectEntry(doc, experienceEntry(x2))));
 
     section('Relevant Skills', skillGroups.filter(g => g.list.length), groups => groups.forEach(({ type, list }) => {
       doc.subheading(App.views.profile.skillLabel(type));
@@ -169,10 +178,10 @@
     });
     m.el.querySelector('[data-dl]').addEventListener('click', () => save(blob, filename));
     const ready = () => { const s = m.el.querySelector('.sk-sheet'); if (s) s.remove(); };
-    m.el.querySelector('iframe').addEventListener('load', () => setTimeout(ready, 250)); // the viewer draws the first page just after it loads
+    m.el.querySelector('iframe').addEventListener('load', ready);
     setTimeout(ready, 8000);
     return m;
   }
 
-  App.views.pdfDocs = { table, experience, sectioned, employee, save, view };
+  App.views.pdfDocs = { table, entries, sectioned, employee, save, view };
 })(window.App);

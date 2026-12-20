@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
-  const { esc, pct, plural, fmtDate } = App.core.utils;
+  const { esc, pct, plural, fmtDate, yearOf } = App.core.utils;
   const { icon, avatar, optionList, emptyState, pageHeader, barList, pager, iconButton, filterButton, filterPanel, sortTh } = App.views.components;
 
   const C = () => App.views.charts;
@@ -30,20 +30,81 @@
         <label class="pf-field"><span>Employee position</span><select data-filter="pos">${optionList(vm.positions, f.pos, 'All positions')}</select></label>`;
   }
 
+  /* What the cards on screen, the printed graphs and the PDF graphs have in common. d = Report.training(filters) */
+  const month = (key, o) => new Date(key + '-01T00:00:00').toLocaleDateString(undefined, o);
+  const monthPoints = d => d.months.map((m, i) => ({
+    label: month(m.key, { month: 'short' }), sub: i === 0 || m.key.endsWith('-01') ? m.key.slice(0, 4) : '', value: m.attended,
+    tip: `${month(m.key, { month: 'long', year: 'numeric' })}: ${m.courses ? `${m.attended} of ${m.marked} attended, ${plural(m.courses, 'course')}` : 'no attendance recorded'}`
+  }));
+  const yearColumns = d => d.byYear.filter(([, o]) => o.Present + o.Late + o.Absent + o.Excused)
+    .map(([y, o]) => ({ label: y, sub: `${plural(o.courses, 'course')} · ${pct(o.Present + o.Late, o.Present + o.Late + o.Absent + o.Excused)}% attended`, parts: o }));
+  const courseRows = list => list.map(({ c, st }) => ({ label: c.title, parts: st, total: st.registered, value: `${st.attended} of ${st.marked}`, sub: `attended · ${st.rate}%` }));
+  const positionRows = d => d.byPos.map(g => ({ label: g.label, value: g.value, sub: `${g.participants}/${g.headcount} staff` }));
+  const resultsNote = d => {
+    const unmarked = Math.max(0, d.totals.registered - d.marked);
+    return `${plural(d.marked, 'marked record')} in ${plural(d.courses.length, 'training course')}, ${d.conducted} conducted.${unmarked ? ` ${plural(unmarked, 'registration is', 'registrations are')} not marked yet.` : ''}${d.cancelled ? ` ${plural(d.cancelled, 'cancelled course is', 'cancelled courses are')} not counted.` : ''}`;
+  };
+
+  /*
+   * Graphs for printing and PDF: [{ title, note, kind, data }]. Both choices of a card with a switch are included.
+   * kind: 'line' { points }, 'donut' { parts, value, label }, 'columns' { cols }, 'stacked' { rows, max }, 'bars' { rows, max? };
+   * data is null when there is nothing to show.
+   */
+  const bars = (title, note, rows, max) => ({ title, note, kind: 'bars', data: rows.length ? { rows, max } : null });
+  function trainingGraphs(d) {
+    const stacked = (title, note, list) => ({ title, note, kind: 'stacked', data: list.length ? { rows: courseRows(list), max: Math.max(1, ...d.most.concat(d.least).map(x => x.st.registered)) } : null });
+    const people = list => list.map(({ e, count }) => ({ label: e.name, value: count }));
+    const points = monthPoints(d), cols = yearColumns(d), trainMax = Math.max(1, ...d.mostTrained.map(x => x.count));
+    return [
+      { title: 'Attendance Results', note: resultsNote(d), kind: 'donut', data: d.totals.registered ? { parts: { ...d.totals, unmarked: 0 }, value: d.rate + '%', label: 'attended' } : null },
+      { title: 'Attendance by Month', note: 'Employees who attended (Present + Late), by the month of the training course.', kind: 'line', data: points.some(p => p.value) ? { points } : null },
+      { title: 'Attendance by Year', note: 'Marked attendance in all years, whichever year is chosen in the filters.', kind: 'columns', data: cols.length ? { cols } : null },
+      stacked('Most Attended Courses', 'A longer bar means more registered employees.', d.most),
+      stacked('Least Attended Courses', 'Only courses with attendance marked.', d.least),
+      bars('Employees With the Most Training', 'Training courses in employee profiles, including manual entries.', people(d.mostTrained), trainMax),
+      bars('Employees With the Least Training', 'Training courses in employee profiles, including manual entries.', people(d.leastTrained), trainMax),
+      bars('Training Records by Category', 'Training records in employee profiles.', d.byCat),
+      bars('Training Participation by Position', 'Attendance records, with employees who participated out of headcount.', positionRows(d))
+    ];
+  }
+  const RECORD_TYPES = [['trainings', 'Training courses'], ['certifications', 'Certifications'], ['conferences', 'Conferences'], ['organizations', 'Organizations'], ['projects', 'Special projects']];
+  /** All employees. rows = Report.employeeSummaryRows(...) */
+  function employeesGraphs(rows) {
+    const total = r => RECORD_TYPES.reduce((a, [k]) => a + r.s[k], 0);
+    const ranked = value => rows.map(r => ({ label: r.e.name, value: value(r) })).sort((a, b) => b.value - a.value);
+    return [
+      bars('Records by Type', 'Records in the profiles of these employees.', rows.length ? RECORD_TYPES.map(([k, label]) => ({ label, value: rows.reduce((a, r) => a + r.s[k], 0) })) : []),
+      bars('Training Courses by Employee', 'Training courses in each profile, including manual entries.', ranked(r => r.s.trainings)),
+      bars('All Records by Employee', 'Training courses, certifications, conferences, organizations and special projects together.', ranked(total))
+    ];
+  }
+  /** One employee. s = Employee.devSummary(e); cats = Employee.trainingCategoryCounts(e) */
+  function employeeGraphs(e, s, cats) {
+    const years = {};
+    e.trainings.forEach(t => { const y = yearOf(t.date) || 'No date'; years[y] = (years[y] || 0) + 1; });
+    return [
+      bars('Records by Type', 'Records in this employee’s profile.', RECORD_TYPES.map(([k, label]) => ({ label, value: s[k] }))),
+      bars('Training Courses by Category', 'Training courses in this employee’s profile.', cats),
+      bars('Training Courses by Year', 'By the date each course was completed.', Object.keys(years).sort().map(y => ({ label: y, value: years[y] })))
+    ];
+  }
+  /** The graphs as a printable page. */
+  function graphsHtml(list) {
+    const draw = {
+      donut: d => C().donut(d.parts, d.value, d.label), line: d => C().line(d.points, 'Employees who attended', ''),
+      columns: d => C().columns(d.cols, ''), stacked: d => C().stacked(d.rows, d.max, ''), bars: d => barList(d.rows.map(r => (r.sub ? { ...r, sub: '· ' + r.sub } : r)))
+    };
+    return `<div class="print-graphs">${list.map(g => `<section class="card${g.kind === 'bars' && g.data && g.data.rows.length > 25 ? ' is-long' : ''}"><h2>${g.title}</h2><p class="print-meta">${g.note}</p>${g.data ? draw[g.kind](g.data) : '<p class="print-meta">No data yet.</p>'}</section>`).join('')}</div>`;
+  }
+
   /** d = Report.training(filters) */
   /** views: the choice shown in each card with a switch, { trend, courses, employees }. */
   function training(d, views) {
-    const courseRows = list => list.map(({ c, st }) => ({ label: c.title, parts: st, total: st.registered, value: `${st.attended} of ${st.marked}`, sub: `attended · ${st.rate}%` }));
     const employeeRows = list => list.map(({ e, count }) => ({ label: e.name, value: count, picture: avatar(e, 'sm') }));
     // Both choices of a card use the same scale, so they can be compared.
     const courseMax = Math.max(1, ...d.most.concat(d.least).map(x => x.st.registered));
     const trainMax = Math.max(1, ...d.mostTrained.map(x => x.count));
-    const month = (key, o) => new Date(key + '-01T00:00:00').toLocaleDateString(undefined, o);
-    const months = d.months.map((m, i) => ({
-      label: month(m.key, { month: 'short' }), sub: i === 0 || m.key.endsWith('-01') ? m.key.slice(0, 4) : '', value: m.attended,
-      tip: `${month(m.key, { month: 'long', year: 'numeric' })}: ${m.courses ? `${m.attended} of ${m.marked} attended, ${plural(m.courses, 'course')}` : 'no attendance recorded'}`
-    }));
-    const unmarked = Math.max(0, d.totals.registered - d.marked);
+    const months = monthPoints(d);
     const periods = d.catPeriods.cols.slice(-5);
     const card = (title, note, body, choices = '') => `<section class="card"><div class="card-top"><h2>${title}</h2>${choices}</div><p class="muted small">${note}</p>${body}</section>`;
     /** Switch in a card's corner. options: [[value, label]], remembered in views[key]. */
@@ -53,9 +114,9 @@
       <div class="grid-2 grid-wide">
         ${card('Attendance Over Time', monthly ? 'Employees who attended (Present + Late), by the month of the training course.' : 'Marked attendance in all years, whichever year is chosen in the filters.', monthly
           ? C().line(months, 'Employees who attended', 'No attendance recorded yet.')
-          : C().columns(d.byYear.filter(([, o]) => o.Present + o.Late + o.Absent + o.Excused).map(([y, o]) => ({ label: y, sub: `${plural(o.courses, 'course')} · ${pct(o.Present + o.Late, o.Present + o.Late + o.Absent + o.Excused)}% attended`, parts: o })), 'No attendance recorded yet.'),
+          : C().columns(yearColumns(d), 'No attendance recorded yet.'),
           choose('trend', 'Show attendance by', [['month', 'Month'], ['year', 'Year']]))}
-        ${card('Attendance Results', `${plural(d.marked, 'marked record')} in ${plural(d.courses.length, 'training course')}, ${d.conducted} conducted.${unmarked ? ` ${plural(unmarked, 'registration is', 'registrations are')} not marked yet.` : ''}${d.cancelled ? ` ${plural(d.cancelled, 'cancelled course is', 'cancelled courses are')} not counted.` : ''}`, C().donut(d.totals, d.rate + '%', 'attended'))}
+        ${card('Attendance Results', resultsNote(d), C().donut(d.totals, d.rate + '%', 'attended'))}
       </div>
       <div class="grid-2">
         ${card(`${most ? 'Most' : 'Least'} Attended Courses`, most ? 'A longer bar means more registered employees.' : 'Only courses with attendance marked.', C().stacked(courseRows(most ? d.most : d.least), courseMax, 'No attendance recorded yet.'),
@@ -66,7 +127,7 @@
       </div>
       <div class="grid-2">
         ${card('Training Records by Category', `Training records in employee profiles. A stronger color means more records.${d.catPeriods.cols.length > periods.length ? ' The total includes earlier years.' : ''}`, C().heatmap('Category', periods, d.byCat.map(g => ({ label: g.label, total: g.value, cells: periods.map(p => d.catPeriods.cell(g.label, p)) })), 'No training records yet.'))}
-        ${card('Training Participation by Position', 'Attendance records, with employees who participated out of headcount.', barList(d.byPos.slice(0, 15).map(g => ({ label: g.label, value: g.value, sub: `· ${g.participants}/${g.headcount} staff` }))))}
+        ${card('Training Participation by Position', 'Attendance records, with employees who participated out of headcount.', barList(positionRows(d).slice(0, 15).map(r => ({ ...r, sub: '· ' + r.sub }))))}
       </div>`;
   }
 
@@ -95,5 +156,5 @@
   const PDF_WIDTHS = { 2: [51, 49], 3: [30, 35, 35], 5: [30, 21, 25, 11, 13], 6: [30, 21, 14, 11, 11, 13], 7: [30, 11, 10, 14, 11, 11, 13] };
   const employeeDoc = html => `<button type="button" class="back-link link-btn" data-action="all-employees">${icon('back')} All employees</button><div class="report-doc">${html}</div>`;
 
-  App.views.reports = { page, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc, PDF_WIDTHS };
+  App.views.reports = { page, trainingGraphs, employeesGraphs, employeeGraphs, graphsHtml, trainingFilters, training, employeeFilters, employeeOptions, employeeSummary, employeeDoc, PDF_WIDTHS };
 })(window.App);

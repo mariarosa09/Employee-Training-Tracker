@@ -62,7 +62,7 @@
     return `<div class="ch-plot" role="img" aria-label="${esc(`${name}: ${points.map(p => `${p.label} ${p.sub} ${p.value}`).join(', ')}`)}">
         <div class="ch-area">${axis(s)}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ch-wash" d="M${x(0)},100 L${path} L${x(n - 1)},100 Z"/><path class="ch-line" d="M${path}"/></svg>
-          ${points.map((p, i) => `<span class="ch-hit" style="left:${i / n * 100}%;width:${100 / n}%" data-tip="${esc(p.tip)}"><i style="bottom:${p.value / s.top * 100}%">${i === peak ? `<b>${p.value}</b>` : ''}</i></span>`).join('')}</div>
+          ${points.map((p, i) => `<span class="ch-hit" style="left:${i / n * 100}%;width:${100 / n}%" data-tip="${esc(p.tip)}"><i style="bottom:${p.value / s.top * 100}%">${i === peak ? `<b>${p.value}</b>` : p.value ? `<b class="ch-more">${p.value}</b>` : ''}</i></span>`).join('')}</div>
         <div class="ch-x">${points.map(p => `<span><span>${esc(p.label)}</span><small>${esc(p.sub)}</small></span>`).join('')}</div></div>`;
   }
 
@@ -120,5 +120,5 @@
     root.addEventListener('pointerleave', () => { tip.hidden = true; });
   }
 
-  App.views.charts = { donut, line, columns, stacked, lollipop, heatmap, wireTips };
+  App.views.charts = { PARTS, partsOf, scale, smooth, donut, line, columns, stacked, lollipop, heatmap, wireTips };
 })(window.App);
