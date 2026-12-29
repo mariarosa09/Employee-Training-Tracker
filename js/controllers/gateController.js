@@ -182,10 +182,7 @@
   const plural = (n, word) => `${n} more ${word}${n === 1 ? '' : 's'}`;
   /** For each kind of field: (value, form) => [state, text]; state '' (plain), 'ok' or 'warn'. An empty field has no helper text. */
   const LIVE = {
-    email: v => !v.trim() ? ['', '']
-      : !v.includes('@') ? ['warn', 'Add the @ and the rest of the address.']
-      : !EMAIL.test(v.trim()) ? ['warn', 'Finish the address, like name@company.com.']
-      : ['ok', 'Looks right.'],
+    email: v => !v.trim() ? ['', ''] : EMAIL.test(v.trim()) ? ['ok', 'Valid email address.'] : ['warn', 'Invalid email address.'],
     newPassword: v => {
       const min = Backend.minPassword;
       if (!v) return ['', ''];

@@ -50,7 +50,8 @@ function install(url: string, key: string) {
   let onMessage: ((m: Message) => void) | null = null;
   let live: RealtimeChannel | null = null;
 
-  const profile = (u: User | null) => (u ? { name: String(u.user_metadata?.name || ''), email: u.email || '' } : null);
+  /** test: the shared test account (supabase/migrations/..._test_account.sql), whose details stay fixed. */
+  const profile = (u: User | null) => (u ? { name: String(u.user_metadata?.name || ''), email: u.email || '', test: u.user_metadata?.test === true } : null);
   const offline = () => userError('The database could not be reached. Check the internet connection and try again.');
 
   /** Supabase Auth messages, turned into the app's wording and pinned to a form field. */
@@ -247,8 +248,20 @@ function install(url: string, key: string) {
     async load(): Promise<string> {
       if (!team || records === null) await readTeam();
       if (!team) throw userError('Join or create a team first.');
-      const data = records; records = null; // the next load reads fresh records
+      const data = records as { seedSamples?: boolean } | null; records = null; // the next load reads fresh records
       listenLive(team.id);
+      if (data && data.seedSamples) {
+        // A team made by the test-account SQL: fill it with the app's sample records once.
+        const text = App.models.store.begin(null, true);
+        if (team.role === 'viewer') return text;
+        try { await SupabaseBackend.save(text); } catch (e) {
+          // Someone else opened it at the same moment and saved the samples first: use theirs.
+          if (!await readTeam()) throw e;
+          const fresh = records; records = null;
+          return JSON.stringify(fresh);
+        }
+        return text;
+      }
       return JSON.stringify(data);
     },
     async save(text: string) {

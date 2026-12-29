@@ -14,19 +14,22 @@
   function team() {
     const t = App.models.backend.team();
     if (!t) return '';
-    return `<h3 class="data-h">Team</h3>
-    <p class="muted small">${esc(t.name)}. You are ${ROLES[t.role] || t.role}.</p>
+    const head = `<h3 class="data-h">Team</h3>
+    <p class="muted small">${esc(t.name)}. You are ${ROLES[t.role] || t.role}.</p>`;
+    if (!t.code && t.role !== 'owner') return head; // e.g. the test team, which nobody can join
+    return `${head}
     ${t.code ? `<p class="team-code-row"><span class="muted small">Team code</span><output class="team-code" aria-label="Team code">${esc(t.code)}</output></p>` : '<p class="muted small">This team has no code yet.</p>'}
     <div class="data-actions">${t.code ? act('copy-code', 'Copy team code', 'file') : ''}${t.role === 'owner' ? act('team-code', t.code ? 'Change team code' : 'Set team code', 'key') : ''}</div>
     <p class="muted small">Colleagues sign up with their own email, then enter this code to join. Changing the code does not remove people who already joined.</p>`;
   }
   const body = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
-      ${act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
-    ${App.models.backend.cloud ? `${team()}<h3 class="data-h">Password</h3>
-    <p class="muted small">If you forget it, use “Forgot your password?” on the log-in form to get a reset link by email.</p>
-    <div class="data-actions">${act('password', 'Change password', 'lock')}</div>
+      ${a && a.test ? '' : act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
+    ${App.models.backend.cloud ? `${team()}${a && a.test ? `<h3 class="data-h">Test Account</h3>
+    <p class="muted small">This shared account is for trying the tracker with sample records, so its name, email and password cannot be changed here. Create your own account to keep real records.</p>` : `<h3 class="data-h">Password</h3>
+    <p class="muted small">If you forget it, choose “Forgot password?” on the log-in form. We email you a 6-digit code to set a new one.</p>
+    <div class="data-actions">${act('password', 'Change password', 'lock')}</div>`}
     <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records. A new email address counts after you enter the 6-digit code we send to it.</p>`
+    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records.${a && a.test ? '' : ' A new email address counts after you enter the 6-digit code we send to it.'}</p>`
     : `<h3 class="data-h">Password and Recovery</h3>
     <p class="muted small">The recovery key sets a new password if you forget yours.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}${act('recovery', 'New recovery key', 'key')}</div>
