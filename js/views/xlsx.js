@@ -19,7 +19,7 @@
   const STYLES = (() => {
     const fonts = [
       font(11, '334155'),                 // 0 body
-      font(10, 'FFFFFF', { b: true }),    // 1 header
+      font(10, 'FFFFFF', { b: true }),    // 1 header (white on navy)
       font(16, 'FFFFFF', { b: true }),    // 2 title
       font(10, '475569', { i: true }),    // 3 meta
       font(11, '0F172A', { b: true }),    // 4 first column
@@ -29,10 +29,10 @@
     ];
     const fills = [
       '<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>',
-      solid('1C3A72'),                                                    // 2 header
-      // 3 title band: the app's brand gradient
+      solid('0E2143'),                                                    // 2 header
+      // 3 title band: the app's navy gradient
       '<fill><gradientFill degree="0"><stop position="0">' + color('0E2143') + '</stop><stop position="1">' + color('1C3A72') + '</stop></gradientFill></fill>',
-      solid('F4F6FA'),                                                    // 4 zebra
+      solid('F6F7F9'),                                                    // 4 zebra
       ...TONE_BG.map(solid)                                               // 5.. tones
     ];
     const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', `<border>${side('E2E8F0')}<diagonal/></border>`, `<border>${side('17305E')}<diagonal/></border>`];

@@ -7,10 +7,12 @@
   /* Same palette as the app (style.css tokens). */
   const COLORS = {
     ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#1c3a72',
-    accentStrong: '#17305e', accentSoft: '#f0f3f8', head: '#f8fafc', zebra: '#f4f6fa', white: '#ffffff', navy: '#0e2143'
+    accentStrong: '#17305e', accentSoft: '#f0f3f8', head: '#f8fafc', zebra: '#f6f7f9', white: '#ffffff', navy: '#0e2143'
   };
-  /* The app's brand gradient (--brand), from the Plant Construction navy. White text stays above 11:1. */
+  /* The app's navy gradient (--brand), from the Plant Construction logo. White text stays above 11:1. */
   const BRAND = ['#0a1931', '#0e2143', '#1c3a72'];
+  /* Plant gold, for small accents such as the bar beside each heading. */
+  const GOLD = ['#f5a800', '#ffc63d'];
   /* Status pills, matching the app's .badge-* colours: [text, background]. */
   const TONES = {
     green: ['#15803d', '#dcfce7'], red: ['#b91c1c', '#fee2e2'], amber: ['#92400e', '#fef3c7'], slate: ['#475569', '#e2e8f0'],
@@ -263,7 +265,7 @@
     doc.heading = (str, { size = 12.5 } = {}) => {
       doc.ensure(size + 100); // room for a table header and its first row, so a heading never ends a page alone
       doc.y += 10;
-      doc.gradient(M, doc.y + 1, 3.5, size + 1, 1.75, [BRAND[0], BRAND[2]]);
+      doc.gradient(M, doc.y + 1, 3.5, size + 1, 1.75, GOLD);
       doc.text(M + 10, doc.y + size, str, { size, bold: true, color: COLORS.ink });
       doc.y += size + 10;
     };
