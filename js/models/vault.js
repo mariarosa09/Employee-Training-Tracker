@@ -146,6 +146,13 @@
       const head = await read(HEAD);
       return JSON.stringify({ type: BACKUP_TYPE, version: 1, pw: boxToText(head.pw), rec: boxToText(head.rec), data: boxToText(await seal(dataKey, enc.encode(text), 'etrt-data')) });
     },
+    /** Encrypted backup that opens with a password only (the Supabase backend has no recovery key). */
+    async backupWithPassword(text, password) {
+      if (!password) throw new Error('Sign in again to make a backup.');
+      const raw = random(32), key = await importKey(raw);
+      const pw = await wrap(raw, cleanPassword(password), 'etrt-pw'), rec = await wrap(raw, cleanRecovery(newRecoveryKey()), 'etrt-rec'); // the recovery key is thrown away
+      return JSON.stringify({ type: BACKUP_TYPE, version: 1, pw: boxToText(pw), rec: boxToText(rec), data: boxToText(await seal(key, enc.encode(text), 'etrt-data')) });
+    },
     isBackup: file => !!file && file.type === BACKUP_TYPE && !!file.pw && !!file.rec && !!file.data,
     async openBackup(file, secret) {
       const kind = looksLikeRecovery(secret) ? 'rec' : 'pw', box = boxFromText(file.data);

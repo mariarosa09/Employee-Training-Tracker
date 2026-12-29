@@ -123,7 +123,7 @@
         return true;
       } catch (e) {
         this.adopt(this.normalize(parse(lastSaved)));
-        if (!quiet && this.onSaveError) this.onSaveError('Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
+        if (!quiet && this.onSaveError) this.onSaveError((e && e.userMessage) || 'Changes could not be saved: browser storage is full. Remove large profile pictures or resume files, then try again.');
         return false;
       } finally { this.pending--; }
     },

@@ -9,12 +9,13 @@
  *   js/controllers/  routing, UI state, event handling; connect models to views
  *   js/app.js        boots the application
  *
- * Scripts are plain <script> files sharing one namespace (window.App), so the app
- * still works when index.html is opened directly from disk (file://).
- * Records are encrypted with a password (see js/models/vault.js) and belong to one browser:
- * js/models/backend.js is the one place to connect a server (such as Supabase) later.
+ * The files share one namespace (window.App). Vite loads them in order from src/main.ts and
+ * bundles them for the website (npm run dev, npm run build).
+ * Where records are kept depends on .env:
+ *   - no Supabase settings: encrypted with a password in this browser (js/models/vault.js, js/models/backend.js)
+ *   - VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY set: in Supabase (src/backend/supabase.ts), shared by the team
  *
- * Data model (one JSON object, encrypted in IndexedDB):
+ * Data model (one JSON object, encrypted in IndexedDB, or a jsonb row in Supabase):
  *   employees[]   – profile, resume, conferences, certifications, organizations,
  *                   projects, experience (project experience), others, trainings[] (training records)
  *   courses[]     – training courses, each with registered[] employee ids

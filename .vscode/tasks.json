@@ -3,18 +3,12 @@
     "tasks": [
         {
             "label": "Start app server",
-            "type": "process",
-            "command": "python",
-            "args": ["-u", "-m", "http.server", "8000", "--bind", "127.0.0.1"],
-            "options": { "cwd": "${workspaceFolder}" },
+            "type": "npm",
+            "script": "dev",
             "isBackground": true,
             "problemMatcher": {
                 "pattern": { "regexp": "^(never)-(matches)-(this)$", "file": 1, "line": 2, "message": 3 },
-                "background": {
-                    "activeOnStart": true,
-                    "beginsPattern": "^starting$",
-                    "endsPattern": "Serving HTTP on"
-                }
+                "background": { "activeOnStart": true, "beginsPattern": "VITE", "endsPattern": "Local:" }
             }
         }
     ]

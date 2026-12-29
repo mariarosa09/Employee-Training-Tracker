@@ -4,6 +4,8 @@
   const { esc, plural } = App.core.utils;
   const { icon, avatar, statusBadge } = App.views.components;
   const MIN = App.models.backend.minPassword;
+  /** True when records are kept in Supabase (see src/backend/supabase.ts) instead of this browser. */
+  const cloud = () => !!App.models.backend.cloud;
 
   const input = (name, label, type, auto, hint = '') => `<div class="gate-field"><label for="g_${name}">${label}</label>
       <div class="gate-input"><input id="g_${name}" name="${name}" type="${type}" autocomplete="${auto}" ${type === 'text' ? '' : 'autocapitalize="off" spellcheck="false" '}aria-required="true" aria-describedby="${hint ? `h_${name} ` : ''}gateError">
@@ -26,7 +28,7 @@
   /** The photo fills the first screen: headline at the bottom left, form on the right. */
   const hero = side => `<section class="gate-hero"><div class="gate-photo"><img src="assets/welcome.webp" width="2000" height="1333" fetchpriority="high" alt=""></div>
       <div class="gate-wrap gate-main"><div class="gate-copy"><h1>Every Training Record in One Place</h1>
-        <p>Employee profiles, resumes, attendance and reports, locked with your password and kept in this browser.</p></div>
+        <p>${cloud() ? 'Employee profiles, resumes, attendance and reports, shared with your team and protected by each person\'s sign-in.' : 'Employee profiles, resumes, attendance and reports, locked with your password and kept in this browser.'}</p></div>
         ${side}</div></section>`;
 
   /* The try-it example: [sample photo number, name, position] */
@@ -46,20 +48,29 @@
         <div class="gate-bar" aria-hidden="true">${[...MARKS, ''].map(m => count(m) ? `<i class="seg-${m ? m.toLowerCase() : 'not-marked'}" style="flex-grow:${count(m)}"></i>` : '').join('')}</div>
         <ul class="gate-legend">${MARKS.map(m => `<li><i class="seg-${m.toLowerCase()}"></i>${m} <strong>${count(m)}</strong></li>`).join('')}${left ? `<li><i class="seg-not-marked"></i>Not marked <strong>${left}</strong></li>` : ''}</ul></article>`;
   }
-  const STEPS = [
-    ['Create Account', 'Then save the recovery key you are given.'],
+  const STEPS = () => [
+    ['Create Account', cloud() ? 'Use your work email, then confirm it.' : 'Then save the recovery key you are given.'],
     ['Add Employees', 'Enter their details, resume and certifications.'],
     ['Schedule Courses', 'Set the date, then register employees.'],
     ['Mark Attendance', 'Open a course and mark each person.'],
     ['Download Reports', 'Filter a report, then choose the file type.']
   ];
-  const FAQ = [
+  const CLOUD_FAQ = [
+    ['Who can see my records?', 'Only people the workspace owner has added, each with their own sign-in. Viewers can read the records; editors can also change them. Excel, CSV and PDF files you download are not encrypted, so keep them somewhere private.'],
+    ['What if I forget my password?', 'Choose “Forgot your password?” on the sign-in form. We email you a link to set a new one.'],
+    ['Can I use another computer?', 'Yes. Sign in on any computer; everyone sees the same records, and changes appear for the others right away.'],
+    ['What if two people change something at once?', 'The second save is stopped and that person sees the newer version, so nobody overwrites someone else without knowing.']
+  ];
+  const LOCAL_FAQ = [
     ['Who can see my records?', 'Only someone who uses this browser and knows your password or recovery key. Excel, CSV and PDF files you download are not encrypted, so keep them somewhere private.'],
     ['What if I forget my password?', 'Enter your recovery key on the sign-in form to set a new one. Without the password or that key, nobody can open the records.'],
     ['How do I move to another computer?', 'Download a backup under Data &amp; Sample Records, then restore it on the other computer. The two copies do not update each other.'],
     ['What happens if I clear my browser data?', 'The records in this browser are deleted. Download a backup regularly so you can restore them.']
   ];
-  const KEPT = [['lock', 'Encrypted before saving, with AES-256'], ['database', 'Kept in this browser, never sent to a server'], ['download', 'Backups are encrypted too']];
+  const FAQ = () => (cloud() ? CLOUD_FAQ : LOCAL_FAQ);
+  const KEPT = () => (cloud()
+    ? [['lock', 'Sent only over an encrypted connection (https)'], ['database', 'Kept in your organization\'s database, visible only to workspace members'], ['download', 'Backups are encrypted with your password']]
+    : [['lock', 'Encrypted before saving, with AES-256'], ['database', 'Kept in this browser, never sent to a server'], ['download', 'Backups are encrypted too']]);
   /** A working example, the steps, and where records are kept: below the form on every screen. cta: label of the button back to the form. */
   const about = cta => `<section class="gate-wrap gate-section" id="gateTry" tabindex="-1">
         <header class="gate-head"><h2>Mark Attendance Once. <span>The Rest Updates Itself.</span></h2><p>Try it: choose a mark for Daniel, then watch the profile and the report. These people are fictional and nothing here is saved.</p></header>
@@ -68,13 +79,13 @@
               <div class="att-seg" role="group" aria-label="Attendance of ${name}" data-person="${i}">${MARKS.map(m => `<button type="button" class="att-btn att-${m.toLowerCase()}${demoStart[i] === m ? ' on' : ''}" data-mark="${m}" aria-pressed="${demoStart[i] === m}">${m}</button>`).join('')}</div></li>`).join('')}</ul></article>
           <div class="gate-live" data-demo aria-live="polite">${demo(demoStart, 3)}</div></div></section>
       <section class="gate-section gate-wall" id="gateSteps" tabindex="-1"><div class="gate-wrap"><header class="gate-head"><h2>Five Steps From <span>Sign-Up to Report</span></h2></header>
-        <ol class="gate-notes">${STEPS.map(([name, text], i) => `<li><i aria-hidden="true">${i + 1}</i><h3>${name}</h3><p>${text}</p></li>`).join('')}</ol></div></section>
+        <ol class="gate-notes">${STEPS().map(([name, text], i) => `<li><i aria-hidden="true">${i + 1}</i><h3>${name}</h3><p>${text}</p></li>`).join('')}</ol></div></section>
       <section class="gate-wrap gate-section gate-faq" id="gateFaq" tabindex="-1">
-        <div class="gate-key"><h2>Your Records, Locked With Your Password</h2>
-          <ul>${KEPT.map(([ic, text]) => `<li>${icon(ic)}<span>${text}</span></li>`).join('')}</ul>
-          <div class="gate-recovery">${icon('key')}<p><strong>Recovery Key</strong><span aria-hidden="true">••••• ••••• ••••• ••••• •••••</span><span>You get one when you create your account. It sets a new password if you forget yours.</span></p></div></div>
+        <div class="gate-key"><h2>${cloud() ? 'Your Records, Shared Only With Your Team' : 'Your Records, Locked With Your Password'}</h2>
+          <ul>${KEPT().map(([ic, text]) => `<li>${icon(ic)}<span>${text}</span></li>`).join('')}</ul>
+          ${cloud() ? '' : `<div class="gate-recovery">${icon('key')}<p><strong>Recovery Key</strong><span aria-hidden="true">••••• ••••• ••••• ••••• •••••</span><span>You get one when you create your account. It sets a new password if you forget yours.</span></p></div>`}</div>
         <div><h2>Questions <span>and Answers</span></h2>
-          ${FAQ.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
+          ${FAQ().map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
       <footer class="gate-wrap gate-foot">${brand}${cta ? `<button type="button" class="btn btn-primary" data-to-form>${cta}</button>` : ''}</footer>`;
   const page = (side, cta) => nav + hero(side) + about(cta);
 
@@ -83,18 +94,25 @@
     const start = vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
       : '<label class="gate-check"><input type="checkbox" name="samples" checked><span>Start with sample records</span></label>';
-    return page(card('signUp', 'Create Your Account', 'It takes one step. You get a recovery key next.',
-      input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword + start, 'Create Account'), 'Create Account');
+    return page(card('signUp', 'Create Your Account', cloud() ? 'Your records are saved in your organization\'s database.' : 'It takes one step. You get a recovery key next.',
+      input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword + start, 'Create Account',
+      cloud() ? '<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Already have an account? Sign in</button></p>' : ''), 'Create Account');
   }
 
   /** vm: { needsEmail, note } */
   const signIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || 'Sign in to open your training records.'),
     (vm.needsEmail ? input('email', 'Email', 'email', 'username') : '') + input('password', 'Password', 'password', 'current-password'), 'Sign In',
-    '<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button></p>'), 'Sign In');
-  const reset = () => page(card('reset', 'Reset Your Password', 'Enter the recovery key you saved when you created your account.',
+    `<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button>${cloud() ? '<button type="button" class="link-btn" data-show="signUp">New here? Create an account</button>' : ''}</p>`), 'Sign In');
+  const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a link to choose a new password.',
+    input('email', 'Email', 'email', 'username'), 'Send Reset Link',
+    '<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to sign in</button></p>'), 'Reset Password');
+  const newPasswordPage = () => page(card('newPassword', 'Choose a New Password', 'Your reset link worked. Choose the password you will sign in with.',
+    newPassword, 'Set New Password'), 'Set New Password');
+  const reset = () => cloud() ? cloudReset() : localReset();
+  const localReset = () => page(card('reset', 'Reset Your Password', 'Enter the recovery key you saved when you created your account.',
     input('key', 'Recovery key', 'password', 'off') + newPassword, 'Set New Password',
     '<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to sign in</button><button type="button" class="link-btn" data-erase>No recovery key? Erase and start over</button></p>'), 'Reset Password');
   const unsupported = text => page(`<div class="gate-card"><h2>Your Records Cannot Be Opened Here</h2><p class="gate-text">${esc(text)}</p></div>`);
 
-  App.views.gate = { signUp, signIn, reset, unsupported, demo, demoStart };
+  App.views.gate = { signUp, signIn, reset, newPassword: newPasswordPage, unsupported, demo, demoStart };
 })(window.App);

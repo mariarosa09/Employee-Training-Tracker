@@ -11,11 +11,16 @@
   const act = (a, label, ic, cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${icon(ic)}<span>${label}</span></button>`;
   const body = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
       ${act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
-    <h3 class="data-h">Password and Recovery</h3>
+    ${App.models.backend.cloud ? `<h3 class="data-h">Password</h3>
+    <p class="muted small">If you forget it, use “Forgot your password?” on the sign-in form to get a reset link by email.</p>
+    <div class="data-actions">${act('password', 'Change password', 'lock')}</div>
+    <h3 class="data-h">Where Your Records Are</h3>
+    <p class="muted small">In your organization's Supabase database. Everyone in your workspace sees the same records. A new email address takes effect after you confirm it from your inbox.</p>`
+    : `<h3 class="data-h">Password and Recovery</h3>
     <p class="muted small">The recovery key sets a new password if you forget yours.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}${act('recovery', 'New recovery key', 'key')}</div>
     <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">This account and its records are encrypted and kept in this browser only. To move to another device, restore a backup there.</p>`;
+    <p class="muted small">This account and its records are encrypted and kept in this browser only. To move to another device, restore a backup there.</p>`}`;
   const foot = `${act('signout', 'Sign out', 'logout', 'btn-ghost')}<button type="button" class="btn btn-primary" data-close>Done</button>`;
 
   /** The recovery key with Copy and Download, shown once. */

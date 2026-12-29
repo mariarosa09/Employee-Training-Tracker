@@ -5,7 +5,7 @@
             "type": "chrome",
             "request": "launch",
             "name": "Run the app in Chrome",
-            "url": "http://127.0.0.1:8000",
+            "url": "http://127.0.0.1:5173",
             "webRoot": "${workspaceFolder}",
             "preLaunchTask": "Start app server"
         }

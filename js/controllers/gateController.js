@@ -39,7 +39,7 @@
     b.disabled = true; b.classList.add('is-loading'); form.setAttribute('aria-busy', 'true');
     try { await work(form); } catch (e) {
       if (e.field) showError(form, e.message, e.field);
-      else showError(form, 'Something went wrong while reading or saving the records. Reload the page and try again.');
+      else showError(form, e.userMessage || 'Something went wrong while reading or saving the records. Reload the page and try again.');
     } finally { b.disabled = false; b.classList.remove('is-loading'); form.removeAttribute('aria-busy'); }
   }
   const required = (form, name, msg) => {
@@ -92,13 +92,20 @@
 
   const actions = {
     async signUp(form) {
-      const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form) };
+      const samples = !!form.elements.samples && form.elements.samples.checked;
+      const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form), samples };
       const old = Store.readOld();
-      const text = Store.begin(old && old.data, !!form.elements.samples && form.elements.samples.checked);
+      const text = Store.begin(old && old.data, samples);
       let key;
       try { key = await Backend.signUp(account, text); } catch (e) {
+        if (Backend.cloud) throw e;
         if ((await Backend.status()).exists) return reload('An account was already created in another tab.');
         throw e;
+      }
+      if (Backend.cloud) {
+        // With email confirmation turned on in Supabase, the account opens after the link in the email.
+        if (!Backend.isSignedIn()) return show(V.gate.signIn({ ...status, note: `Almost done: open the link we sent to ${account.email}, then sign in here.` }));
+        return enter();
       }
       if (!old || old.data) Store.dropOld();
       Backend.tell('created');
@@ -111,11 +118,23 @@
       await openRecords();
     },
     async reset(form) {
+      if (Backend.cloud) {
+        const address = email(form);
+        await Backend.sendReset(address);
+        return show(V.gate.signIn({ ...status, note: `If an account uses ${address}, a reset link is on its way. Open it in this browser.` }));
+      }
       const key = required(form, 'key', 'Enter your recovery key.'), password = newPassword(form);
       await Backend.resetPassword({ key, password });
       await openRecords();
       toast('Your new password is set. The recovery key still works.', 'success', 6000);
     }
+  };
+
+  /** After a Supabase reset link: choose the new password, then open the records. */
+  actions.newPassword = async form => {
+    await Backend.finishReset(newPassword(form));
+    await openRecords();
+    toast('Your new password is set.', 'success', 6000);
   };
 
   root.addEventListener('submit', e => { e.preventDefault(); submit(e.target, actions[e.target.dataset.gate]); });
@@ -201,9 +220,11 @@
       const why = Backend.unavailable();
       if (why) return show(V.gate.unsupported(why === 'blocked' ? blocked : 'Encryption only works on a secure address. Open the site with https:// at the start of its address.'));
       try { status = await Backend.status(); } catch (e) { return show(V.gate.unsupported(blocked)); }
+      if (status.recovering) { delete status.recovering; return show(V.gate.newPassword()); }
       if (status.exists) {
-        let note = '';
-        try { note = sessionStorage.getItem(NOTE_KEY) || ''; sessionStorage.removeItem(NOTE_KEY); } catch (e) { /* storage blocked */ }
+        let note = status.note || '';
+        delete status.note; // shown once, not again after switching screens
+        try { note = sessionStorage.getItem(NOTE_KEY) || note; sessionStorage.removeItem(NOTE_KEY); } catch (e) { /* storage blocked */ }
         return show(V.gate.signIn({ ...status, note }));
       }
       const old = Store.readOld();
@@ -223,6 +244,7 @@
         while (Store.pending) await wait(50);
       } catch (e) { /* signing out matters more than the unsaved marks */ }
       if (!fromOtherTab) Backend.tell('signed-out');
+      try { if (Backend.signOut) await Backend.signOut(); } catch (e) { /* the page reload ends the session in this tab anyway */ }
       reload(note);
     }
   };
