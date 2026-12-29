@@ -111,8 +111,31 @@ The app asks for a 6-digit code instead of a link when someone confirms a new ac
    | Change email address | `change-email.html` | `Confirm your new email address` |
 
    The emails match the app: navy header with the logo, gold accent line, and the code in large spaced digits. The logo loads from your Site URL (`/assets/logo-reverse.png`), so it appears once the site is published; until then the name shows in its place.
-3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, and only to members of your Supabase project. Before colleagues sign up, connect an email service (for example Brevo, SendGrid or your company's mail server) and raise the limit under **Authentication > Rate Limits**.
+3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, and only to members of your Supabase project. Before colleagues sign up, connect an email service. The steps for Resend are in [Send Emails Through Resend](#send-emails-through-resend); any other SMTP service (Brevo, SendGrid, your company's mail server) works the same way.
 4. Supabase lets each address ask for a new code once every 60 seconds; the app's **Send a new code** button waits 60 seconds to match.
+
+### Send Emails Through Resend
+
+[Resend](https://resend.com) delivers the code emails for Supabase. Nothing in the app changes, and the Resend key never goes in `.env`: it is stored only in Supabase.
+
+1. **Create a Resend account** at resend.com.
+2. **Add your domain** (Resend > **Domains** > **Add Domain**): a domain or subdomain you control, for example `mail.yourcompany.com`. Resend lists a few DNS records (TXT and MX). Add them exactly as shown where your domain's DNS is managed (your registrar, Cloudflare, or your IT team), then choose **Verify**. It can take a few minutes, sometimes longer.
+   Without your own domain, Resend only delivers to the email address of your Resend account, which is enough to test but not for colleagues.
+3. **Create an API key** (Resend > **API Keys** > **Create API Key**, permission **Sending access**). Copy it; Resend shows it once. It starts with `re_`. Treat it like a password: do not put it in `.env`, the code or a chat.
+4. **Connect it in Supabase** (**Authentication > Emails > SMTP Settings**, turn on **Enable custom SMTP**):
+
+   | Field | Value |
+   |---|---|
+   | Sender email | an address on your verified domain, for example `no-reply@mail.yourcompany.com` |
+   | Sender name | `Plant Construction` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | the API key from step 3 |
+
+   Save. (Instead of steps 3 and 4, Resend > **Integrations** > **Supabase** can fill these in for you.)
+5. **Raise the email limit** (**Authentication > Rate Limits**, "emails sent per hour"). With custom SMTP it starts at a low number; set it to what your team needs and what your Resend plan allows.
+6. **Test it**: on the site, choose **Create account** with your own email. The code should arrive from `Plant Construction`. If it does not, check spam first, then Resend > **Emails** (each send and its status), then Supabase > **Logs** > **Auth**.
 
 ### Test Account
 
