@@ -214,6 +214,7 @@
   /** Show [state, text] in the helper line of `input`. */
   const icon = name => V.components.icon(name);
   function setHint(input, [state, text]) {
+    if (state === 'ok') text = ''; // a correct field needs no message; only problems are shown
     const hint = document.getElementById('h_' + input.name);
     if (!hint) return;
     hint.hidden = !text;

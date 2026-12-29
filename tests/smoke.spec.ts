@@ -9,7 +9,7 @@ test('a new account starts empty, and sample records can be added', async ({ pag
   await form.locator('[name="email"]').fill('test@example.com');
   await form.locator('[name="password"]').fill('correct horse battery staple');
   await form.locator('[name="confirm"]').fill('correct horse battery staple');
-  await expect(page.locator('#h_confirm')).toContainText('The passwords match.');
+  await expect(page.locator('#h_confirm')).toBeHidden(); // a correct field shows no hint
   await form.getByRole('button', { name: 'Create Account' }).click();
 
   // The recovery key is shown once and must be confirmed before the app opens.

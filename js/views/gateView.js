@@ -28,7 +28,7 @@
       <button type="submit" class="btn btn-primary gate-submit">${submit}</button>${after}</form>`;
 
   const LINKS = [['gateTry', 'Try It'], ['gateSteps', 'How It Works'], ['gateFaq', 'Questions']];
-  const brand = `<div class="gate-brand"><img class="logo-on-light" src="assets/logo.png?v=20261229g" width="42" height="42" alt="Plant Construction logo"><img class="logo-on-dark" src="assets/logo-reverse.png?v=20261229g" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
+  const brand = `<div class="gate-brand"><img src="assets/logo.png?v=20261229h" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
   const nav = `<header class="gate-wrap gate-nav">${brand}
       <nav class="gate-links" aria-label="On this page">${LINKS.map(([id, label]) => `<button type="button" data-goto="${id}">${label}</button>`).join('')}</nav>
       <button type="button" class="icon-btn theme-toggle" data-action="theme">${icon('moon', 'ico-moon')}${icon('sun', 'ico-sun')}</button></header>`;

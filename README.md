@@ -110,7 +110,7 @@ The app asks for a 6-digit code instead of a link when someone confirms a new ac
    | Reset password | `reset-password.html` | `Your Plant Construction password reset code` |
    | Change email address | `change-email.html` | `Confirm your new email address` |
 
-   The emails match the app: navy header with the logo, gold accent line, and the code in large spaced digits. The logo loads from your Site URL (`/assets/logo-reverse.png`), so it appears once the site is published; until then the name shows in its place.
+   The emails match the app: navy header with the logo, gold accent line, and the code in large spaced digits. The logo loads from your Site URL (`/assets/logo-mail.png`), so it appears once the site is published; until then the name shows in its place.
 3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, and only to members of your Supabase project. Before colleagues sign up, connect an email service. The steps for Resend are in [Send Emails Through Resend](#send-emails-through-resend); any other SMTP service (Brevo, SendGrid, your company's mail server) works the same way.
 4. Supabase lets each address ask for a new code once every 60 seconds; the app's **Send a new code** button waits 60 seconds to match.
 
