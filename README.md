@@ -1,10 +1,23 @@
 <p align="center">
-  <img src="public/assets/logo.png" width="96" height="96" alt="Plant Construction logo">
+  <img src="docs/banner.png" width="100%" alt="Plant Construction: Training Record and Resume Tracker">
 </p>
 
-<h1 align="center">Plant Construction<br>Training Record and Resume Tracker</h1>
+<p align="center">
+  <a href="https://employee-training-tracker-rho.vercel.app"><img src="https://img.shields.io/badge/Open_the_app-0e2143?style=for-the-badge&logo=vercel&logoColor=white" alt="Open the app"></a>
+  <a href="#test-account"><img src="https://img.shields.io/badge/Test_account-ready_to_use-fdb713?style=for-the-badge&labelColor=0e2143" alt="Test account ready to use"></a>
+</p>
 
-<p align="center">One place for every employee's profile, resume, training courses, attendance and reports.</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/JavaScript-MVC-f7df1e?logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white" alt="TypeScript 7">
+  <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/Hosted_on-Vercel-000000?logo=vercel&logoColor=white" alt="Hosted on Vercel">
+  <img src="https://img.shields.io/badge/Tested_with-Playwright-2ead33?logo=playwright&logoColor=white" alt="Tested with Playwright">
+</p>
+
+<p align="center">One place for every employee's profile, resume, training courses, attendance and reports.<br>
+Try it without setting anything up: open the app and log in with the <a href="#test-account">test account</a>.</p>
 
 ---
 
@@ -20,8 +33,8 @@ The tracker replaces spreadsheets and paper attendance sheets for HR and trainin
 | **Attendance History** | Every attendance mark in one list, with filters by course, employee, status and date. |
 | **Reports** | Attendance results, attendance over time (by month and by year), training records by category, training participation by position, and the Employee Professional Development Summary, each with its own filters. |
 | **Export and print** | Reports as tables or graphs in PDF or print, or as Excel and CSV tables. Each employee's resume and full report as a PDF. PDF, print and Excel files carry the Plant Construction header. |
-| **Data** | Encrypted backup and restore, light and dark theme. A [test account](#test-account) with sample records for trying things out. |
-| **Account** | Profile picture, name, email (confirmed with a 6-digit code) and password, all under **Account**. |
+| **Data & Backup** | Record counts, encrypted backup and restore, and **Delete all records**. Light and dark theme. |
+| **Account** | Profile picture, name, email (confirmed with a 6-digit code), password and the team code, each changed with its own icon button. |
 
 **Rule that keeps records consistent:** an employee marked Present or Late in a course gets exactly one training record for it. Absent, Excused and unmarked employees get none, so changing a mark to Absent removes the record again.
 
@@ -38,8 +51,11 @@ How sign-in works depends on whether the app is connected to Supabase (see [Conn
 
 With Supabase, people:
 
-1. **Log in**, or choose **Create account** and confirm their email with a 6-digit code. (**Forgot password?** under the password field also works with a 6-digit code.)
-2. **Join a team** by typing its team code, or **create a team** and choose its code. A new account and a new team start empty; the [test account](#test-account) has sample records.
+1. **Log in**, or choose **Create account** and confirm their email with the 6-digit code we send (one box per digit; pasting the whole code works). **Forgot password?** under the password field works the same way.
+2. **Join a team** by typing its team code, or **create a team** and choose its code.
+3. The tracker opens on the **Employee Directory**, every time they log in.
+
+New accounts and new teams start empty. Sample records exist only in the [test account](#test-account); if a real team still has some from an older version, they are removed the next time an owner or editor opens it.
 
 Whoever creates a team is its owner. The team code is under **Account**; members can copy it, and the owner can change it.
 
@@ -112,32 +128,30 @@ The app asks for a 6-digit code instead of a link when someone confirms a new ac
    | Reset password | `reset-password.html` | `Your Plant Construction password reset code` |
    | Change email address | `change-email.html` | `Confirm your new email address` |
 
-   The emails match the app: navy header with the logo, gold accent line, and the code in large spaced digits. The logo loads from the published site, written as a full address in each template (`https://…vercel.app/assets/logo-mail.png`) so it also shows in Supabase's preview. If your site address changes, replace that address in the three files and paste them again.
-3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, and only to members of your Supabase project. Before colleagues sign up, connect an email service. The steps for Resend are in [Send Emails Through Resend](#send-emails-through-resend); any other SMTP service (Brevo, SendGrid, your company's mail server) works the same way.
+   The emails match the app: navy header with the logo on a white hexagon, gold accent line, and the code in large spaced digits on a light panel. The logo loads from the published site, written as a full address in each template (`https://…vercel.app/assets/logo-mail.png`) so it also shows in Supabase's preview. If your site address changes, replace that address in the three files and paste them again.
+3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, and only to members of your Supabase project. Before colleagues sign up, send the codes from your own email ([next section](#send-codes-from-your-own-email)).
 4. Supabase lets each address ask for a new code once every 60 seconds; the app's **Send a new code** button waits 60 seconds to match.
 
-### Send Emails Through Resend
+### Send Codes From Your Own Email
 
-[Resend](https://resend.com) delivers the code emails for Supabase. Nothing in the app changes, and the Resend key never goes in `.env`: it is stored only in Supabase.
+Supabase can send the code emails through an ordinary Gmail account, so no domain or email service is needed. Colleagues see that address as the sender.
 
-1. **Create a Resend account** at resend.com.
-2. **Add your domain** (Resend > **Domains** > **Add Domain**): a domain or subdomain you control, for example `mail.yourcompany.com`. Resend lists a few DNS records (TXT and MX). Add them exactly as shown where your domain's DNS is managed (your registrar, Cloudflare, or your IT team), then choose **Verify**. It can take a few minutes, sometimes longer.
-   Without your own domain, Resend only delivers to the email address of your Resend account, which is enough to test but not for colleagues.
-3. **Create an API key** (Resend > **API Keys** > **Create API Key**, permission **Sending access**). Copy it; Resend shows it once. It starts with `re_`. Treat it like a password: do not put it in `.env`, the code or a chat.
-4. **Connect it in Supabase** (**Authentication > Emails > SMTP Settings**, turn on **Enable custom SMTP**):
+1. **Google Account > Security**: turn on **2-Step Verification**, then search for **App passwords** and create one named `Supabase`. Copy the 16 letters. It only lets Supabase send mail, and you can delete it any time.
+2. **Supabase > Authentication > Emails > SMTP Settings**, turn on **Enable custom SMTP**:
 
    | Field | Value |
    |---|---|
-   | Sender email | an address on your verified domain, for example `no-reply@mail.yourcompany.com` |
+   | Sender email | your Gmail address |
    | Sender name | `Plant Construction` |
-   | Host | `smtp.resend.com` |
+   | Host | `smtp.gmail.com` |
    | Port | `465` |
-   | Username | `resend` |
-   | Password | the API key from step 3 |
+   | Username | your Gmail address |
+   | Password | the 16-letter app password, without spaces |
 
-   Save. (Instead of steps 3 and 4, Resend > **Integrations** > **Supabase** can fill these in for you.)
-5. **Raise the email limit** (**Authentication > Rate Limits**, "emails sent per hour"). With custom SMTP it starts at a low number; set it to what your team needs and what your Resend plan allows.
-6. **Test it**: on the site, choose **Create account** with your own email. The code should arrive from `Plant Construction`. If it does not, check spam first, then Resend > **Emails** (each send and its status), then Supabase > **Logs** > **Auth**.
+3. **Authentication > Rate Limits**: raise "emails sent per hour" to what your team needs (for example 30 to 100). Gmail itself also limits how many emails it sends a day.
+4. **Test it**: choose **Create account** on the site with another email address. If no code arrives, check spam, then **Supabase > Logs > Auth**.
+
+The app password goes only into Supabase: never into `.env`, the code or a chat. A separate Gmail account for the tracker keeps your personal inbox out of it. Other mail servers (Outlook, your company's) work the same way with their own host and port.
 
 ### Test Account
 
@@ -152,14 +166,14 @@ Open the site and log in with these; there is no email code and no team step. It
 
 - The test account is an editor of its own **Test Team**. The team has no team code, so nobody can join it, and it never sees other teams.
 - Its name, email and password cannot be changed in the app.
-- Anyone who knows these details can log in and change the sample records. To put everything back (records, password and name), run the same SQL file again.
+- Anyone who knows these details can log in and change the sample records. If all of them get deleted, they come back the next time someone logs in. To put everything back exactly (records, password and name), run the same SQL file again.
 - To use a different email or password, change the two lines at the top of that SQL file before running it. If your site is public and you do not want a shared test login, do not run the file, or delete the user under **Authentication > Users**.
 
 In browser-only mode there is no test account, and every account starts empty.
 
 ### Managing a Team
 
-- **Change the team code:** the owner, under **Account > Change team code**. People who already joined stay in the team.
+- **Change the team code:** the owner, under **Account** (pencil next to the team code). People who already joined stay in the team.
 - **Wrong codes:** after 5 wrong codes in 15 minutes an account must wait, so codes cannot be guessed by trying many. Use **Suggest a hard-to-guess code** and share it only with colleagues.
 - **Remove someone, or make them read-only** (SQL Editor):
 
@@ -205,7 +219,8 @@ After changing an environment variable, redeploy so the website picks it up.
 | `js/controllers` | Navigation and what happens on each click |
 | `src/main.ts` | Loads the `js/` files in order |
 | `src/backend/supabase.ts` | Supabase storage and teams; replaces `backend.js` when `.env` names a project |
-| `supabase/migrations` | Database tables, access rules, team codes and the test account |
+| `supabase/migrations` | Database tables, access rules, team codes, the test account and profile pictures |
 | `supabase/templates` | The three email templates |
 | `public/` | Files served as they are (logo, fonts, theme script) |
 | `tests/` | Playwright tests |
+| `docs/` | Images for this README |
