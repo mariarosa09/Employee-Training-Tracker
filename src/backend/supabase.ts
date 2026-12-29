@@ -110,9 +110,11 @@ function install(url: string, key: string) {
   /** Read the signed-in person's team and its records; null if they have not joined one yet. */
   async function readTeam(): Promise<Team | null> {
     if (!user) throw userError('Log in first.');
-    await readPhoto().catch(() => { photo = ''; });
-    const { data, error } = await sb.from('workspace_members')
-      .select('role, workspaces(id, name, join_code, data, version)').eq('user_id', user.id).limit(1).maybeSingle();
+    // The picture and the team are read at the same time, so the picture adds no waiting to logging in.
+    const [{ data, error }] = await Promise.all([
+      sb.from('workspace_members').select('role, workspaces(id, name, join_code, data, version)').eq('user_id', user.id).limit(1).maybeSingle(),
+      readPhoto().catch(() => { photo = ''; })
+    ]);
     if (error) throw offline();
     const row = data && (data.workspaces as unknown as TeamRow | null);
     if (!data || !row) { team = null; return null; }

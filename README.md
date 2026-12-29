@@ -21,6 +21,23 @@ Try it without setting anything up: open the app and log in with the <a href="#t
 
 ---
 
+## Contents
+
+- [What It Does](#what-it-does)
+  - [Accounts and Teams](#accounts-and-teams)
+  - [Built With](#built-with)
+- [Run It on Your Computer](#run-it-on-your-computer)
+- [Connect Supabase](#connect-supabase)
+  - [Email Codes (6 Digits)](#email-codes-6-digits)
+  - [Send Codes From Your Own Email](#send-codes-from-your-own-email)
+  - [Test Account](#test-account)
+  - [Managing a Team](#managing-a-team)
+- [Publish the Website (Vercel)](#publish-the-website-vercel)
+- [Security and Privacy](#security-and-privacy)
+- [Where Things Are](#where-things-are)
+
+---
+
 ## What It Does
 
 The tracker replaces spreadsheets and paper attendance sheets for HR and training staff. You mark attendance once, and the employee's training history, profile and reports update by themselves.
