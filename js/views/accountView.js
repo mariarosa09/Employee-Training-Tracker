@@ -3,38 +3,49 @@
   'use strict';
   const { esc, initials } = App.core.utils;
   const { icon } = App.views.components;
-  const face = a => `<span class="acct-face" aria-hidden="true">${a && a.name ? esc(initials(a.name)) : icon('user')}</span>`;
+  /** The profile picture, or the initials when there is none. */
+  const face = (a, cls = '') => (a && a.photo
+    ? `<img class="acct-face ${cls}" src="${esc(a.photo)}" alt="" width="52" height="52">`
+    : `<span class="acct-face ${cls}" aria-hidden="true">${a && a.name ? esc(initials(a.name)) : icon('user')}</span>`);
 
-  /** Content of the account button; a: { name, email } or null. */
+  /** Content of the account button; a: { name, email, photo? } or null. */
   const button = a => `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
 
-  const act = (a, label, ic, cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${icon(ic)}<span>${label}</span></button>`;
-  const ROLES = { owner: 'the owner', editor: 'an editor', viewer: 'a viewer (read only)' };
-  /** Supabase only: the team, its code to share, and (for the owner) a way to change the code. */
+  const act = (a, label, ic = '', cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${ic ? icon(ic) : ''}<span>${label}</span></button>`;
+  /** One line of the dialog: what it is, its value, and what can be done with it. */
+  const row = (label, value, actions = '') => `<div class="acct-row"><dt>${label}</dt><dd>${value}</dd>${actions ? `<dd class="acct-row-actions">${actions}</dd>` : ''}</div>`;
+  const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+
+  /** Supabase only: the team, its code and (for the owner) changing the code. */
   function team() {
     const t = App.models.backend.team();
     if (!t) return '';
-    const head = `<h3 class="data-h">Team</h3>
-    <p class="muted small">${esc(t.name)}. You are ${ROLES[t.role] || t.role}.</p>`;
-    if (!t.code && t.role !== 'owner') return head; // e.g. the test team, which nobody can join
-    return `${head}
-    ${t.code ? `<p class="team-code-row"><span class="muted small">Team code</span><output class="team-code" aria-label="Team code">${esc(t.code)}</output></p>` : '<p class="muted small">This team has no code yet.</p>'}
-    <div class="data-actions">${t.code ? act('copy-code', 'Copy team code', 'file') : ''}${t.role === 'owner' ? act('team-code', t.code ? 'Change team code' : 'Set team code', 'key') : ''}</div>
-    <p class="muted small">Colleagues sign up with their own email, then enter this code to join. Changing the code does not remove people who already joined.</p>`;
+    const owner = t.role === 'owner';
+    const code = t.code
+      ? row('Team code', `<output class="team-code" aria-label="Team code">${esc(t.code)}</output>`, `${act('copy-code', 'Copy')}${owner ? act('team-code', 'Change') : ''}`)
+      : owner ? row('Team code', '<span class="muted">Not set</span>', act('team-code', 'Set code')) : '';
+    return `<section class="acct-section"><h3 class="acct-h">Team</h3><dl class="acct-list">
+      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`)}${code}</dl></section>`;
   }
-  const body = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
-      ${a && a.test ? '' : act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
-    ${App.models.backend.cloud ? `${team()}${a && a.test ? `<h3 class="data-h">Test Account</h3>
-    <p class="muted small">This shared account is for trying the tracker with sample records, so its name, email and password cannot be changed here. Create your own account to keep real records.</p>` : `<h3 class="data-h">Password</h3>
-    <p class="muted small">If you forget it, choose “Forgot password?” on the log-in form. We email you a 6-digit code to set a new one.</p>
-    <div class="data-actions">${act('password', 'Change password', 'lock')}</div>`}
-    <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records.${a && a.test ? '' : ' A new email address counts after you enter the 6-digit code we send to it.'}</p>`
-    : `<h3 class="data-h">Password and Recovery</h3>
-    <p class="muted small">The recovery key sets a new password if you forget yours.</p>
-    <div class="data-actions">${act('password', 'Change password', 'lock')}${act('recovery', 'New recovery key', 'key')}</div>
-    <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">This account and its records are encrypted and kept in this browser only. To move to another device, restore a backup there.</p>`}`;
+
+  function body(a) {
+    const B = App.models.backend, fixed = !!(a && a.test); // the shared test account keeps its details
+    const photo = a && !fixed ? `<div class="acct-photo-actions">
+        <label class="btn btn-secondary file-btn">${icon('upload')}<span>${a.photo ? 'Change photo' : 'Upload photo'}</span><input type="file" accept="image/*" data-acct-photo class="visually-hidden-input"></label>
+        ${a.photo ? act('photo-remove', 'Remove', '', 'btn-ghost') : ''}</div>` : '';
+    const hero = `<div class="acct-hero">${face(a, 'acct-face-lg')}<div class="acct-who">
+        <strong>${esc(a ? a.name : 'No name yet')}</strong><span>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</span>${photo}</div></div>`;
+    if (!a) return `${hero}<div class="data-actions">${act('profile', 'Add details', 'edit')}</div>`;
+    if (fixed) return `${hero}<p class="acct-note">Shared test account with sample records. Its details cannot be changed.</p>${B.cloud ? team() : ''}`;
+    return `${hero}
+      <section class="acct-section"><h3 class="acct-h">Profile</h3><dl class="acct-list">
+        ${row('Name', esc(a.name), act('name', 'Edit'))}
+        ${row('Email', esc(a.email), act('email', 'Change'))}</dl></section>
+      <section class="acct-section"><h3 class="acct-h">Security</h3><dl class="acct-list">
+        ${row('Password', '<span aria-label="Hidden">••••••••</span>', act('password', 'Change'))}
+        ${B.cloud ? '' : row('Recovery key', '<span class="muted">Sets a new password if you forget yours</span>', act('recovery', 'New key'))}</dl></section>
+      ${B.cloud ? team() : ''}`;
+  }
   const foot = `${act('signout', 'Sign out', 'logout', 'btn-ghost')}<button type="button" class="btn btn-primary" data-close>Done</button>`;
 
   /** The recovery key with Copy and Download, shown once. */

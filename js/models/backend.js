@@ -56,6 +56,12 @@
       await Vault.writeProfile(JSON.stringify(profile));
       account = profile;
     },
+    /** Save or remove ('') the profile picture, kept with the encrypted account in this browser. */
+    async setPhoto(photo) {
+      const next = { ...account };
+      if (photo) next.photo = photo; else delete next.photo;
+      await LocalBackend.updateAccount(next);
+    },
     changePassword: (current, next) => check(Vault.setPassword(current, 'pw', next), 'That password is not correct.', 'current'),
     newRecoveryKey: password => check(Vault.replaceRecovery(password), 'That password is not correct.', 'current'),
     /** Read the account again after another tab changed it. */

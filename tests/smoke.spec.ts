@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('a new account starts empty, and sample records can be added', async ({ page }) => {
+test('a new account starts empty and can change its name and photo', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
@@ -19,9 +19,21 @@ test('a new account starts empty, and sample records can be added', async ({ pag
 
   await expect(page.locator('#view')).toContainText('No employees yet');
 
-  // Data & sample records > restore the samples
+  // Data & backup: counts and backup, no sample records
   await page.locator('.sidebar [data-action="data-menu"]').first().click();
-  await page.locator('.modal [data-a="restore-sample"]').click();
-  await expect(page.locator('#view')).toContainText('Andrea Villanueva');
+  await expect(page.locator('.modal')).toContainText('Download backup');
+  await expect(page.locator('.modal [data-a="restore-sample"]')).toHaveCount(0);
+  await page.locator('.modal [data-close]').first().click();
+
+  // Account: edit the name, add a profile picture
+  await page.locator('.sidebar [data-action="account"]').click();
+  await page.locator('.modal [data-a="name"]').click();
+  await page.locator('.modal [name="name"]').fill('Renamed Person');
+  await page.locator('.modal [data-submit]').click();
+  await expect(page.locator('.sidebar [data-action="account"]')).toContainText('Renamed Person');
+  await page.locator('.sidebar [data-action="account"]').click();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.locator('.modal [data-acct-photo]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('.sidebar [data-action="account"] img.acct-face')).toBeVisible();
   expect(errors).toEqual([]);
 });

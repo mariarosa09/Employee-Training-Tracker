@@ -49,9 +49,16 @@ function install(url: string, key: string) {
   let saving = 0;
   let onMessage: ((m: Message) => void) | null = null;
   let live: RealtimeChannel | null = null;
+  let photo = ''; // the signed-in person's profile picture (data URL), or ''
 
   /** test: the shared test account (supabase/migrations/..._test_account.sql), whose details stay fixed. */
-  const profile = (u: User | null) => (u ? { name: String(u.user_metadata?.name || ''), email: u.email || '', test: u.user_metadata?.test === true } : null);
+  const profile = (u: User | null) => (u ? { name: String(u.user_metadata?.name || ''), email: u.email || '', test: u.user_metadata?.test === true, photo } : null);
+  /** Read the profile picture (public.account_photos). Without that table the account simply has none. */
+  async function readPhoto() {
+    if (!user) return;
+    const { data } = await sb.from('account_photos').select('photo').eq('user_id', user.id).maybeSingle();
+    photo = (data && typeof data.photo === 'string') ? data.photo : '';
+  }
   const offline = () => userError('The database could not be reached. Check the internet connection and try again.');
 
   /** Supabase Auth messages, turned into the app's wording and pinned to a form field. */
@@ -103,6 +110,7 @@ function install(url: string, key: string) {
   /** Read the signed-in person's team and its records; null if they have not joined one yet. */
   async function readTeam(): Promise<Team | null> {
     if (!user) throw userError('Log in first.');
+    await readPhoto().catch(() => { photo = ''; });
     const { data, error } = await sb.from('workspace_members')
       .select('role, workspaces(id, name, join_code, data, version)').eq('user_id', user.id).limit(1).maybeSingle();
     if (error) throw offline();
@@ -199,6 +207,19 @@ function install(url: string, key: string) {
       user = data.user;
       return { emailPending: change && (data.user?.email || '').toLowerCase() !== email.toLowerCase() };
     },
+    /** Save or remove ('') the profile picture: a JPEG data URL made by the Account dialog. */
+    async setPhoto(next: string) {
+      if (!user) throw userError('Log in first.');
+      const { error } = next
+        ? await sb.from('account_photos').upsert({ user_id: user.id, photo: next, updated_at: new Date().toISOString() })
+        : await sb.from('account_photos').delete().eq('user_id', user.id);
+      if (error) {
+        if (/account_photos|schema cache|does not exist/i.test(error.message)) throw userError('Profile pictures are not set up yet. Run supabase/migrations/20261229030000_account_photos.sql in the Supabase SQL Editor.');
+        if (/fetch|network/i.test(error.message)) throw offline();
+        throw userError('The picture could not be saved. Try again.');
+      }
+      photo = next;
+    },
     async changePassword(current: string, next: string) {
       const { error } = await sb.auth.signInWithPassword({ email: user?.email || '', password: current });
       if (error) throw new AuthError('That password is not correct.', 'current');
@@ -211,7 +232,7 @@ function install(url: string, key: string) {
     erase: async () => { throw new Error('Accounts in Supabase are removed in the Supabase dashboard.'); },
     async signOut() {
       if (live) await sb.removeChannel(live);
-      live = null; user = null; password = ''; team = null; records = null;
+      live = null; user = null; password = ''; team = null; records = null; photo = '';
       await sb.auth.signOut({ scope: 'local' });
     },
 

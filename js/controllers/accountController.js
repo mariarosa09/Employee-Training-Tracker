@@ -19,19 +19,71 @@
 
     open() {
       const m = V.modal.open({ title: 'Account', size: 'md', body: V.account.body(Backend.account()), footer: V.account.foot });
+      const redraw = () => { $('.modal-body', m.el).innerHTML = V.account.body(Backend.account()); };
+      /** Save or remove the profile picture, then show it here and on the account buttons. */
+      const savePhoto = async photo => {
+        try { await Backend.setPhoto(photo); } catch (e) { return toast(e.userMessage || e.message || 'The picture could not be saved.', 'error', 8000); }
+        Backend.tell('account');
+        AccountController.refresh(); redraw();
+        toast(photo ? 'Profile picture saved.' : 'Profile picture removed.');
+      };
+      m.el.addEventListener('change', async ev => {
+        if (!ev.target.matches('[data-acct-photo]')) return;
+        const file = ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        let photo;
+        try { photo = await V.modal.readImage(file, { max: 256, square: true }); } catch (e) { return toast(e.message, 'error'); }
+        savePhoto(photo);
+      });
       m.el.addEventListener('click', ev => {
         const b = ev.target.closest('[data-a]');
         if (!b) return;
         const a = b.dataset.a;
         if (a === 'signout') return App.controllers.gate.signOut();
+        if (a === 'photo-remove') return savePhoto('');
         if (a === 'copy-code') {
           return navigator.clipboard.writeText(Backend.team().code).then(() => toast('Team code copied.'), () => toast('The code could not be copied. Select it and copy it yourself.', 'warn'));
         }
         m.close();
         if (a === 'profile') AccountController.editProfile();
+        if (a === 'name') AccountController.editName();
+        if (a === 'email') AccountController.changeEmail();
         if (a === 'password') AccountController.changePassword();
         if (a === 'recovery') AccountController.newRecoveryKey();
         if (a === 'team-code') AccountController.changeTeamCode();
+      });
+    },
+
+    editName() {
+      const a = Backend.account();
+      V.modal.form({
+        title: 'Edit Name', size: 'sm', submitLabel: 'Save', values: a,
+        fields: [{ key: 'name', label: 'Full name', autocomplete: 'name', required: true, full: true }],
+        async onSubmit(d) {
+          await Backend.updateAccount({ ...Backend.account(), name: d.name });
+          Backend.tell('account');
+          AccountController.refresh();
+          toast('Name saved.');
+        }
+      });
+    },
+
+    changeEmail() {
+      const a = Backend.account();
+      V.modal.form({
+        title: 'Change Email', size: 'sm', submitLabel: Backend.cloud ? 'Send Code' : 'Save',
+        intro: `You log in with <strong>${App.core.utils.esc(a.email)}</strong> now.${Backend.cloud ? ' We send a 6-digit code to the new address to confirm it.' : ''}`,
+        fields: [{ key: 'email', label: 'New email', type: 'email', autocomplete: 'email', required: true, full: true,
+          validate: v => (v.toLowerCase() === a.email.toLowerCase() ? 'This is the email you use now. Enter a different one.' : '') }],
+        async onSubmit(d) {
+          let result;
+          try { result = await Backend.updateAccount({ ...Backend.account(), email: d.email }); } catch (e) { return atField(e); }
+          Backend.tell('account');
+          AccountController.refresh();
+          if (result && result.emailPending) setTimeout(() => AccountController.confirmEmail(d.email.trim()), 0);
+          else toast(`You now log in with ${d.email}.`, 'success', 6000);
+        }
       });
     },
 
@@ -42,7 +94,7 @@
         fields: [{ key: 'name', label: 'Full name', autocomplete: 'name', required: true, full: true },
           { key: 'email', label: 'Email', type: 'email', autocomplete: 'username', required: true, full: true, help: 'You sign in with this email from now on.' }],
         async onSubmit(d) {
-          const result = await Backend.updateAccount({ name: d.name, email: d.email });
+          const result = await Backend.updateAccount({ ...(Backend.account() || {}), name: d.name, email: d.email });
           Backend.tell('account');
           AccountController.refresh();
           if (result && result.emailPending) setTimeout(() => AccountController.confirmEmail(d.email.trim()), 0);
@@ -54,10 +106,19 @@
     /** Supabase: a new email address counts only after the 6-digit code sent to it. */
     confirmEmail(email) {
       V.modal.form({
-        title: 'Confirm Your New Email', size: 'sm', submitLabel: 'Confirm Email',
-        intro: `We sent a 6-digit code to <strong>${App.core.utils.esc(email)}</strong>. You log in with the new address after you enter it. Until then, the old one still works.`,
-        fields: [{ key: 'code', label: '6-digit code', autocomplete: 'one-time-code', required: true, full: true, help: 'No email? Check the spam folder, or close this and save the new address again for a new code.',
-          validate: v => (/^\d{6}$/.test(v.replace(/\s/g, '')) ? '' : 'Enter the 6 digits from the email.') }],
+        title: 'Check Your Email', size: 'sm', submitLabel: 'Confirm Email',
+        intro: `We sent a 6-digit code to <strong>${App.core.utils.esc(email)}</strong>. Until you enter it, you keep logging in with your current email.`,
+        fields: [{ key: 'code', type: 'otp', label: '6-digit code', required: true, full: true,
+          help: 'No email? Check the spam folder, or <button type="button" class="link-btn" data-resend-change>send a new code</button>.',
+          validate: v => (/^\d{6}$/.test(v) ? '' : 'Enter the 6 digits from the email.') }],
+        onReady(form) {
+          const b = $('[data-resend-change]', form);
+          b.addEventListener('click', async () => {
+            b.disabled = true;
+            try { await Backend.resendCode('email_change', email); toast('A new code is on its way.'); } catch (e) { toast(e.message, 'error'); }
+            setTimeout(() => { b.disabled = false; }, 60000); // Supabase sends one code per minute
+          });
+        },
         async onSubmit(d) {
           try { await Backend.verifyEmailChange(email, d.code.replace(/\s/g, '')); } catch (e) { return atField(e); }
           Backend.tell('account');

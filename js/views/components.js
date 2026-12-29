@@ -202,7 +202,38 @@
     setTimeout(() => t.remove(), ms + 400);
   }
 
+  /* ---------- 6-digit code ----------
+   * One real input (so pasting and phone autofill of the code keep working) lies invisibly over six boxes
+   * that show the digits. Used on the log-in screens and in the Account dialog. */
+  const otpBoxes = (id, attrs = '') => `<div class="otp"><input id="${id}" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" autocapitalize="off" spellcheck="false" ${attrs}>
+      <div class="otp-cells" aria-hidden="true">${'<span></span>'.repeat(6)}</div></div>`;
+  /** Copies the code into its boxes and marks the box the next digit goes in. */
+  function paintOtp(input) {
+    const v = input.value, at = document.activeElement === input ? Math.min(v.length, 5) : -1;
+    input.parentElement.querySelectorAll('.otp-cells span').forEach((cell, i) => {
+      cell.textContent = v[i] || '';
+      cell.classList.toggle('is-filled', !!v[i]);
+      cell.classList.toggle('is-active', i === at);
+    });
+  }
+  const otpInput = t => (t && t.tagName === 'INPUT' && t.closest('.otp') ? t : null);
+  document.addEventListener('input', e => {
+    const input = otpInput(e.target);
+    if (!input) return;
+    const digits = input.value.replace(/\D/g, '').slice(0, 6); // a pasted "123 456" works too
+    if (digits !== input.value) input.value = digits;
+    paintOtp(input);
+  });
+  // The caret always sits after the last digit, so typing and Backspace work box by box.
+  ['focusin', 'focusout', 'click'].forEach(type => document.addEventListener(type, e => {
+    const input = otpInput(e.target);
+    if (!input) return;
+    paintOtp(input);
+    if (type !== 'focusout') requestAnimationFrame(() => { const n = input.value.length; input.setSelectionRange(n, n); paintOtp(input); });
+  }));
+
   App.views.components = {
+    otpBoxes, paintOtp,
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
     backLink, rowActions, rowActionButtons, rowMenu, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, sortTh, onSortClick, iconButton, kpi
   };

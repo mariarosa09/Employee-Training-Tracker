@@ -3,7 +3,7 @@
   'use strict';
   const { $, $$, uid, esc, validDateOrYear, yearOf } = App.core.utils;
   const { PHOTO_MAX_PX } = App.core.constants;
-  const { icon, optionList, toast } = App.views.components;
+  const { icon, optionList, toast, otpBoxes } = App.views.components;
 
   /* ---------- Modal ---------- */
   const modalStack = [];
@@ -114,6 +114,9 @@
             <input type="hidden" name="${f.key}" value="${esc(val)}">
           </div>`;
         break;
+      case 'otp': // the 6-digit code from an email, one box per digit (same as on the log-in screens)
+        control = otpBoxes(id, `${req}${f.help ? ` aria-describedby="${id}_help"` : ''}`);
+        break;
       case 'datey':
         control = `<input id="${id}" name="${f.key}" type="text" inputmode="numeric" data-datey autocomplete="off" value="${esc(val)}" placeholder="${esc(f.placeholder || 'YYYY or YYYY-MM-DD')}"${req}>`;
         break;
@@ -128,7 +131,7 @@
     }
     return `<div class="field${f.full ? ' full' : ''}" data-field="${f.key}">
       <label for="${id}">${esc(f.label)}${f.required ? ' <span class="req" aria-hidden="true">*</span>' : ''}</label>
-      ${control}${f.help && f.type !== 'photo' ? `<p class="help">${f.help}</p>` : ''}</div>`;
+      ${control}${f.help && f.type !== 'photo' ? `<p class="help" id="${id}_help">${f.help}</p>` : ''}</div>`;
   }
   function readFields(form, fields) {
     const d = {};
@@ -152,8 +155,8 @@
     }
     return null;
   }
-  /** Read an image file and return a resized JPEG data URL. */
-  function readImage(file) {
+  /** Read an image file and return a resized JPEG data URL; square: crop the middle to a square (profile pictures). */
+  function readImage(file, { max = PHOTO_MAX_PX, square = false } = {}) {
     return new Promise((resolve, reject) => {
       if (!file.type.startsWith('image/')) return reject(new Error('Please choose an image file.'));
       const fr = new FileReader();
@@ -162,14 +165,16 @@
         const img = new Image();
         img.onerror = () => reject(new Error('That image could not be read.'));
         img.onload = () => {
-          const s = Math.min(1, PHOTO_MAX_PX / Math.max(img.width, img.height));
+          const side = Math.min(img.width, img.height);
+          const sw = square ? side : img.width, sh = square ? side : img.height;
+          const s = Math.min(1, max / Math.max(sw, sh));
           const cv = document.createElement('canvas');
-          cv.width = Math.max(1, Math.round(img.width * s));
-          cv.height = Math.max(1, Math.round(img.height * s));
+          cv.width = Math.max(1, Math.round(sw * s));
+          cv.height = Math.max(1, Math.round(sh * s));
           const ctx = cv.getContext('2d');
           ctx.fillStyle = '#fff';
           ctx.fillRect(0, 0, cv.width, cv.height);
-          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
           resolve(cv.toDataURL('image/jpeg', 0.84));
         };
         img.src = fr.result;

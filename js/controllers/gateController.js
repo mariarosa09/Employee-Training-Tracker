@@ -87,6 +87,12 @@
       root.hidden = false; appEl.hidden = true;
       throw e;
     } finally { clearTimeout(slow); }
+    // Real accounts keep no fictional sample records; only the shared test account has them.
+    const who = Backend.account();
+    if (!(who && who.test) && App.models.employee.sampleCount() + App.models.course.sampleCount()) {
+      Store.removeSamples();
+      await Store.save(true); // a viewer cannot save; their team keeps the records until an editor opens it
+    }
     enter();
   }
 
@@ -221,25 +227,10 @@
     hint.className = 'gate-hint' + (state ? ' is-' + state : '');
     hint.innerHTML = text ? (state ? icon(state === 'ok' ? 'check' : 'info') : '') + `<span>${esc(text)}</span>` : '';
   }
-  /** Copies the code into its six boxes and marks the box the next digit goes in. */
-  function paintOtp(input) {
-    const cells = input.parentElement.querySelectorAll('.otp-cells span'), v = input.value;
-    const at = document.activeElement === input ? Math.min(v.length, 5) : -1;
-    cells.forEach((cell, i) => { cell.textContent = v[i] || ''; cell.classList.toggle('is-filled', !!v[i]); cell.classList.toggle('is-active', i === at); });
-  }
-  // The caret always sits after the last digit, so typing and Backspace work box by box.
-  const otpEnd = e => {
-    const input = e.target;
-    if (!input.closest || !input.closest('.otp')) return;
-    const n = input.value.length;
-    requestAnimationFrame(() => { input.setSelectionRange(n, n); paintOtp(input); });
-    if (e.type === 'focusout') paintOtp(input);
-  };
-  ['focusin', 'focusout', 'click'].forEach(t => root.addEventListener(t, otpEnd));
   function liveHint(input) {
     const kind = input.dataset.live;
     if (!LIVE[kind]) return;
-    if (kind === 'otp') { input.value = input.value.replace(/\D/g, '').slice(0, 6); paintOtp(input); } // pasted "123 456" works too
+    if (kind === 'otp') input.value = input.value.replace(/\D/g, '').slice(0, 6); // pasted "123 456" works too
     setHint(input, LIVE[kind](input.value, input.form));
   }
   root.addEventListener('input', e => {

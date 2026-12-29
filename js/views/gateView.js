@@ -18,11 +18,8 @@
   const newPassword = input('password', 'Password', 'password', 'new-password', '', 'newPassword')
     + input('confirm', 'Confirm password', 'password', 'new-password', '', 'confirm');
   /** The 6-digit code Supabase emails for confirming an account, resetting a password or changing the email. */
-  /* One real input (so pasting and phone autofill of the code keep working) laid over six boxes that show the digits. */
   const otp = () => `<div class="gate-field"><label for="g_code">6-digit code</label>
-      <div class="otp"><input id="g_code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6"
-        autocapitalize="off" spellcheck="false" data-live="otp" aria-required="true" aria-describedby="h_code gateError">
-        <div class="otp-cells" aria-hidden="true">${'<span></span>'.repeat(6)}</div></div>
+      ${App.views.components.otpBoxes('g_code', 'data-live="otp" aria-required="true" aria-describedby="h_code gateError"')}
       <p class="gate-hint" id="h_code" hidden></p></div>`;
 
   /** The white card with the form of one screen. */
@@ -76,7 +73,7 @@
   const LOCAL_FAQ = [
     ['Who can see my records?', 'Only someone who uses this browser and knows your password or recovery key. Excel, CSV and PDF files you download are not encrypted, so keep them somewhere private.'],
     ['What if I forget my password?', 'Enter your recovery key on the sign-in form to set a new one. Without the password or that key, nobody can open the records.'],
-    ['How do I move to another computer?', 'Download a backup under Data &amp; Sample Records, then restore it on the other computer. The two copies do not update each other.'],
+    ['How do I move to another computer?', 'Download a backup under Data &amp; Backup, then restore it on the other computer. The two copies do not update each other.'],
     ['What happens if I clear my browser data?', 'The records in this browser are deleted. Download a backup regularly so you can restore them.']
   ];
   const FAQ = () => (cloud() ? CLOUD_FAQ : LOCAL_FAQ);
@@ -115,7 +112,7 @@
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
-      : ''; // a new account starts empty; sample records can be added later under Data & sample records
+      : ''; // a new account starts empty; only the shared test account has sample records
     return page(card('signUp', 'Create Your Account', 'It takes one step. You get a recovery key next.',
       input('name', 'Full name', 'text', 'name') + email() + newPassword + start, 'Create Account'), 'Create Account');
   }

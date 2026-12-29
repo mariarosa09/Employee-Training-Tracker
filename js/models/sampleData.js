@@ -1,4 +1,4 @@
-/* Model: fictional sample data used on first run and from the Data menu. */
+/* Model: fictional sample data for the shared test account (supabase/migrations/..._test_account.sql). */
 (function (App) {
   'use strict';
   const { DEFAULT_CATEGORIES } = App.core.constants;

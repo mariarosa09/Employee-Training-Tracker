@@ -1,4 +1,4 @@
-/* Controller: Data & Sample Records dialog (sample data, backup, restore, reset). */
+/* Controller: Data & Backup dialog (backup, restore, delete all records). */
 (function (App) {
   'use strict';
   const { $, plural, todayISO } = App.core.utils;
@@ -7,34 +7,23 @@
     open() {
       const Store = App.models.store, V = App.views, C = App.controllers;
       const toast = (...a) => V.components.toast(...a);
-      const sE = App.models.employee.sampleCount(), sC = App.models.course.sampleCount();
       const m = V.modal.open({
-        title: 'Data & Sample Records', size: 'md',
-        body: V.data.body({ employees: Store.db.employees.length, courses: Store.db.courses.length, sampleEmployees: sE, sampleCourses: sC, bytes: Store.sizeBytes() }),
+        title: 'Data & Backup', size: 'md',
+        body: V.data.body({ employees: Store.db.employees.length, courses: Store.db.courses.length, bytes: Store.sizeBytes() }),
         footer: '<button type="button" class="btn btn-primary" data-close>Done</button>'
       });
       m.el.addEventListener('click', async ev => {
         const b = ev.target.closest('[data-a]');
         if (!b) return;
         const a = b.dataset.a;
-        if (a === 'rm-sample') {
-          if (!await V.modal.confirm({ title: 'Remove sample data?', danger: true, confirmLabel: 'Remove sample data', message: `<p>Delete ${plural(sE, 'sample employee')} and ${plural(sC, 'sample training course')}? Your own records are kept.</p><p>Your employees’ training records from sample courses are kept as manual entries.</p>` })) return;
-          Store.removeSamples();
-          if (!await Store.save()) return;
-          C.state.resetAll(); m.close(); toast('Sample data removed.'); C.router.go('#/home');
-        } else if (a === 'restore-sample') {
-          const n = Store.restoreSamples();
-          if (!n.employees && !n.courses) return toast('All sample records are already present.', 'info');
-          if (!await Store.save()) return;
-          m.close(); toast(`Restored ${plural(n.employees, 'sample employee')} and ${plural(n.courses, 'sample course')}.`); C.router.route();
-        } else if (a === 'backup') {
+        if (a === 'backup') {
           V.print.download(`training-tracker-backup-${todayISO()}.json`, await App.models.backend.makeBackup(Store.toJSON()), 'application/json');
           toast(App.models.backend.cloud ? 'Encrypted backup downloaded. It opens with your current password.' : 'Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
         } else if (a === 'reset') {
-          if (!await V.modal.confirm({ title: 'Reset everything?', danger: true, confirmLabel: 'Reset all data', message: `<p>This deletes <strong>all</strong> employees, courses, and attendance records ${App.models.backend.cloud ? 'for everyone in your team' : 'in this browser'} and reloads the sample data. Download a backup first if you need your data.</p>` })) return;
-          Store.resetToSample();
+          if (!await V.modal.confirm({ title: 'Delete all records?', danger: true, confirmLabel: 'Delete all records', message: `<p>This deletes <strong>all</strong> employees, courses and attendance records ${App.models.backend.cloud ? 'for everyone in your team' : 'in this browser'}. It cannot be undone, except by restoring a backup.</p>` })) return;
+          Store.replace(Store.normalize({ employees: [], courses: [] })); // if saving fails, the last saved records come back
           if (!await Store.save()) return;
-          C.state.resetAll(); m.close(); toast('All data was reset to the sample records.'); C.router.go('#/home');
+          C.state.resetAll(); m.close(); toast('All records deleted.'); C.router.go('#/home');
         }
       });
       $('[data-a-file]', m.el).addEventListener('change', ev => {

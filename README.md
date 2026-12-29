@@ -20,7 +20,8 @@ The tracker replaces spreadsheets and paper attendance sheets for HR and trainin
 | **Attendance History** | Every attendance mark in one list, with filters by course, employee, status and date. |
 | **Reports** | Attendance results, attendance over time (by month and by year), training records by category, training participation by position, and the Employee Professional Development Summary, each with its own filters. |
 | **Export and print** | Reports as tables or graphs in PDF or print, or as Excel and CSV tables. Each employee's resume and full report as a PDF. PDF, print and Excel files carry the Plant Construction header. |
-| **Data** | Encrypted backup and restore, sample records to try things out, light and dark theme. |
+| **Data** | Encrypted backup and restore, light and dark theme. A [test account](#test-account) with sample records for trying things out. |
+| **Account** | Profile picture, name, email (confirmed with a 6-digit code) and password, all under **Account**. |
 
 **Rule that keeps records consistent:** an employee marked Present or Late in a course gets exactly one training record for it. Absent, Excused and unmarked employees get none, so changing a mark to Absent removes the record again.
 
@@ -77,10 +78,11 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the three files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the four files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
+   - `20261229030000_account_photos.sql`: profile pictures
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -153,7 +155,7 @@ Open the site and log in with these; there is no email code and no team step. It
 - Anyone who knows these details can log in and change the sample records. To put everything back (records, password and name), run the same SQL file again.
 - To use a different email or password, change the two lines at the top of that SQL file before running it. If your site is public and you do not want a shared test login, do not run the file, or delete the user under **Authentication > Users**.
 
-In browser-only mode there are no shared accounts: create an account, then add the samples under **Data & sample records > Restore sample data**.
+In browser-only mode there is no test account, and every account starts empty.
 
 ### Managing a Team
 
