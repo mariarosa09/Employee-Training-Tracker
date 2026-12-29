@@ -51,7 +51,7 @@
         void v.offsetWidth;
         v.classList.add('view-enter');
         clearTimeout(Router._enterTimer);
-        Router._enterTimer = setTimeout(() => v.classList.remove('view-enter'), 900);
+        Router._enterTimer = setTimeout(() => v.classList.remove('view-enter'), 400);
       }
     },
 

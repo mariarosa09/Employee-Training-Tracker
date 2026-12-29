@@ -11,6 +11,7 @@
   class AuthError extends Error {
     constructor(message, field) { super(message); this.field = field; }
   }
+  const GRACE_MS = 30 * 24 * 60 * 60 * 1000; // a deleted account can be revived by logging in within 30 days
   const cleanEmail = e => String(e || '').trim().toLowerCase();
   const check = (promise, message, field) => promise.catch(e => { throw e instanceof Vault.WrongSecret ? new AuthError(message, field) : e; });
 
@@ -23,7 +24,11 @@
     /** '' when usable, else 'insecure' (needs https) or 'blocked' (storage is off). */
     unavailable: () => (!window.isSecureContext ? 'insecure' : Vault.supported() ? '' : 'blocked'),
     /** What to show first: { exists: an account is there, needsEmail: it was made with an email }. */
-    status: () => Vault.status(),
+    async status() {
+      const s = await Vault.status();
+      if (s.deletedAt && Date.now() - s.deletedAt > GRACE_MS) { await Vault.erase(); return { exists: false, needsEmail: false }; }
+      return s;
+    },
     isSignedIn: () => Vault.isOpen(),
     account: () => account,
     passwordProblem: p => Vault.passwordProblem(p),
@@ -46,11 +51,26 @@
         Vault.close(); account = null;
         throw new AuthError(message, 'password');
       }
+      return LocalBackend.revive();
+    },
+    /** Logging in within 30 days of deleting the account cancels the deletion. */
+    async revive() {
+      if (!(await Vault.status()).deletedAt) return {};
+      await Vault.markDeleted(0);
+      return { restored: true };
+    },
+    /** Mark the account for deletion after checking the password; returns the day it is deleted for good. */
+    async deleteAccount(password) {
+      await check(Vault.unlock(password), 'That password is not correct.', 'password');
+      const at = Date.now();
+      await Vault.markDeleted(at);
+      return new Date(at + GRACE_MS);
     },
     async resetPassword({ key, password }) {
       await check(Vault.unlock(key, 'rec'), 'That recovery key is not correct.', 'key');
       await Vault.setPassword(key, 'rec', password);
       await LocalBackend.refreshAccount();
+      return LocalBackend.revive();
     },
     async updateAccount(profile) {
       await Vault.writeProfile(JSON.stringify(profile));

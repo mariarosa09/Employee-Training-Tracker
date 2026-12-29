@@ -85,7 +85,11 @@
   async function openRecords() {
     history.replaceState(null, '', location.pathname + location.search + '#/home');
     const slow = setTimeout(showPlaceholder, SLOW_MS);
-    try { Store.open(await Backend.load()); } catch (e) {
+    const tester = Backend.account() && Backend.account().test;
+    try {
+      const [text] = await Promise.all([Backend.load(), tester ? App.loadSamples() : null]); // only the test account needs the samples
+      Store.open(text);
+    } catch (e) {
       root.hidden = false; appEl.hidden = true;
       throw e;
     } finally { clearTimeout(slow); }
@@ -105,7 +109,9 @@
     async signUp(form) {
       const samples = !!form.elements.samples && form.elements.samples.checked;
       const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form) };
+      if (!form.elements.consent.checked) throw problem('consent', 'Confirm that you are 18 or older and agree to the Terms of Service and Privacy Policy.');
       const old = Store.readOld();
+      if (samples) await App.loadSamples();
       const text = Store.begin(old && old.data, samples);
       let key;
       try { key = await Backend.signUp(account, text); } catch (e) {
@@ -126,7 +132,8 @@
     },
     async signIn(form) {
       const address = form.elements.email && email(form), password = required(form, 'password', 'Enter your password.');
-      try { await Backend.signIn({ email: address, password }); } catch (e) {
+      let result;
+      try { result = await Backend.signIn({ email: address, password }); } catch (e) {
         if (!e.unconfirmed) throw e;
         // Signed up but never entered the code: send a fresh one and ask for it.
         pending = { email: address, password };
@@ -134,6 +141,7 @@
         return show(V.gate.verifyEmail({ email: address, note: `Your email is not confirmed yet. We sent a new 6-digit code to ${address}.` }));
       }
       await afterLogIn();
+      if (result && result.restored) toast('Welcome back. Your account is no longer set to be deleted.', 'success', 8000);
     },
     async reset(form) {
       if (Backend.cloud) {

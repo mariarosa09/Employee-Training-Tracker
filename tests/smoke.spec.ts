@@ -10,6 +10,10 @@ test('a new account starts empty and can change its name and photo', async ({ pa
   await form.locator('[name="password"]').fill('correct horse battery staple');
   await form.locator('[name="confirm"]').fill('correct horse battery staple');
   await expect(page.locator('#h_confirm')).toBeHidden(); // a correct field shows no hint
+  // Without the age and terms box ticked, the account is not created.
+  await form.getByRole('button', { name: 'Create Account' }).click();
+  await expect(form.locator('[name="consent"]')).toHaveAttribute('aria-invalid', 'true');
+  await form.locator('[name="consent"]').check();
   await form.getByRole('button', { name: 'Create Account' }).click();
 
   // The recovery key is shown once and must be confirmed before the app opens.

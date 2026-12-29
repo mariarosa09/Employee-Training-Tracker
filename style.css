@@ -821,6 +821,9 @@ a.meta-item:hover { color: var(--accent-strong); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.985); } }
 
 .form-intro { color: var(--ink-2); }
+.form-intro p { margin: 0 0 10px; }
+.form-intro p:last-child { margin-bottom: 0; }
+.form-intro + .form-grid { margin-top: 16px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field.full { grid-column: 1 / -1; }
@@ -951,13 +954,12 @@ a.meta-item:hover { color: var(--accent-strong); }
 @media (min-width: 901px) { .view:has(> .fab) { padding-bottom: 108px; } }
 
 /* ---------- Motion: page enter, card entrance, floating button ---------- */
-.view-enter > * { animation: viewIn .42s var(--ease) backwards; }
-.view-enter > :nth-child(2) { animation-delay: .04s; }
-.view-enter > :nth-child(3) { animation-delay: .08s; }
-.view-enter > :nth-child(4) { animation-delay: .12s; }
-.view-enter > :nth-child(n+5) { animation-delay: .16s; }
-@keyframes viewIn { from { opacity: 0; transform: translateY(12px); } }
-.stagger .pcard { animation: cardIn .55s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+.view-enter > * { animation: viewIn .2s var(--ease) backwards; } /* short: a new page should feel instant */
+.view-enter > :nth-child(2) { animation-delay: .02s; }
+.view-enter > :nth-child(n+3) { animation-delay: .04s; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } }
+/* Cards arrive one after another, but only the first eight wait: a long list never makes people wait */
+.stagger .pcard { animation: cardIn .28s var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 25ms + 30ms); }
 @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 .card, .stat-card { transition: box-shadow .25s var(--ease), border-color .25s var(--ease), transform .25s var(--ease); }
 a.stat-card:hover { transform: translateY(-2px); }
@@ -971,7 +973,7 @@ a.stat-card:hover { transform: translateY(-2px); }
   box-shadow: 0 10px 24px rgba(var(--accent-rgb), .35), 0 2px 6px rgba(15, 23, 42, .12);
   transition: background .2s var(--ease), box-shadow .2s var(--ease), transform .2s var(--ease);
 }
-.view-enter > .fab, .fab { animation: fabIn .5s var(--ease) .2s backwards; }
+.view-enter > .fab, .fab { animation: fabIn .3s var(--ease) .08s backwards; }
 @keyframes fabIn { from { opacity: 0; transform: scale(.3) rotate(-90deg); } }
 .fab-icon { display: grid; place-items: center; transition: transform .3s var(--ease); }
 .fab .ico { width: 26px; height: 26px; stroke-width: 2.4; }
@@ -2345,3 +2347,18 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
   .att-table td[data-label="Attendance"] { grid-column: 1 / -1; }
   .att-btn { padding: 8px 1px; font-size: .75rem; }
 }
+
+/* Policies: links on the log-in pages and in the Account dialog, and the consent on Create account */
+.gate-legal, .acct-legal { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.gate-legal { margin-left: auto; }
+.gate-legal a, .acct-legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
+.gate-legal a:hover, .acct-legal a:hover { color: var(--accent-strong); }
+.acct-legal { justify-content: center; margin: 14px 0 -8px; }
+.gate-card .gate-consent { display: flex; align-items: flex-start; margin-top: 14px; font-weight: 500; font-size: .92rem; line-height: 1.45; }
+.gate-consent input { flex: none; margin-top: 1px; }
+.gate-consent a { font-weight: 650; color: var(--accent-strong); }
+.gate-consent input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }
+@media (max-width: 640px) { .gate-legal { margin-left: 0; order: 3; flex-basis: 100%; } }
+.gate-foot { flex-wrap: wrap; }
+.noscript { max-width: 640px; margin: 60px auto; padding: 0 22px; }
+.noscript a { margin-right: 18px; }

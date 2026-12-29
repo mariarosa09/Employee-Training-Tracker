@@ -6,17 +6,64 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src blob:; connect-src %CONNECT_SRC%; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Plant Construction Employee Training Record and Resume Tracker. Manage employee profiles, resumes, training courses, and attendance.">
   <title>Plant Construction | Training Record and Resume Tracker</title>
+  <meta name="description" content="Keep employee profiles, resumes, training courses, attendance and training reports in one place. Mark attendance once and every profile and report updates. Built for Plant Construction HR and training staff.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://employee-training-tracker-rho.vercel.app/">
+  <!-- How the page looks when its link is shared or shown by a search engine -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Plant Construction Training Record and Resume Tracker">
+  <meta property="og:title" content="Plant Construction | Training Record and Resume Tracker">
+  <meta property="og:description" content="Employee profiles, resumes, training courses, attendance and reports in one place. Mark attendance once and the rest updates itself.">
+  <meta property="og:url" content="https://employee-training-tracker-rho.vercel.app/">
+  <meta property="og:image" content="https://employee-training-tracker-rho.vercel.app/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Plant Construction Training Record and Resume Tracker">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Facts for search engines and AI answer engines; the same questions and answers are shown on the page -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Plant Construction Training Record and Resume Tracker",
+        "url": "https://employee-training-tracker-rho.vercel.app/",
+        "image": "https://employee-training-tracker-rho.vercel.app/assets/og-image.png",
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": "Employee training and HR records",
+        "operatingSystem": "Any modern web browser",
+        "browserRequirements": "Requires JavaScript",
+        "description": "A web app for HR and training staff to keep employee profiles, resumes, training courses, attendance and training reports in one place. Marking attendance once updates each employee's training record, profile and reports.",
+        "featureList": ["Employee directory with search and filters", "Employee profiles with resume, training records, projects, conferences, certifications and organizations", "Training courses with registration and Present, Late, Absent or Excused attendance", "Attendance history", "Attendance and training reports with PDF, Excel and CSV export", "Teams that share records, each person with their own login", "Encrypted backups"],
+        "publisher": { "@type": "Organization", "name": "Plant Construction", "logo": "https://employee-training-tracker-rho.vercel.app/assets/logo.png" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Who can see my records?", "acceptedAnswer": { "@type": "Answer", "text": "Only people who joined your team with its team code, each logging in with their own email. Excel, CSV and PDF files you download are not protected, so keep them somewhere private." } },
+          { "@type": "Question", "name": "How do colleagues join?", "acceptedAnswer": { "@type": "Answer", "text": "They choose Create account below the log-in form, sign up with their own email, then enter your team code. The team owner finds the code under Account." } },
+          { "@type": "Question", "name": "What if I forget my password?", "acceptedAnswer": { "@type": "Answer", "text": "Choose Forgot password? on the log-in form. We email you a 6-digit code to set a new one." } },
+          { "@type": "Question", "name": "Can I delete my account?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, under Account. Your account is deleted for good after 30 days; logging in before then brings it back." } }
+        ]
+      }
+    ]
+  }
+  </script>
   <meta name="theme-color" content="#0e2143">
   <link rel="icon" type="image/png" href="assets/favicon.png?v=20261229h">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261229g">
   <link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <!--%PRECONNECT%-->
   </head>
 <body>
   <a class="skip-link" href="#view">Skip to content</a>
 
   <!-- Sign-up, sign-in and password reset. The placeholder shows until the scripts are ready. -->
+  <noscript><div class="noscript"><h1>Plant Construction Training Record and Resume Tracker</h1>
+    <p>Employee profiles, resumes, training courses, attendance and reports in one place. Turn on JavaScript in your browser to use the tracker.</p>
+    <p><a href="privacy.html">Privacy Policy</a> <a href="terms.html">Terms of Service</a></p></div></noscript>
   <main id="gate" class="gate">
     <div role="status"><span class="sr-only">Loading</span></div>
     <div class="gate-wrap gate-nav" aria-hidden="true"><span class="sk sk-pill"></span></div>

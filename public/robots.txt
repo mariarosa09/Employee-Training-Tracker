@@ -1,0 +1,5 @@
+# Search engines may read the log-in page and the policies. Team records are behind a login and are never public.
+User-agent: *
+Allow: /
+
+Sitemap: https://employee-training-tracker-rho.vercel.app/sitemap.xml

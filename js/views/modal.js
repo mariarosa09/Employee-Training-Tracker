@@ -229,15 +229,15 @@
    * `resolveCategory(name)` (optional) maps typed category names to stored ones.
    * `exists()` (optional) is false once the edited record is gone, e.g. deleted in another tab.
    */
-  function form({ title, fields, values = {}, submitLabel = 'Save', size = '', intro = '', onSubmit, onReady, resolveCategory, exists }) {
+  function form({ title, fields, values = {}, submitLabel = 'Save', danger = false, size = '', intro = '', onSubmit, onReady, resolveCategory, exists }) {
     const body = `<form class="form" novalidate>
-        ${intro ? `<p class="form-intro">${intro}</p>` : ''}
+        ${intro ? `<div class="form-intro">${intro.startsWith('<p') ? intro : `<p>${intro}</p>`}</div>` : ''}
         <div class="form-grid">${fields.map(f => fieldHTML(f, values[f.key])).join('')}</div>
         <p class="form-error" role="alert" hidden></p>
         <button type="submit" class="visually-hidden-input" tabindex="-1" aria-hidden="true">Submit</button>
       </form>`;
     const footer = `<button type="button" class="btn btn-ghost" data-close>Cancel</button>
-      <button type="button" class="btn btn-primary" data-submit>${esc(submitLabel)}</button>`;
+      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-submit>${esc(submitLabel)}</button>`;
     const m = open({ title, body, footer, size });
     const formEl = m.el.querySelector('form');
     const errEl = formEl.querySelector('.form-error');

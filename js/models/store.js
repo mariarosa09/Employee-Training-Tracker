@@ -69,14 +69,14 @@
     open(text) {
       lastSaved = text;
       this.replace(this.normalize(parse(text)));
-      App.models.sampleData.fillEmployment(this.db);
+      if (App.models.sampleData) App.models.sampleData.fillEmployment(this.db); // loaded only for the test account
     },
     /** Start a new set of records: the given data, else the samples or nothing at all. */
     begin(data, samples) {
       if (data) this.replace(data);
       else if (samples) this.resetToSample();
       else this.replace(this.normalize({ employees: [], courses: [] }));
-      App.models.sampleData.fillEmployment(this.db);
+      if (App.models.sampleData) App.models.sampleData.fillEmployment(this.db); // loaded only for the test account
       lastSaved = JSON.stringify(this.db);
       return lastSaved;
     },
@@ -93,7 +93,7 @@
 
     /** Replace all data (already normalised) and re-run attendance sync. Returns true if sample photos were updated. */
     replace(data) {
-      const photos = App.models.samplePhotos.applyTo(data);
+      const photos = App.models.samplePhotos ? App.models.samplePhotos.applyTo(data) : false;
       this.db = data;
       App.models.attendance.syncAll();
       return photos;

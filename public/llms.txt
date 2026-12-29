@@ -1,0 +1,21 @@
+# Plant Construction Training Record and Resume Tracker
+
+> A web app for HR and training staff at Plant Construction to keep employee profiles, resumes, training courses, attendance and training reports in one place. Marking attendance once updates each employee's training record, profile and reports.
+
+Records are private to each team: people create their own account with their email, then join their team with a team code. A shared test account with fictional sample records lets anyone try it: email test@example.com, password PlantTest-2026.
+
+## What it does
+
+- Employee directory: search and filter employees by name or position, as cards or a list.
+- Employee profiles: overview, professional development timeline, resume, training records, project experience, conferences, certifications, organizations, special projects; one attached resume file per employee.
+- Training courses: title, category, date and time, venue, provider and status; register employees and mark each Present, Late, Absent or Excused.
+- Attendance history with filters.
+- Reports: attendance results, attendance over time, training by category and by position, and the Employee Professional Development Summary; export as PDF, Excel or CSV, or print.
+- Accounts: 6-digit email codes for sign-up, password reset and email changes; profile picture; delete account with 30 days to change your mind.
+- Data: encrypted backups; no cookies, ads or tracking.
+
+## Pages
+
+- [Tracker (log in)](https://employee-training-tracker-rho.vercel.app/)
+- [Privacy Policy](https://employee-training-tracker-rho.vercel.app/privacy.html)
+- [Terms of Service](https://employee-training-tracker-rho.vercel.app/terms.html)

@@ -88,6 +88,17 @@ function install(url: string, key: string) {
     if (/fetch|network/i.test(m)) return offline();
     return new AuthError(m || 'Something went wrong. Try again.', field);
   }
+  /** After every log-in: a deleted account logged into within 30 days comes back ({ restored: true }); after that it is gone.
+   *  Without the account-deletion SQL file there is nothing to check. */
+  async function revive(): Promise<{ restored?: boolean }> {
+    const { data, error } = await sb.rpc('revive_account');
+    if (error) return {};
+    if (data === 'deleted') {
+      await SupabaseBackend.signOut();
+      throw new AuthError('This account was deleted. Create a new account to use the tracker again.', 'email');
+    }
+    return { restored: data === 'restored' };
+  }
   const checkCode = (code: string, field = 'code') => {
     if (code.trim().length < MIN_CODE) throw new AuthError(`The team code needs at least ${MIN_CODE} characters.`, field);
   };
@@ -161,6 +172,7 @@ function install(url: string, key: string) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) throw authProblem(error);
       user = data.user; password = pw;
+      return revive();
     },
     /** Confirm a new account with the 6-digit code from the sign-up email. */
     async verifySignup(email: string, token: string, pw: string) {
@@ -176,6 +188,7 @@ function install(url: string, key: string) {
       const res = await sb.auth.updateUser({ password: pw });
       if (res.error) throw authProblem(res.error);
       user = res.data.user; password = pw;
+      return revive();
     },
     /** Send another code: kind 'signup', 'recovery' (forgotten password) or 'email_change'. */
     async resendCode(kind: 'signup' | 'recovery' | 'email_change', email: string) {
@@ -229,6 +242,18 @@ function install(url: string, key: string) {
       if (res.error) throw authProblem(res.error, 'next');
       password = next;
     },
+    /** Mark the account for deletion after checking the password; returns the day it is deleted for good. */
+    async deleteAccount(pw: string): Promise<Date> {
+      const check = await sb.auth.signInWithPassword({ email: user?.email || '', password: pw });
+      if (check.error) throw new AuthError('That password is not correct.', 'password');
+      const { data, error } = await sb.rpc('request_account_deletion');
+      if (error) {
+        if (/request_account_deletion|schema cache|does not exist/i.test(error.message)) throw userError('Deleting accounts is not set up yet. Run supabase/migrations/20261229040000_account_deletion.sql in the Supabase SQL Editor.');
+        if (/fetch|network/i.test(error.message)) throw offline();
+        throw userError(error.message);
+      }
+      return new Date(String(data));
+    },
     newRecoveryKey: async () => { throw new Error('Recovery keys are not used with Supabase.'); },
     async refreshAccount() { const { data } = await sb.auth.getUser(); if (data.user) user = data.user; },
     erase: async () => { throw new Error('Accounts in Supabase are removed in the Supabase dashboard.'); },
@@ -246,6 +271,7 @@ function install(url: string, key: string) {
     /** Start a new team with its first records; the signed-in person becomes its owner. */
     async createTeam({ name, code, samples }: { name: string; code: string; samples: boolean }) {
       checkCode(code);
+      if (samples) await App.loadSamples();
       const text = App.models.store.begin(null, samples);
       const { error } = await sb.rpc('create_workspace', { p_name: name, p_code: code.trim(), p_data: JSON.parse(text) });
       if (error) throw teamProblem(error);
@@ -274,6 +300,7 @@ function install(url: string, key: string) {
       const data = records as { seedSamples?: boolean } | null; records = null; // the next load reads fresh records
       listenLive(team.id);
       if (data && data.seedSamples) {
+        await App.loadSamples();
         // A team made by the test-account SQL: fill it with the app's sample records once.
         const text = App.models.store.begin(null, true);
         if (team.role === 'viewer') return text;

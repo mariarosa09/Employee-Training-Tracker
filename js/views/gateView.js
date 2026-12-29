@@ -31,6 +31,11 @@
 
   const LINKS = [['gateTry', 'Try It'], ['gateSteps', 'How It Works'], ['gateFaq', 'Questions']];
   const brand = `<div class="gate-brand"><img src="assets/logo.png?v=20261229h" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
+  /** Links to the policies; they open in a new tab so a half-filled form is kept. */
+  const legal = `<nav class="gate-legal" aria-label="Legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></nav>`;
+  /** Required on Create account: the person confirms their age and accepts the terms (no birth date is asked for or kept). */
+  const consent = `<label class="gate-check gate-consent"><input type="checkbox" name="consent" aria-required="true"><span>I am 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>`;
+
   const nav = `<header class="gate-wrap gate-nav">${brand}
       <nav class="gate-links" aria-label="On this page">${LINKS.map(([id, label]) => `<button type="button" data-goto="${id}">${label}</button>`).join('')}</nav>
       <button type="button" class="icon-btn theme-toggle" data-action="theme">${icon('moon', 'ico-moon')}${icon('sun', 'ico-sun')}</button></header>`;
@@ -44,7 +49,7 @@
   const PEOPLE = [[1, 'Andrea Villanueva', 'Human Resources Manager'], [2, 'Marco Dela Cruz', 'Senior Software Engineer'], [3, 'Bea Ramos', 'Training Specialist'], [8, 'Daniel Ocampo', 'IT Support Specialist']];
   const MARKS = ['Present', 'Late', 'Absent'];
   const demoStart = ['Present', 'Late', 'Present', ''];
-  const face = (i, size) => avatar({ id: String(i), name: PEOPLE[i][1], photo: App.models.samplePhotos.forNumber(PEOPLE[i][0]) }, size);
+  const face = (i, size) => avatar({ id: String(i), name: PEOPLE[i][1], photo: `assets/people/${PEOPLE[i][0]}.jpg` }, size);
   /** The two cards that follow the marks: history of person `i`, and the report. */
   function demo(marks, i) {
     const count = m => marks.filter(x => x === m).length, marked = marks.filter(Boolean).length, left = marks.length - marked;
@@ -67,7 +72,8 @@
   const CLOUD_FAQ = [
     ['Who can see my records?', 'Only people who joined your team with its team code, each logging in with their own email. Excel, CSV and PDF files you download are not protected, so keep them somewhere private.'],
     ['How do colleagues join?', 'They choose Create account below the log-in form, sign up with their own email, then enter your team code. The team owner finds the code under Account.'],
-    ['What if I forget my password?', 'Choose “Forgot your password?” on the log-in form. We email you a link to set a new one.'],
+    ['What if I forget my password?', 'Choose “Forgot password?” on the log-in form. We email you a 6-digit code to set a new one.'],
+    ['Can I delete my account?', 'Yes, under Account. Your account is deleted for good after 30 days; logging in before then brings it back.'],
     ['What if two people change something at once?', 'The second save is stopped and that person sees the newer version, so nobody overwrites someone else without knowing.']
   ];
   const LOCAL_FAQ = [
@@ -95,7 +101,7 @@
           ${cloud() ? '' : `<div class="gate-recovery">${icon('key')}<p><strong>Recovery Key</strong><span aria-hidden="true">••••• ••••• ••••• ••••• •••••</span><span>You get one when you create your account. It sets a new password if you forget yours.</span></p></div>`}</div>
         <div><h2>Questions <span>and Answers</span></h2>
           ${FAQ().map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
-      <footer class="gate-wrap gate-foot">${brand}${cta ? `<button type="button" class="btn btn-primary" data-to-form>${cta}</button>` : ''}</footer>`;
+      <footer class="gate-wrap gate-foot">${brand}${legal}${cta ? `<button type="button" class="btn btn-primary" data-to-form>${cta}</button>` : ''}</footer>`;
   const page = (side, cta) => nav + hero(side) + about(cta);
 
   /** Two linked screens shown as one switch: [[screen, label]], the current one pressed. */
@@ -108,13 +114,13 @@
   function signUp(vm) {
     if (cloud()) {
       return page(card('signUp', 'Create Your Account', 'Step 1 of 2. Next, you join your team with its code, or create a team.',
-        input('name', 'Full name', 'text', 'name') + email() + newPassword, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
+        input('name', 'Full name', 'text', 'name') + email() + newPassword + consent, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
       : ''; // a new account starts empty; only the shared test account has sample records
     return page(card('signUp', 'Create Your Account', 'It takes one step. You get a recovery key next.',
-      input('name', 'Full name', 'text', 'name') + email() + newPassword + start, 'Create Account'), 'Create Account');
+      input('name', 'Full name', 'text', 'name') + email() + newPassword + start + consent, 'Create Account'), 'Create Account');
   }
 
   /** vm: { needsEmail, note } */

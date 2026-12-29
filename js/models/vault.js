@@ -88,7 +88,13 @@
     /** Encryption needs a secure address (https, or this computer) and IndexedDB. */
     supported: () => !!(window.isSecureContext && subtle && window.indexedDB),
     /** { exists, needsEmail }: whether there is a vault, and whether it has an account with an email. */
-    async status() { const head = await read(HEAD); return { exists: !!head, needsEmail: !!(head && head.profile) }; },
+    async status() { const head = await read(HEAD); return { exists: !!head, needsEmail: !!(head && head.profile), deletedAt: (head && head.deletedAt) || 0 }; },
+    /** Account deletion: when it was asked for (ms), or 0 to cancel. Not secret, so it can be read before logging in. */
+    async markDeleted(at) {
+      const head = { ...(await read(HEAD)) };
+      if (at) head.deletedAt = at; else delete head.deletedAt;
+      await run('readwrite', t => t.put(head, HEAD));
+    },
     isOpen: () => !!dataKey,
     close() { dataKey = null; },
 

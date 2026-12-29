@@ -34,6 +34,8 @@ Try it without setting anything up: open the app and log in with the <a href="#t
   - [Managing a Team](#managing-a-team)
 - [Publish the Website (Vercel)](#publish-the-website-vercel)
 - [Security and Privacy](#security-and-privacy)
+  - [Privacy Policy, Terms and Cookies](#privacy-policy-terms-and-cookies)
+  - [Search Engines and AI Answers](#search-engines-and-ai-answers)
 - [Where Things Are](#where-things-are)
 
 ---
@@ -51,7 +53,7 @@ The tracker replaces spreadsheets and paper attendance sheets for HR and trainin
 | **Reports** | Attendance results, attendance over time (by month and by year), training records by category, training participation by position, and the Employee Professional Development Summary, each with its own filters. |
 | **Export and print** | Reports as tables or graphs in PDF or print, or as Excel and CSV tables. Each employee's resume and full report as a PDF. PDF, print and Excel files carry the Plant Construction header. |
 | **Data & Backup** | Record counts, encrypted backup and restore, and **Delete all records**. Light and dark theme. |
-| **Account** | Profile picture, name, email (confirmed with a 6-digit code), password and the team code, each changed with its own icon button. |
+| **Account** | Profile picture, name, email (confirmed with a 6-digit code), password and the team code, each changed with its own icon button. **Delete account**, with 30 days to change your mind: logging in again within 30 days keeps the account. |
 
 **Rule that keeps records consistent:** an employee marked Present or Late in a course gets exactly one training record for it. Absent, Excused and unmarked employees get none, so changing a mark to Absent removes the record again.
 
@@ -68,7 +70,7 @@ How sign-in works depends on whether the app is connected to Supabase (see [Conn
 
 With Supabase, people:
 
-1. **Log in**, or choose **Create account** and confirm their email with the 6-digit code we send (one box per digit; pasting the whole code works). **Forgot password?** under the password field works the same way.
+1. **Log in**, or choose **Create account** (ticking that they are 18 or older and agree to the Terms of Service and Privacy Policy) and confirm their email with the 6-digit code we send (one box per digit; pasting the whole code works). **Forgot password?** under the password field works the same way.
 2. **Join a team** by typing its team code, or **create a team** and choose its code.
 3. The tracker opens on the **Employee Directory**, every time they log in.
 
@@ -111,11 +113,12 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the four files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the five files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
    - `20261229030000_account_photos.sql`: profile pictures
+   - `20261229040000_account_deletion.sql`: delete account, with 30 days to change your mind. It also schedules a nightly clean-up with pg_cron; if it shows a notice that pg_cron is missing, turn on **Integrations > Cron** and run the file again.
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -221,7 +224,22 @@ After changing an environment variable, redeploy so the website picks it up.
 - **Supabase mode:** every table has row level security, so the database itself only shows a team's records to its members, whatever the browser sends. Saves name the version they started from, so two people saving at once cannot overwrite each other unnoticed.
 - **Both modes:** the session ends after 15 minutes without activity and on every page reload. Backups are encrypted with the password. Excel, CSV and PDF exports are not encrypted, so keep them private.
 - **The page:** a strict Content-Security-Policy (no outside scripts, fonts or frames), and headers against framing and content sniffing on Vercel.
-- The sample people are fictional; their photos are from Unsplash (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
+- **Speed:** the sample records and their photos (about 360 KB) load only for the test account, so everyone else downloads less than half the script they did before. The page connects to Supabase while it is still loading, and the login reads the team and the profile picture at the same time.
+- **Third-party code:** the website runs only the Supabase client (MIT licence) and its helper `tslib` (0BSD). `npm audit` reports no known vulnerabilities. The Outfit font (SIL Open Font License), the Unsplash photos and the icons are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the website also publishes at `/third-party-notices.txt`.
+- The sample people are fictional; their photos are from Unsplash.
+
+### Privacy Policy, Terms and Cookies
+
+- [public/privacy.html](public/privacy.html) and [public/terms.html](public/terms.html) are linked from the log-in page, the Create account form and the Account dialog. Both name Plant Construction as responsible and send questions to its HR department or Data Protection Officer. Add a real contact email there when you have one, and have them checked by a lawyer before relying on them.
+- **No cookie banner or cookie policy:** the tracker sets no cookies and has no analytics, ads or tracking. It keeps only what it needs to work in the browser (the login session, the theme), which needs no consent. If you ever add analytics or tracking, you will need both.
+- **Age:** Create account asks people to confirm they are 18 or older. No birth date is asked for or kept.
+- **Delete account:** the account is signed out and kept for 30 days, then removed with its profile picture and team memberships. A team it owned passes to its longest-standing member, or is deleted if nobody else is in it. The test account cannot be deleted.
+
+### Search Engines and AI Answers
+
+The log-in page carries a description, a link preview image ([public/assets/og-image.png](public/assets/og-image.png)) and structured data that describes the app and repeats its questions and answers, so search engines and AI assistants can describe it correctly. [public/robots.txt](public/robots.txt), [public/sitemap.xml](public/sitemap.xml) and [public/llms.txt](public/llms.txt) point them to the public pages. Team records are behind the login and never reachable by search engines.
+
+If the website address changes, replace `https://employee-training-tracker-rho.vercel.app` in `index.html`, those three files, `privacy.html` and `terms.html`.
 
 ---
 
@@ -235,9 +253,10 @@ After changing an environment variable, redeploy so the website picks it up.
 | `js/views` | Screens and building blocks: pages, dialogs, charts, PDF / Excel / print output |
 | `js/controllers` | Navigation and what happens on each click |
 | `src/main.ts` | Loads the `js/` files in order |
+| `src/samples.ts` | Loads the sample records only when the test account needs them |
 | `src/backend/supabase.ts` | Supabase storage and teams; replaces `backend.js` when `.env` names a project |
-| `supabase/migrations` | Database tables, access rules, team codes, the test account and profile pictures |
+| `supabase/migrations` | Database tables, access rules, team codes, the test account, profile pictures and account deletion |
 | `supabase/templates` | The three email templates |
-| `public/` | Files served as they are (logo, fonts, theme script) |
+| `public/` | Files served as they are: logo, fonts, theme script, Privacy Policy, Terms of Service, and the files for search engines |
 | `tests/` | Playwright tests |
 | `docs/` | Images for this README |

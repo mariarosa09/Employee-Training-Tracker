@@ -52,6 +52,25 @@
         if (a === 'password') AccountController.changePassword();
         if (a === 'recovery') AccountController.newRecoveryKey();
         if (a === 'team-code') AccountController.changeTeamCode();
+        if (a === 'delete-account') AccountController.deleteAccount();
+      });
+    },
+
+    /** Mark the account for deletion; logging in within 30 days brings it back. */
+    deleteAccount() {
+      const team = Backend.cloud && Backend.team();
+      V.modal.form({
+        title: 'Delete Account', size: 'sm', submitLabel: 'Delete Account', danger: true,
+        intro: `<p>You are signed out now, and your account is deleted for good after <strong>30 days</strong>: your login${Backend.cloud ? ', profile picture and team membership' : ' and every record in this browser'}. To keep it, just log in again before then.</p>
+          ${team && team.role === 'owner' ? '<p>You own your team. When your account is deleted, the team passes to its longest-standing member, or is deleted with its records if nobody else is in it.</p>' : ''}
+          ${team ? '<p>The team\'s records stay with the team.</p>' : '<p>Download a backup first if you want to keep the records.</p>'}`,
+        fields: [{ key: 'password', label: 'Password', type: 'password', autocomplete: 'current-password', required: true, full: true, help: 'To confirm it is you.' }],
+        async onSubmit(d) {
+          let until;
+          try { until = await Backend.deleteAccount(d.password); } catch (e) { return atField(e); }
+          const day = until.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+          setTimeout(() => App.controllers.gate.signOut(`Your account will be deleted on ${day}. Log in before then to keep it.`), 0);
+        }
       });
     },
 

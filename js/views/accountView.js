@@ -47,7 +47,10 @@
       <section class="acct-section"><h3 class="acct-h">Security</h3><dl class="acct-list">
         ${row('Password', '<span aria-label="Hidden">••••••••</span>', ico('password', 'Change password', 'lock'))}
         ${B.cloud ? '' : row('Recovery key', '<span class="muted">Sets a new password if you forget yours</span>', ico('recovery', 'New recovery key', 'key'))}</dl></section>
-      ${B.cloud ? team() : ''}`;
+      ${B.cloud ? team() : ''}
+      <section class="acct-section"><dl class="acct-list">
+        ${row('Delete account', '<span class="muted">You have 30 days to change your mind</span>', ico('delete-account', 'Delete account', 'trash', ' danger'))}</dl></section>
+      <p class="acct-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></p>`;
   }
   const foot = `${act('signout', 'Sign out', 'logout', 'btn-ghost')}<button type="button" class="btn btn-primary" data-close>Done</button>`;
 
