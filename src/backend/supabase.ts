@@ -15,6 +15,8 @@ import { createClient, type RealtimeChannel, type User } from '@supabase/supabas
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL?.trim();
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+/** Set: everyone signs in to this one shared account by typing only its password, the team's access code. */
+const SHARED_EMAIL = import.meta.env.VITE_SUPABASE_ACCESS_EMAIL?.trim().toLowerCase() || '';
 
 type Message = 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
 interface Workspace { id: string; version: number; role: 'owner' | 'editor' | 'viewer' }
@@ -48,7 +50,7 @@ function install(url: string, key: string) {
   /** Supabase Auth messages, turned into the app's wording and pinned to a form field. */
   function authProblem(e: { message?: string; code?: string } | null, field = 'password'): Error {
     const m = (e?.message || '').toLowerCase();
-    if (m.includes('invalid login')) return new AuthError('That email and password do not match.', 'password');
+    if (m.includes('invalid login')) return new AuthError(SHARED_EMAIL ? 'That access code is not correct.' : 'That email and password do not match.', 'password');
     if (m.includes('not confirmed')) return new AuthError('Confirm your email first: open the link we sent you, then sign in.', 'email');
     if (m.includes('already registered') || m.includes('already been registered')) return new AuthError('An account with this email already exists. Sign in instead.', 'email');
     if (m.includes('password')) return new AuthError(e?.message || 'That password is not accepted.', 'password');
@@ -79,6 +81,8 @@ function install(url: string, key: string) {
   const SupabaseBackend = {
     AuthError,
     cloud: true,
+    /** True when the team shares one access code instead of each person having an email sign-in. */
+    accessCode: !!SHARED_EMAIL,
 
     unavailable: () => (window.crypto && crypto.subtle ? '' : 'insecure'),
     /** Always the sign-in screen, except right after a password reset link (recovering) or email confirmation. */
@@ -93,7 +97,7 @@ function install(url: string, key: string) {
         return { exists: true, needsEmail: true, note: error ? 'That link has expired or was already used. Sign in, or ask for a new link.' : 'Your email is confirmed. Sign in to continue.' };
       }
       await sb.auth.signOut({ scope: 'local' }); // every visit starts signed out, like the local vault
-      return { exists: true, needsEmail: true };
+      return { exists: true, needsEmail: !SHARED_EMAIL };
     },
     isSignedIn: () => !!user,
     account: () => profile(user),
@@ -110,8 +114,8 @@ function install(url: string, key: string) {
       await createWorkspace(records);
       return null;
     },
-    async signIn({ email, password: pw }: { email: string; password: string }) {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    async signIn({ email, password: pw }: { email?: string; password: string }) {
+      const { data, error } = await sb.auth.signInWithPassword({ email: SHARED_EMAIL || email || '', password: pw });
       if (error) throw authProblem(error);
       user = data.user; password = pw;
     },
@@ -134,7 +138,7 @@ function install(url: string, key: string) {
     },
     async changePassword(current: string, next: string) {
       const { error } = await sb.auth.signInWithPassword({ email: user?.email || '', password: current });
-      if (error) throw new AuthError('That password is not correct.', 'current');
+      if (error) throw new AuthError(SHARED_EMAIL ? 'That access code is not correct.' : 'That password is not correct.', 'current');
       const res = await sb.auth.updateUser({ password: next });
       if (res.error) throw authProblem(res.error, 'next');
       password = next;

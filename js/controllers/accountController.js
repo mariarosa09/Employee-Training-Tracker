@@ -13,7 +13,7 @@
       const a = Backend.account();
       $$('.app [data-action="account"]').forEach(b => {
         b.innerHTML = V.account.button(a);
-        b.setAttribute('aria-label', a ? `Account: ${a.name}` : 'Account');
+        b.setAttribute('aria-label', Backend.accessCode ? 'Account: Team Access' : a ? `Account: ${a.name}` : 'Account');
       });
     },
 
@@ -48,6 +48,17 @@
 
     changePassword() {
       const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
+      if (Backend.accessCode) return V.modal.form({
+        title: 'Change Access Code', size: 'sm', submitLabel: 'Change Code',
+        intro: 'Tell everyone the new code. Anyone still using the old one cannot sign in after this.',
+        fields: [field('current', 'Current access code', 'current-password'),
+          field('next', 'New access code', 'new-password', { help: `At least ${Backend.minPassword} characters. A few unrelated words work well.`, validate: v => Backend.passwordProblem(v) }),
+          field('confirm', 'Confirm new access code', 'new-password', { validate: (v, d) => (v !== d.next ? 'The two codes are not the same.' : '') })],
+        async onSubmit(d) {
+          try { await Backend.changePassword(d.current, d.next); } catch (e) { return atField(e); }
+          toast('Access code changed. Older backup files still open with the old code.', 'success', 6000);
+        }
+      });
       V.modal.form({
         title: 'Change Password', size: 'sm', submitLabel: 'Change Password',
         fields: [field('current', 'Current password', 'current-password'),

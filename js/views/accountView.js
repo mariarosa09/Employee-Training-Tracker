@@ -6,10 +6,19 @@
   const face = a => `<span class="acct-face" aria-hidden="true">${a && a.name ? esc(initials(a.name)) : icon('user')}</span>`;
 
   /** Content of the account button; a: { name, email } or null. */
-  const button = a => `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
+  const button = a => App.models.backend.accessCode
+    ? `${face({ name: 'Team Access' })}<span class="side-label acct-text"><strong>Team Access</strong><span>Shared access code</span></span>`
+    : `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
 
   const act = (a, label, ic, cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${icon(ic)}<span>${label}</span></button>`;
-  const body = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
+  const codeBody = () => `<div class="acct-head">${face({ name: 'Team Access' })}<div><strong>Team Access</strong><p>Signed in with the shared access code</p></div></div>
+    <h3 class="data-h">Access Code</h3>
+    <p class="muted small">Everyone opens the tracker with this code. Change it when someone leaves the team; the others then need the new code the next time they sign in.</p>
+    <div class="data-actions">${act('password', 'Change access code', 'lock')}</div>
+    <h3 class="data-h">Where Your Records Are</h3>
+    <p class="muted small">In your organization's Supabase database. Everyone with the access code sees the same records.</p>`;
+  const body = a => App.models.backend.accessCode ? codeBody() : emailBody(a);
+  const emailBody = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
       ${act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
     ${App.models.backend.cloud ? `<h3 class="data-h">Password</h3>
     <p class="muted small">If you forget it, use “Forgot your password?” on the sign-in form to get a reset link by email.</p>

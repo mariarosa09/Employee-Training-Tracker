@@ -29,7 +29,7 @@
           m.close(); toast(`Restored ${plural(n.employees, 'sample employee')} and ${plural(n.courses, 'sample course')}.`); C.router.route();
         } else if (a === 'backup') {
           V.print.download(`training-tracker-backup-${todayISO()}.json`, await App.models.backend.makeBackup(Store.toJSON()), 'application/json');
-          toast(App.models.backend.cloud ? 'Encrypted backup downloaded. It opens with your current password.' : 'Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
+          toast(App.models.backend.accessCode ? 'Encrypted backup downloaded. It opens with the current access code.' : App.models.backend.cloud ? 'Encrypted backup downloaded. It opens with your current password.' : 'Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
         } else if (a === 'reset') {
           if (!await V.modal.confirm({ title: 'Reset everything?', danger: true, confirmLabel: 'Reset all data', message: `<p>This deletes <strong>all</strong> employees, courses, and attendance records ${App.models.backend.cloud ? 'for everyone in this workspace' : 'in this browser'} and reloads the sample data. Download a backup first if you need your data.</p>` })) return;
           Store.resetToSample();

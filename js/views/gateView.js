@@ -6,6 +6,8 @@
   const MIN = App.models.backend.minPassword;
   /** True when records are kept in Supabase (see src/backend/supabase.ts) instead of this browser. */
   const cloud = () => !!App.models.backend.cloud;
+  /** True when the whole team signs in with one shared access code (no email). */
+  const code = () => !!App.models.backend.accessCode;
 
   const input = (name, label, type, auto, hint = '') => `<div class="gate-field"><label for="g_${name}">${label}</label>
       <div class="gate-input"><input id="g_${name}" name="${name}" type="${type}" autocomplete="${auto}" ${type === 'text' ? '' : 'autocapitalize="off" spellcheck="false" '}aria-required="true" aria-describedby="${hint ? `h_${name} ` : ''}gateError">
@@ -21,14 +23,14 @@
       <button type="submit" class="btn btn-primary gate-submit">${submit}</button>${after}</form>`;
 
   const LINKS = [['gateTry', 'Try It'], ['gateSteps', 'How It Works'], ['gateFaq', 'Questions']];
-  const brand = `<div class="gate-brand"><img src="assets/logo.png?v=20261229f" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
+  const brand = `<div class="gate-brand"><img class="logo-on-light" src="assets/logo.png?v=20261229g" width="42" height="42" alt="Plant Construction logo"><img class="logo-on-dark" src="assets/logo-reverse.png?v=20261229g" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
   const nav = `<header class="gate-wrap gate-nav">${brand}
       <nav class="gate-links" aria-label="On this page">${LINKS.map(([id, label]) => `<button type="button" data-goto="${id}">${label}</button>`).join('')}</nav>
       <button type="button" class="icon-btn theme-toggle" data-action="theme">${icon('moon', 'ico-moon')}${icon('sun', 'ico-sun')}</button></header>`;
   /** The photo fills the first screen: headline at the bottom left, form on the right. */
   const hero = side => `<section class="gate-hero"><div class="gate-photo"><img src="assets/welcome.webp" width="2000" height="1333" fetchpriority="high" alt=""></div>
       <div class="gate-wrap gate-main"><div class="gate-copy"><h1>Every Training Record in One Place</h1>
-        <p>${cloud() ? 'Employee profiles, resumes, attendance and reports, shared with your team and protected by each person\'s sign-in.' : 'Employee profiles, resumes, attendance and reports, locked with your password and kept in this browser.'}</p></div>
+        <p>${code() ? 'Employee profiles, resumes, attendance and reports, shared with your team and opened with your team\'s access code.' : cloud() ? 'Employee profiles, resumes, attendance and reports, shared with your team and protected by each person\'s sign-in.' : 'Employee profiles, resumes, attendance and reports, locked with your password and kept in this browser.'}</p></div>
         ${side}</div></section>`;
 
   /* The try-it example: [sample photo number, name, position] */
@@ -49,7 +51,7 @@
         <ul class="gate-legend">${MARKS.map(m => `<li><i class="seg-${m.toLowerCase()}"></i>${m} <strong>${count(m)}</strong></li>`).join('')}${left ? `<li><i class="seg-not-marked"></i>Not marked <strong>${left}</strong></li>` : ''}</ul></article>`;
   }
   const STEPS = () => [
-    ['Create Account', cloud() ? 'Use your work email, then confirm it.' : 'Then save the recovery key you are given.'],
+    code() ? ['Enter the Access Code', 'Ask the person who manages the tracker for it.'] : ['Create Account', cloud() ? 'Use your work email, then confirm it.' : 'Then save the recovery key you are given.'],
     ['Add Employees', 'Enter their details, resume and certifications.'],
     ['Schedule Courses', 'Set the date, then register employees.'],
     ['Mark Attendance', 'Open a course and mark each person.'],
@@ -67,9 +69,15 @@
     ['How do I move to another computer?', 'Download a backup under Data &amp; Sample Records, then restore it on the other computer. The two copies do not update each other.'],
     ['What happens if I clear my browser data?', 'The records in this browser are deleted. Download a backup regularly so you can restore them.']
   ];
-  const FAQ = () => (cloud() ? CLOUD_FAQ : LOCAL_FAQ);
+  const CODE_FAQ = [
+    ['Who can see the records?', 'Anyone who has your team\'s access code. Share it only with the people who need it, and change it when someone leaves. Excel, CSV and PDF files you download are not protected, so keep them somewhere private.'],
+    ['What if I forget the access code?', 'Ask the person who manages the tracker. They can tell you the code or set a new one.'],
+    ['Can I use another computer?', 'Yes. Enter the access code on any computer; everyone sees the same records, and changes appear for the others right away.'],
+    ['What if two people change something at once?', 'The second save is stopped and that person sees the newer version, so nobody overwrites someone else without knowing.']
+  ];
+  const FAQ = () => (code() ? CODE_FAQ : cloud() ? CLOUD_FAQ : LOCAL_FAQ);
   const KEPT = () => (cloud()
-    ? [['lock', 'Sent only over an encrypted connection (https)'], ['database', 'Kept in your organization\'s database, visible only to workspace members'], ['download', 'Backups are encrypted with your password']]
+    ? [['lock', 'Sent only over an encrypted connection (https)'], ['database', code() ? 'Kept in your organization\'s database, opened only with the access code' : 'Kept in your organization\'s database, visible only to workspace members'], ['download', 'Backups are encrypted with your password']]
     : [['lock', 'Encrypted before saving, with AES-256'], ['database', 'Kept in this browser, never sent to a server'], ['download', 'Backups are encrypted too']]);
   /** A working example, the steps, and where records are kept: below the form on every screen. cta: label of the button back to the form. */
   const about = cta => `<section class="gate-wrap gate-section" id="gateTry" tabindex="-1">
@@ -81,7 +89,7 @@
       <section class="gate-section gate-wall" id="gateSteps" tabindex="-1"><div class="gate-wrap"><header class="gate-head"><h2>Five Steps From <span>Sign-Up to Report</span></h2></header>
         <ol class="gate-notes">${STEPS().map(([name, text], i) => `<li><i aria-hidden="true">${i + 1}</i><h3>${name}</h3><p>${text}</p></li>`).join('')}</ol></div></section>
       <section class="gate-wrap gate-section gate-faq" id="gateFaq" tabindex="-1">
-        <div class="gate-key"><h2>${cloud() ? 'Your Records, Shared Only With Your Team' : 'Your Records, Locked With Your Password'}</h2>
+        <div class="gate-key"><h2>${code() ? 'Your Records, Opened With Your Team\'s Code' : cloud() ? 'Your Records, Shared Only With Your Team' : 'Your Records, Locked With Your Password'}</h2>
           <ul>${KEPT().map(([ic, text]) => `<li>${icon(ic)}<span>${text}</span></li>`).join('')}</ul>
           ${cloud() ? '' : `<div class="gate-recovery">${icon('key')}<p><strong>Recovery Key</strong><span aria-hidden="true">••••• ••••• ••••• ••••• •••••</span><span>You get one when you create your account. It sets a new password if you forget yours.</span></p></div>`}</div>
         <div><h2>Questions <span>and Answers</span></h2>
@@ -100,7 +108,11 @@
   }
 
   /** vm: { needsEmail, note } */
-  const signIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || 'Sign in to open your training records.'),
+  const codeSignIn = vm => page(card('signIn', 'Welcome', esc(vm.note || 'Enter your team\'s access code to open the training records.'),
+    input('password', 'Access code', 'password', 'current-password'), 'Open Records',
+    '<p class="gate-after muted small">Forgot the code? Ask the person who manages the tracker.</p>'), 'Open Records');
+  const signIn = vm => code() ? codeSignIn(vm) : emailSignIn(vm);
+  const emailSignIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || 'Sign in to open your training records.'),
     (vm.needsEmail ? input('email', 'Email', 'email', 'username') : '') + input('password', 'Password', 'password', 'current-password'), 'Sign In',
     `<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button>${cloud() ? '<button type="button" class="link-btn" data-show="signUp">New here? Create an account</button>' : ''}</p>`), 'Sign In');
   const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a link to choose a new password.',
