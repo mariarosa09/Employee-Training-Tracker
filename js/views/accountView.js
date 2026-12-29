@@ -6,25 +6,27 @@
   const face = a => `<span class="acct-face" aria-hidden="true">${a && a.name ? esc(initials(a.name)) : icon('user')}</span>`;
 
   /** Content of the account button; a: { name, email } or null. */
-  const button = a => App.models.backend.accessCode
-    ? `${face({ name: 'Team Access' })}<span class="side-label acct-text"><strong>Team Access</strong><span>Shared access code</span></span>`
-    : `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
+  const button = a => `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
 
   const act = (a, label, ic, cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${icon(ic)}<span>${label}</span></button>`;
-  const codeBody = () => `<div class="acct-head">${face({ name: 'Team Access' })}<div><strong>Team Access</strong><p>Signed in with the shared access code</p></div></div>
-    <h3 class="data-h">Access Code</h3>
-    <p class="muted small">Everyone opens the tracker with this code. Change it when someone leaves the team; the others then need the new code the next time they sign in.</p>
-    <div class="data-actions">${act('password', 'Change access code', 'lock')}</div>
-    <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">In your organization's Supabase database. Everyone with the access code sees the same records.</p>`;
-  const body = a => App.models.backend.accessCode ? codeBody() : emailBody(a);
-  const emailBody = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
+  const ROLES = { owner: 'the owner', editor: 'an editor', viewer: 'a viewer (read only)' };
+  /** Supabase only: the team, its code to share, and (for the owner) a way to change the code. */
+  function team() {
+    const t = App.models.backend.team();
+    if (!t) return '';
+    return `<h3 class="data-h">Team</h3>
+    <p class="muted small">${esc(t.name)}. You are ${ROLES[t.role] || t.role}.</p>
+    ${t.code ? `<p class="team-code-row"><span class="muted small">Team code</span><output class="team-code" aria-label="Team code">${esc(t.code)}</output></p>` : '<p class="muted small">This team has no code yet.</p>'}
+    <div class="data-actions">${t.code ? act('copy-code', 'Copy team code', 'file') : ''}${t.role === 'owner' ? act('team-code', t.code ? 'Change team code' : 'Set team code', 'key') : ''}</div>
+    <p class="muted small">Colleagues sign up with their own email, then enter this code to join. Changing the code does not remove people who already joined.</p>`;
+  }
+  const body = a => `<div class="acct-head">${face(a)}<div><strong>${esc(a ? a.name : 'No name yet')}</strong><p>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</p></div>
       ${act('profile', a ? 'Edit' : 'Add details', 'edit')}</div>
-    ${App.models.backend.cloud ? `<h3 class="data-h">Password</h3>
-    <p class="muted small">If you forget it, use “Forgot your password?” on the sign-in form to get a reset link by email.</p>
+    ${App.models.backend.cloud ? `${team()}<h3 class="data-h">Password</h3>
+    <p class="muted small">If you forget it, use “Forgot your password?” on the log-in form to get a reset link by email.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}</div>
     <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">In your organization's Supabase database. Everyone in your workspace sees the same records. A new email address takes effect after you confirm it from your inbox.</p>`
+    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records. A new email address takes effect after you confirm it from your inbox.</p>`
     : `<h3 class="data-h">Password and Recovery</h3>
     <p class="muted small">The recovery key sets a new password if you forget yours.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}${act('recovery', 'New recovery key', 'key')}</div>

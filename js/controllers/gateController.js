@@ -93,7 +93,7 @@
   const actions = {
     async signUp(form) {
       const samples = !!form.elements.samples && form.elements.samples.checked;
-      const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form), samples };
+      const account = { name: required(form, 'name', 'Enter your full name.').trim(), email: email(form), password: newPassword(form) };
       const old = Store.readOld();
       const text = Store.begin(old && old.data, samples);
       let key;
@@ -104,8 +104,8 @@
       }
       if (Backend.cloud) {
         // With email confirmation turned on in Supabase, the account opens after the link in the email.
-        if (!Backend.isSignedIn()) return show(V.gate.signIn({ ...status, note: `Almost done: open the link we sent to ${account.email}, then sign in here.` }));
-        return enter();
+        if (!Backend.isSignedIn()) return show(V.gate.signIn({ ...status, note: `Almost done: open the link we sent to ${account.email}, then log in here.` }));
+        return show(V.gate.joinTeam());
       }
       if (!old || old.data) Store.dropOld();
       Backend.tell('created');
@@ -115,7 +115,7 @@
     },
     async signIn(form) {
       await Backend.signIn({ email: form.elements.email && email(form), password: required(form, 'password', 'Enter your password.') });
-      await openRecords();
+      await afterLogIn();
     },
     async reset(form) {
       if (Backend.cloud) {
@@ -133,9 +133,37 @@
   /** After a Supabase reset link: choose the new password, then open the records. */
   actions.newPassword = async form => {
     await Backend.finishReset(newPassword(form));
-    await openRecords();
     toast('Your new password is set.', 'success', 6000);
+    await afterLogIn();
   };
+
+  /* ---------- Teams (Supabase only): step 2 after logging in or signing up ---------- */
+  /** Open the records, or ask the person to join or create a team first. */
+  async function afterLogIn() {
+    if (Backend.cloud && !await Backend.findTeam()) return show(V.gate.joinTeam());
+    await openRecords();
+  }
+  const teamCode = form => {
+    const code = required(form, 'code', 'Enter the team code.').trim();
+    if (code.length < Backend.minTeamCode) throw problem('code', `The team code needs at least ${Backend.minTeamCode} characters.`);
+    return code;
+  };
+  actions.joinTeam = async form => {
+    await Backend.joinTeam(required(form, 'code', 'Enter the team code you were given.'));
+    await openRecords();
+    toast(`You joined ${Backend.team().name}.`, 'success');
+  };
+  actions.createTeam = async form => {
+    const name = required(form, 'team', 'Enter the team name.').trim(), code = teamCode(form);
+    await Backend.createTeam({ name, code, samples: !!form.elements.samples && form.elements.samples.checked });
+    await openRecords();
+    toast(`${name} is ready. Colleagues join with the team code ${code}; you find it under Account.`, 'success', 9000);
+  };
+  /** A random team code that is hard to guess: 3 groups of 4 letters and digits (60 bits). */
+  function suggestCode() {
+    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', n = crypto.getRandomValues(new Uint8Array(12));
+    return [0, 4, 8].map(i => [...n.slice(i, i + 4)].map(x => abc[x % abc.length]).join('')).join('-');
+  }
 
   root.addEventListener('submit', e => { e.preventDefault(); submit(e.target, actions[e.target.dataset.gate]); });
   root.addEventListener('click', async e => {
@@ -143,6 +171,14 @@
     if (!b) return;
     const d = b.dataset;
     if (d.action === 'theme') C.router.toggleTheme();
+    if ('suggest' in d) {
+      const input = document.getElementById('g_code');
+      input.value = suggestCode(); input.type = 'text';
+      const eye = root.querySelector('[data-reveal="g_code"]');
+      if (eye) eye.setAttribute('aria-pressed', 'true');
+      input.focus(); input.select();
+    }
+    if ('newAccount' in d) return location.reload(); // every page load starts logged out
     if (d.reveal) {
       const input = document.getElementById(d.reveal), reveal = input.type === 'password';
       input.type = reveal ? 'text' : 'password';

@@ -13,7 +13,7 @@
       const a = Backend.account();
       $$('.app [data-action="account"]').forEach(b => {
         b.innerHTML = V.account.button(a);
-        b.setAttribute('aria-label', Backend.accessCode ? 'Account: Team Access' : a ? `Account: ${a.name}` : 'Account');
+        b.setAttribute('aria-label', a ? `Account: ${a.name}` : 'Account');
       });
     },
 
@@ -24,10 +24,14 @@
         if (!b) return;
         const a = b.dataset.a;
         if (a === 'signout') return App.controllers.gate.signOut();
+        if (a === 'copy-code') {
+          return navigator.clipboard.writeText(Backend.team().code).then(() => toast('Team code copied.'), () => toast('The code could not be copied. Select it and copy it yourself.', 'warn'));
+        }
         m.close();
         if (a === 'profile') AccountController.editProfile();
         if (a === 'password') AccountController.changePassword();
         if (a === 'recovery') AccountController.newRecoveryKey();
+        if (a === 'team-code') AccountController.changeTeamCode();
       });
     },
 
@@ -46,19 +50,23 @@
       });
     },
 
-    changePassword() {
-      const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
-      if (Backend.accessCode) return V.modal.form({
-        title: 'Change Access Code', size: 'sm', submitLabel: 'Change Code',
-        intro: 'Tell everyone the new code. Anyone still using the old one cannot sign in after this.',
-        fields: [field('current', 'Current access code', 'current-password'),
-          field('next', 'New access code', 'new-password', { help: `At least ${Backend.minPassword} characters. A few unrelated words work well.`, validate: v => Backend.passwordProblem(v) }),
-          field('confirm', 'Confirm new access code', 'new-password', { validate: (v, d) => (v !== d.next ? 'The two codes are not the same.' : '') })],
+    /** Team owner (Supabase): choose a new team code. */
+    changeTeamCode() {
+      const min = Backend.minTeamCode;
+      V.modal.form({
+        title: 'Change Team Code', size: 'sm', submitLabel: 'Save Code',
+        intro: 'New colleagues join with the new code. People already in the team stay in it.',
+        fields: [{ key: 'code', label: 'New team code', autocomplete: 'off', required: true, full: true, help: `At least ${min} characters. Anyone with the code can join and change records, so make it hard to guess.`,
+          validate: v => (v.trim().length < min ? `The team code needs at least ${min} characters.` : '') }],
         async onSubmit(d) {
-          try { await Backend.changePassword(d.current, d.next); } catch (e) { return atField(e); }
-          toast('Access code changed. Older backup files still open with the old code.', 'success', 6000);
+          try { await Backend.setTeamCode(d.code); } catch (e) { return atField(e); }
+          toast(`Team code changed to ${d.code.trim()}.`, 'success', 6000);
         }
       });
+    },
+
+    changePassword() {
+      const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
       V.modal.form({
         title: 'Change Password', size: 'sm', submitLabel: 'Change Password',
         fields: [field('current', 'Current password', 'current-password'),

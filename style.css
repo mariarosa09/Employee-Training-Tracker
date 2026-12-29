@@ -2105,6 +2105,16 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
 .gate-check + .gate-error + .gate-submit { margin-top: 6px; }
 .gate-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin: 12px 4px 0; }
 .gate-after .link-btn { min-height: 36px; }
+/* Log In | Sign Up and Join | Create: two linked screens shown as one switch at the top of the card */
+.gate-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: -6px 0 20px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-3); }
+.gate-switch button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; transition: background .18s var(--ease), color .18s var(--ease); }
+.gate-switch button:hover { color: var(--ink); }
+.gate-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .14); }
+.gate-suggest { min-height: 36px; margin: -4px 4px 10px; }
+.gate-who-am-i { color: var(--muted); font-size: .88rem; align-items: center; }
+/* Account dialog: the team code, set apart so it can be read out or copied */
+.team-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0; }
+.team-code { padding: 8px 14px; border: 1.5px dashed var(--field-border); border-radius: var(--radius-sm); background: var(--surface-2); font-weight: 700; letter-spacing: .06em; word-break: break-all; user-select: all; }
 
 .gate-section { padding-block: 96px; }
 .gate-section:focus { outline: none; }
