@@ -11,13 +11,14 @@
    *  see liveHint in gateController.js). The helper line starts with `hint`. */
   const input = (name, label, type, auto, hint = '', live = '') => `<div class="gate-field"><label for="g_${name}">${label}</label>
       <div class="gate-input"><input id="g_${name}" name="${name}" type="${type}" autocomplete="${auto}" ${type === 'text' ? '' : 'autocapitalize="off" spellcheck="false" '}${auto === 'one-time-code' ? 'inputmode="numeric" ' : ''}${live ? `data-live="${live}" ` : ''}aria-required="true" aria-describedby="${hint || live ? `h_${name} ` : ''}gateError">
-        ${type === 'password' ? `<button type="button" class="icon-btn" data-reveal="g_${name}" aria-label="Show ${label.toLowerCase()}" aria-pressed="false">${icon('eye')}</button>` : ''}</div>
+        ${type === 'password' ? `<button type="button" class="icon-btn" data-reveal="g_${name}" data-label="${label.toLowerCase()}" aria-label="Show ${label.toLowerCase()}">${icon('eye')}</button>` : ''}</div>
       ${hint || live ? `<p class="gate-hint" id="h_${name}"${hint ? '' : ' hidden'}>${hint}</p>` : ''}</div>`;
-  const email = () => input('email', 'Email', 'email', 'username', 'Use your email address, like name@company.com.', 'email');
-  const newPassword = input('password', 'Password', 'password', 'new-password', `At least ${MIN} characters. A few unrelated words work well.`, 'newPassword')
-    + input('confirm', 'Confirm password', 'password', 'new-password', 'Type the same password again.', 'confirm');
+  // Helper lines stay empty until the person starts typing (see liveHint in gateController.js).
+  const email = () => input('email', 'Email', 'email', 'username', '', 'email');
+  const newPassword = input('password', 'Password', 'password', 'new-password', '', 'newPassword')
+    + input('confirm', 'Confirm password', 'password', 'new-password', '', 'confirm');
   /** The 6-digit code Supabase emails for confirming an account, resetting a password or changing the email. */
-  const otp = () => input('code', '6-digit code', 'text', 'one-time-code', 'The 6 digits from the email.', 'otp');
+  const otp = () => input('code', '6-digit code', 'text', 'one-time-code', '', 'otp');
 
   /** The white card with the form of one screen. */
   const card = (mode, title, text, fields, submit, after = '', top = '') => `<form class="gate-card" data-gate="${mode}" novalidate>
@@ -109,7 +110,7 @@
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
-      : '<label class="gate-check"><input type="checkbox" name="samples" checked><span>Start with sample records</span></label>';
+      : ''; // a new account starts empty; sample records can be added later under Data & sample records
     return page(card('signUp', 'Create Your Account', 'It takes one step. You get a recovery key next.',
       input('name', 'Full name', 'text', 'name') + email() + newPassword + start, 'Create Account'), 'Create Account');
   }
@@ -127,14 +128,13 @@
     return `<p class="gate-after gate-who-am-i">${a ? `Logged in as ${esc(a.email)}.` : ''}<button type="button" class="link-btn" data-new-account>Use a different account</button></p>`;
   };
   const joinTeam = () => page(card('joinTeam', 'Join Your Team', 'Step 2 of 2. Enter the team code you were given.',
-    input('code', 'Team code', 'text', 'off', 'Capital letters do not matter.', 'teamCode'), 'Join Team', teamAfter(), teamTabs('joinTeam')), 'Join Team');
+    input('code', 'Team code', 'text', 'off', '', 'teamCode'), 'Join Team', teamAfter(), teamTabs('joinTeam')), 'Join Team');
   const createTeam = () => {
     const min = App.models.backend.minTeamCode;
-    return page(card('createTeam', 'Create a Team', 'Step 2 of 2. You become the team owner. Colleagues join with the code you choose here.',
+    return page(card('createTeam', 'Create a Team', `Step 2 of 2. You become the team owner, and the team starts empty. Colleagues join with the code you choose here: at least ${min} characters, hard to guess.`,
       input('team', 'Team name', 'text', 'organization')
-      + input('code', 'Team code', 'text', 'off', `At least ${min} characters. Anyone with this code can join and change records, so make it hard to guess.`, 'teamCode')
-      + `<button type="button" class="link-btn gate-suggest" data-suggest>Suggest a hard-to-guess code</button>`
-      + '<label class="gate-check"><input type="checkbox" name="samples"><span>Start with sample records</span></label>',
+      + input('code', 'Team code', 'text', 'off', '', 'teamCode')
+      + `<button type="button" class="link-btn gate-suggest" data-suggest>Suggest a hard-to-guess code</button>`,
       'Create Team', teamAfter(), teamTabs('createTeam')), 'Create Team');
   };
   const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a 6-digit code to set a new password.',

@@ -180,33 +180,40 @@
   /* ---------- Helper text under a field, updated on every keystroke ---------- */
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const plural = (n, word) => `${n} more ${word}${n === 1 ? '' : 's'}`;
-  /** For each kind of field: (value, form) => [state, text]; state '' (plain), 'ok' or 'warn'. */
+  /** For each kind of field: (value, form) => [state, text]; state '' (plain), 'ok' or 'warn'. An empty field has no helper text. */
   const LIVE = {
-    email: v => !v.trim() ? ['', 'Use your email address, like name@company.com.']
+    email: v => !v.trim() ? ['', '']
       : !v.includes('@') ? ['warn', 'Add the @ and the rest of the address.']
       : !EMAIL.test(v.trim()) ? ['warn', 'Finish the address, like name@company.com.']
       : ['ok', 'Looks right.'],
     newPassword: v => {
       const min = Backend.minPassword;
-      if (!v) return ['', `At least ${min} characters. A few unrelated words work well.`];
+      if (!v) return ['', ''];
       if (v.length < min) return ['warn', `${plural(min - v.length, 'character')} needed.`];
       const bad = Backend.passwordProblem(v);
       return bad ? ['warn', bad] : ['ok', 'Strong enough.'];
     },
     confirm: (v, form) => {
       const p = form.elements.password.value;
-      if (!v) return ['', 'Type the same password again.'];
+      if (!v) return ['', ''];
       if (v === p) return ['ok', 'The passwords match.'];
       return p.startsWith(v) ? ['', 'Keep typing.'] : ['warn', 'This does not match the password above.'];
     },
     password: () => ['', ''], // only the Caps Lock warning, below
-    otp: v => !v ? ['', 'The 6 digits from the email.'] : v.length < 6 ? ['', `${plural(6 - v.length, 'digit')} to go.`] : ['ok', 'Ready.'],
+    otp: v => !v ? ['', ''] : v.length < 6 ? ['', `${plural(6 - v.length, 'digit')} to go.`] : ['ok', 'Ready.'],
     teamCode: v => {
       const min = Backend.minTeamCode || 8, n = v.trim().length;
-      if (!n) return ['', 'Capital letters do not matter.'];
+      if (!n) return ['', ''];
       return n < min ? ['warn', `${plural(min - n, 'character')} needed.`] : ['ok', 'Long enough.'];
     }
   };
+  /** The eye button: shown = the text is visible; the icon then has a slash ("hide"), and the label says so. */
+  function revealPassword(button, shown) {
+    const input = document.getElementById(button.dataset.reveal);
+    input.type = shown ? 'text' : 'password';
+    button.innerHTML = icon(shown ? 'eyeOff' : 'eye');
+    button.setAttribute('aria-label', `${shown ? 'Hide' : 'Show'} ${button.dataset.label || 'password'}`);
+  }
   /** Show [state, text] in the helper line of `input`. */
   const icon = name => V.components.icon(name);
   function setHint(input, [state, text]) {
@@ -222,7 +229,12 @@
     if (kind === 'otp') input.value = input.value.replace(/\D/g, '').slice(0, 6); // pasted "123 456" works too
     setHint(input, LIVE[kind](input.value, input.form));
   }
-  root.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.live) liveHint(e.target); });
+  root.addEventListener('input', e => {
+    const input = e.target;
+    if (!input.dataset) return;
+    input.removeAttribute('aria-invalid'); // the red error outline goes once the person edits the field
+    if (input.dataset.live) liveHint(input);
+  });
   // Caps Lock: a common reason a correct password is refused.
   const capsHint = e => {
     const input = e.target;
@@ -276,18 +288,12 @@
     if (d.action === 'theme') C.router.toggleTheme();
     if ('suggest' in d) {
       const input = document.getElementById('g_code');
-      input.value = suggestCode(); input.type = 'text';
-      const eye = root.querySelector('[data-reveal="g_code"]');
-      if (eye) eye.setAttribute('aria-pressed', 'true');
+      input.value = suggestCode(); liveHint(input);
       input.focus(); input.select();
     }
     if ('newAccount' in d) return location.reload(); // every page load starts logged out
     if (d.resend) return resendCode(b);
-    if (d.reveal) {
-      const input = document.getElementById(d.reveal), reveal = input.type === 'password';
-      input.type = reveal ? 'text' : 'password';
-      b.setAttribute('aria-pressed', String(reveal));
-    }
+    if (d.reveal) revealPassword(b, document.getElementById(d.reveal).type === 'password');
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (d.goto) {
       const s = document.getElementById(d.goto);

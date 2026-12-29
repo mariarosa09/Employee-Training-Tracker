@@ -237,6 +237,8 @@
         if (w) { w.classList.add('invalid'); const c = w.querySelector('input:not([type=hidden]),.cselect-btn,select,textarea'); if (c) c.focus(); }
       }
     };
+    // The red error outline goes once the person edits that field.
+    formEl.addEventListener('input', e => { const w = e.target.closest && e.target.closest('.field.invalid'); if (w) w.classList.remove('invalid'); });
     let busy = false;
     const submit = async () => {
       if (busy) return;

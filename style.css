@@ -86,6 +86,7 @@
   --danger-fill: #dc2626;
   --danger-hover: #b91c1c;
   --danger-soft: #fef2f2;
+  --danger-ring: rgba(220, 38, 38, .22);  /* focus glow of a field with an error */
   --danger-line: #fecaca;
   --warn: #92400e;
 
@@ -164,6 +165,7 @@
     --danger-fill: #dc2626;
     --danger-hover: #fca5a5;
     --danger-soft: rgba(248, 113, 113, .12);
+    --danger-ring: rgba(248, 113, 113, .35);
     --danger-line: rgba(248, 113, 113, .4);
     --warn: #fbbf24;
 
@@ -1174,6 +1176,7 @@ input[type=date]:invalid, input[type=time]:invalid { box-shadow: none; }
 .dpick-btn .ico { width: 18px; height: 18px; }
 .dpick.open input { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-ring); }
 .field.invalid .dpick input { border-color: var(--danger); }
+.field.invalid input:focus, .field.invalid select:focus, .field.invalid textarea:focus, .field.invalid .cselect-btn:focus-visible { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-ring); }
 
 .dp-pop {
   position: fixed; z-index: 1000; width: 300px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
@@ -2091,7 +2094,8 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
 .gate-input:has(.icon-btn) input { padding-right: 54px; }
 .gate-input input:hover { border-color: var(--field-hover); }
 .gate-input input:focus-visible { outline: 3px solid var(--accent-ring); outline-offset: 1px; border-color: var(--accent); }
-.gate-input input[aria-invalid="true"] { border: 2px solid var(--danger); }
+.gate-input input[aria-invalid="true"], .gate-input input[aria-invalid="true"]:hover { border: 2px solid var(--danger); }
+.gate-input input[aria-invalid="true"]:focus-visible { border-color: var(--danger); outline-color: var(--danger-ring); } /* an error stays red while it has focus */
 .gate-input .icon-btn { position: absolute; right: 3px; top: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); }
 .gate-input .icon-btn:hover, .gate-input .icon-btn[aria-pressed="true"] { color: var(--accent-strong); background: none; } /* the eye sits inside the field: colour only, no tile */
 .gate-hint { margin: 5px 4px 0; font-size: .86rem; color: var(--muted); }

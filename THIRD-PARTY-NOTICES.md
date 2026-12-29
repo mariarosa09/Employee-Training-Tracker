@@ -4,15 +4,15 @@ This app includes the following work by others.
 
 ## Outfit font
 
-Files: `assets/fonts/outfit-latin.woff2`, `assets/fonts/outfit-latin-ext.woff2`
+Files: `public/assets/fonts/outfit-latin.woff2`, `public/assets/fonts/outfit-latin-ext.woff2`
 
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts).
-SIL Open Font License 1.1. Full text: `assets/fonts/OFL.txt`.
+SIL Open Font License 1.1. Full text: `public/assets/fonts/OFL.txt`.
 
 ## Sample employee photos
 
 Files: `js/models/samplePhotos.js` (the source address of each photo is listed there),
-and `assets/welcome.webp` (https://images.unsplash.com/photo-1552664730-d307ca884978)
+and `public/assets/welcome.webp` (https://images.unsplash.com/photo-1552664730-d307ca884978)
 
 Photos from Unsplash, used under the Unsplash License (https://unsplash.com/license).
 The people shown are not connected to the sample names or records, and do not endorse this app.
