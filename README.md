@@ -32,9 +32,50 @@ In VS Code, **Run > Start Debugging** does the same and opens Chrome.
 
 1. Create a project at supabase.com.
 2. **SQL Editor**: run the two files in [supabase/migrations](supabase/migrations) once each, in order: `20261229000000_init.sql`, then `20261229010000_team_codes.sql`.
-3. **Authentication > URL Configuration**: set the Site URL to your website address, and add it (plus `http://127.0.0.1:5173` for development) under Redirect URLs. Password reset and email confirmation links go there.
-4. Copy `.env.example` to `.env` (already done once) and fill in the Project URL and the anon / publishable key from **Project Settings > API**.
-5. Restart `npm run dev`.
+3. **Authentication > URL Configuration**: set the Site URL to your website address, and add it (plus `http://127.0.0.1:5173/**` for development) under Redirect URLs.
+4. Switch the emails to 6-digit codes (next section).
+5. Copy `.env.example` to `.env` (already done once) and fill in the Project URL and the anon / publishable key from **Project Settings > API**.
+6. Restart `npm run dev`.
+
+### Email Codes (6 Digits)
+
+The app asks for a 6-digit code instead of a link when someone confirms a new account, resets a forgotten password, or changes their email. Supabase sends links until you change its email templates:
+
+1. **Authentication > Sign In / Providers > Email**:
+   - **Confirm email**: on.
+   - **Secure email change**: off. (When on, Supabase sends a code to the old address as well, and the change needs both.)
+   - **Email OTP Length**: `6`. **Email OTP Expiration**: `3600` seconds (1 hour) or less.
+2. **Authentication > Emails > Templates**: replace the message of these three templates. `{{ .Token }}` is where Supabase puts the code.
+
+   **Confirm signup**, subject `Your Plant Construction confirmation code`:
+
+   ```html
+   <h2>Confirm your email</h2>
+   <p>Enter this code in the Training Record and Resume Tracker to confirm your account:</p>
+   <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+   <p>The code works for one hour. If you did not create an account, ignore this email.</p>
+   ```
+
+   **Reset password**, subject `Your Plant Construction password reset code`:
+
+   ```html
+   <h2>Reset your password</h2>
+   <p>Enter this code in the Training Record and Resume Tracker, together with your new password:</p>
+   <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+   <p>The code works for one hour. If you did not ask to reset your password, ignore this email; your password stays the same.</p>
+   ```
+
+   **Change email address**, subject `Confirm your new email address`:
+
+   ```html
+   <h2>Confirm your new email</h2>
+   <p>Enter this code in the Training Record and Resume Tracker (Account) to log in with {{ .NewEmail }} from now on:</p>
+   <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+   <p>The code works for one hour. If you did not ask for this, ignore this email; nothing changes.</p>
+   ```
+
+3. **Authentication > Emails > SMTP Settings**: Supabase's own sender only delivers a few emails an hour, to addresses of your project's team members. For real use, connect an email service (for example Resend, Brevo, SendGrid or your company's mail server).
+4. **Authentication > Rate Limits**: the defaults allow one code per address per minute; the app's "Send a new code" button waits 60 seconds to match.
 
 ### Teams and Team Codes
 
@@ -56,7 +97,6 @@ update public.workspace_members set role = 'viewer' where user_id = (select id f
 Things to decide in Supabase:
 
 - **Who may create an account.** Anyone who finds the site can sign up, but without your team code they can only create a team of their own and never see yours. To stop new accounts entirely, turn off **Authentication > Sign In / Providers > Allow new users to sign up** after your colleagues have joined.
-- **Email confirmation** is on by default. Supabase's built-in email sender is limited to a few messages an hour; add your own SMTP server under **Authentication > Emails** for real use.
 
 Never put the `service_role` / secret key in `.env` or anywhere in this project: every `VITE_` value ends up in the public website.
 

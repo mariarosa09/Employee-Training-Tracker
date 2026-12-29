@@ -7,11 +7,17 @@
   /** True when records are kept in Supabase (see src/backend/supabase.ts) instead of this browser. */
   const cloud = () => !!App.models.backend.cloud;
 
-  const input = (name, label, type, auto, hint = '') => `<div class="gate-field"><label for="g_${name}">${label}</label>
-      <div class="gate-input"><input id="g_${name}" name="${name}" type="${type}" autocomplete="${auto}" ${type === 'text' ? '' : 'autocapitalize="off" spellcheck="false" '}aria-required="true" aria-describedby="${hint ? `h_${name} ` : ''}gateError">
+  /** One labelled field. live: which helper text follows the typing (email, newPassword, confirm, password, otp, teamCode;
+   *  see liveHint in gateController.js). The helper line starts with `hint`. */
+  const input = (name, label, type, auto, hint = '', live = '') => `<div class="gate-field"><label for="g_${name}">${label}</label>
+      <div class="gate-input"><input id="g_${name}" name="${name}" type="${type}" autocomplete="${auto}" ${type === 'text' ? '' : 'autocapitalize="off" spellcheck="false" '}${auto === 'one-time-code' ? 'inputmode="numeric" ' : ''}${live ? `data-live="${live}" ` : ''}aria-required="true" aria-describedby="${hint || live ? `h_${name} ` : ''}gateError">
         ${type === 'password' ? `<button type="button" class="icon-btn" data-reveal="g_${name}" aria-label="Show ${label.toLowerCase()}" aria-pressed="false">${icon('eye')}</button>` : ''}</div>
-      ${hint ? `<p class="gate-hint" id="h_${name}">${hint}</p>` : ''}</div>`;
-  const newPassword = input('password', 'Password', 'password', 'new-password', `At least ${MIN} characters. A few unrelated words work well.`) + input('confirm', 'Confirm password', 'password', 'new-password');
+      ${hint || live ? `<p class="gate-hint" id="h_${name}"${hint ? '' : ' hidden'}>${hint}</p>` : ''}</div>`;
+  const email = () => input('email', 'Email', 'email', 'username', 'Use your email address, like name@company.com.', 'email');
+  const newPassword = input('password', 'Password', 'password', 'new-password', `At least ${MIN} characters. A few unrelated words work well.`, 'newPassword')
+    + input('confirm', 'Confirm password', 'password', 'new-password', 'Type the same password again.', 'confirm');
+  /** The 6-digit code Supabase emails for confirming an account, resetting a password or changing the email. */
+  const otp = () => input('code', '6-digit code', 'text', 'one-time-code', 'The 6 digits from the email.', 'otp');
 
   /** The white card with the form of one screen. */
   const card = (mode, title, text, fields, submit, after = '', top = '') => `<form class="gate-card" data-gate="${mode}" novalidate>
@@ -99,20 +105,20 @@
   function signUp(vm) {
     if (cloud()) {
       return page(card('signUp', 'Create Your Account', 'Step 1 of 2. Next, you join your team with its code, or create a team.',
-        input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
+        input('name', 'Full name', 'text', 'name') + email() + newPassword, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
       : '<label class="gate-check"><input type="checkbox" name="samples" checked><span>Start with sample records</span></label>';
     return page(card('signUp', 'Create Your Account', 'It takes one step. You get a recovery key next.',
-      input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword + start, 'Create Account'), 'Create Account');
+      input('name', 'Full name', 'text', 'name') + email() + newPassword + start, 'Create Account'), 'Create Account');
   }
 
   /** vm: { needsEmail, note } */
   const signIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || (cloud() ? 'Log in to open your team\'s training records.' : 'Sign in to open your training records.')),
-    (vm.needsEmail ? input('email', 'Email', 'email', 'username') : '') + input('password', 'Password', 'password', 'current-password'), cloud() ? 'Log In' : 'Sign In',
-    '<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button></p>'
-    + (cloud() ? alt('Don\'t have an account?', 'signUp', 'Create account') : '')), cloud() ? 'Log In' : 'Sign In');
+    (vm.needsEmail ? email() : '') + input('password', 'Password', 'password', 'current-password', '', 'password')
+    + '<p class="gate-forgot"><button type="button" class="link-btn" data-show="reset">Forgot password?</button></p>', cloud() ? 'Log In' : 'Sign In',
+    (cloud() ? alt('Don\'t have an account?', 'signUp', 'Create account') : '')), cloud() ? 'Log In' : 'Sign In');
 
   /* Step 2 (Supabase): join a team with its code, or create one and choose the code. */
   const teamTabs = on => tabs('Join or create a team', [['joinTeam', 'Join a Team'], ['createTeam', 'Create a Team']], on);
@@ -120,20 +126,26 @@
     const a = App.models.backend.account();
     return `<p class="gate-after gate-who-am-i">${a ? `Logged in as ${esc(a.email)}.` : ''}<button type="button" class="link-btn" data-new-account>Use a different account</button></p>`;
   };
-  const joinTeam = () => page(card('joinTeam', 'Join Your Team', 'Step 2 of 2. Enter the team code you were given. Capital letters do not matter.',
-    input('code', 'Team code', 'text', 'off'), 'Join Team', teamAfter(), teamTabs('joinTeam')), 'Join Team');
+  const joinTeam = () => page(card('joinTeam', 'Join Your Team', 'Step 2 of 2. Enter the team code you were given.',
+    input('code', 'Team code', 'text', 'off', 'Capital letters do not matter.', 'teamCode'), 'Join Team', teamAfter(), teamTabs('joinTeam')), 'Join Team');
   const createTeam = () => {
     const min = App.models.backend.minTeamCode;
     return page(card('createTeam', 'Create a Team', 'Step 2 of 2. You become the team owner. Colleagues join with the code you choose here.',
       input('team', 'Team name', 'text', 'organization')
-      + input('code', 'Team code', 'text', 'off', `At least ${min} characters. Anyone with this code can join and change records, so make it hard to guess.`)
+      + input('code', 'Team code', 'text', 'off', `At least ${min} characters. Anyone with this code can join and change records, so make it hard to guess.`, 'teamCode')
       + `<button type="button" class="link-btn gate-suggest" data-suggest>Suggest a hard-to-guess code</button>`
       + '<label class="gate-check"><input type="checkbox" name="samples"><span>Start with sample records</span></label>',
       'Create Team', teamAfter(), teamTabs('createTeam')), 'Create Team');
   };
-  const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a link to choose a new password.',
-    input('email', 'Email', 'email', 'username'), 'Send Reset Link',
+  const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a 6-digit code to set a new password.',
+    email(), 'Send Code',
     `<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to ${cloud() ? 'log in' : 'sign in'}</button></p>`), 'Reset Password');
+  /* 6-digit codes from Supabase. vm: { email, note } */
+  const resend = kind => `<button type="button" class="link-btn" data-resend="${kind}">Send a new code</button>`;
+  const verifyEmail = vm => page(card('verifyEmail', 'Check Your Email', esc(vm.note || `We sent a 6-digit code to ${vm.email}. Enter it to confirm your account.`),
+    otp(), 'Confirm Email', `<p class="gate-after">${resend('signup')}<button type="button" class="link-btn" data-show="signUp">Use a different email</button></p>`), 'Confirm Email');
+  const resetCode = vm => page(card('resetCode', 'Set a New Password', esc(`We sent a 6-digit code to ${vm.email}. Enter it with your new password.`),
+    otp() + newPassword, 'Set New Password', `<p class="gate-after">${resend('recovery')}<button type="button" class="link-btn" data-show="signIn">Back to log in</button></p>`), 'Set New Password');
   const newPasswordPage = () => page(card('newPassword', 'Choose a New Password', 'Your reset link worked. Choose the password you will sign in with.',
     newPassword, 'Set New Password'), 'Set New Password');
   const reset = () => cloud() ? cloudReset() : localReset();
@@ -142,5 +154,5 @@
     '<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to sign in</button><button type="button" class="link-btn" data-erase>No recovery key? Erase and start over</button></p>'), 'Reset Password');
   const unsupported = text => page(`<div class="gate-card"><h2>Your Records Cannot Be Opened Here</h2><p class="gate-text">${esc(text)}</p></div>`);
 
-  App.views.gate = { signUp, signIn, reset, newPassword: newPasswordPage, joinTeam, createTeam, unsupported, demo, demoStart };
+  App.views.gate = { signUp, signIn, reset, newPassword: newPasswordPage, verifyEmail, resetCode, joinTeam, createTeam, unsupported, demo, demoStart };
 })(window.App);

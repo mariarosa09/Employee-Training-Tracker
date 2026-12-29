@@ -57,13 +57,21 @@ function install(url: string, key: string) {
   function authProblem(e: { message?: string } | null, field = 'password'): Error {
     const m = (e?.message || '').toLowerCase();
     if (m.includes('invalid login')) return new AuthError('That email and password do not match.', 'password');
-    if (m.includes('not confirmed')) return new AuthError('Confirm your email first: open the link we sent you, then log in.', 'email');
+    if (m.includes('not confirmed')) return Object.assign(new AuthError('Confirm your email first with the 6-digit code we sent you.', 'email'), { unconfirmed: true });
     if (m.includes('already registered') || m.includes('already been registered')) return new AuthError('An account with this email already exists. Log in instead.', 'email');
     if (m.includes('signups not allowed') || m.includes('signup is disabled')) return new AuthError('New accounts are turned off for this tracker. Ask the person who manages it.', 'email');
     if (m.includes('password')) return new AuthError(e?.message || 'That password is not accepted.', 'password');
     if (m.includes('rate limit') || m.includes('too many')) return new AuthError('Too many attempts. Wait a minute, then try again.', field);
     if (m.includes('fetch') || m.includes('network')) return offline();
     return new AuthError(e?.message || 'Something went wrong. Try again.', field);
+  }
+  /** A 6-digit code that Supabase refused. */
+  function codeProblem(e: { message?: string } | null): Error {
+    const m = (e?.message || '').toLowerCase();
+    if (m.includes('expired') || m.includes('invalid') || m.includes('not found')) return new AuthError('That code is wrong or has expired. Check the newest email, or send a new code.', 'code');
+    if (m.includes('rate limit') || m.includes('too many')) return new AuthError('Too many attempts. Wait a minute, then try again.', 'code');
+    if (m.includes('fetch') || m.includes('network')) return offline();
+    return new AuthError(e?.message || 'That code did not work. Try again.', 'code');
   }
   /** Messages raised by the team functions in the database, shown at the code field. */
   function teamProblem(e: { message?: string } | null, field = 'code'): Error {
@@ -143,7 +151,35 @@ function install(url: string, key: string) {
       if (error) throw authProblem(error);
       user = data.user; password = pw;
     },
-    /** Send a reset link. It must be opened in this browser (it carries a one-time code made here). */
+    /** Confirm a new account with the 6-digit code from the sign-up email. */
+    async verifySignup(email: string, token: string, pw: string) {
+      let res = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      if (res.error) { const again = await sb.auth.verifyOtp({ email, token, type: 'signup' }); if (!again.error) res = again; }
+      if (res.error || !res.data.user) throw codeProblem(res.error);
+      user = res.data.user; password = pw;
+    },
+    /** Forgotten password: check the 6-digit code from the reset email, then set the new password. */
+    async resetWithCode(email: string, token: string, pw: string) {
+      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'recovery' });
+      if (error || !data.user) throw codeProblem(error);
+      const res = await sb.auth.updateUser({ password: pw });
+      if (res.error) throw authProblem(res.error);
+      user = res.data.user; password = pw;
+    },
+    /** Send another code: kind 'signup', 'recovery' (forgotten password) or 'email_change'. */
+    async resendCode(kind: 'signup' | 'recovery' | 'email_change', email: string) {
+      const { error } = kind === 'recovery'
+        ? await sb.auth.resetPasswordForEmail(email, { redirectTo: home() + '?reset=1' })
+        : await sb.auth.resend({ type: kind, email });
+      if (error) throw authProblem(error, 'code');
+    },
+    /** Confirm a new email address with the 6-digit code sent to it (see updateAccount). */
+    async verifyEmailChange(email: string, token: string) {
+      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email_change' });
+      if (error || !data.user) throw codeProblem(error);
+      user = data.user;
+    },
+    /** Forgotten password: email a 6-digit code (and, with older email templates, a link). */
     async sendReset(email: string) {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: home() + '?reset=1' });
       if (error) throw authProblem(error, 'email');
@@ -154,11 +190,13 @@ function install(url: string, key: string) {
       if (error) throw authProblem(error);
       user = data.user; password = pw;
     },
+    /** Save the name; a new email waits for the 6-digit code Supabase sends to it ({ emailPending: true }). */
     async updateAccount({ name, email }: { name: string; email: string }) {
-      const change = email && user && email.toLowerCase() !== (user.email || '').toLowerCase();
+      const change = !!(email && user && email.toLowerCase() !== (user.email || '').toLowerCase());
       const { data, error } = await sb.auth.updateUser({ data: { name }, ...(change ? { email } : {}) });
       if (error) throw authProblem(error, change ? 'email' : 'name');
       user = data.user;
+      return { emailPending: change && (data.user?.email || '').toLowerCase() !== email.toLowerCase() };
     },
     async changePassword(current: string, next: string) {
       const { error } = await sb.auth.signInWithPassword({ email: user?.email || '', password: current });

@@ -42,10 +42,27 @@
         fields: [{ key: 'name', label: 'Full name', autocomplete: 'name', required: true, full: true },
           { key: 'email', label: 'Email', type: 'email', autocomplete: 'username', required: true, full: true, help: 'You sign in with this email from now on.' }],
         async onSubmit(d) {
-          await Backend.updateAccount({ name: d.name, email: d.email });
+          const result = await Backend.updateAccount({ name: d.name, email: d.email });
           Backend.tell('account');
           AccountController.refresh();
-          toast('Account details saved.');
+          if (result && result.emailPending) setTimeout(() => AccountController.confirmEmail(d.email.trim()), 0);
+          else toast('Account details saved.');
+        }
+      });
+    },
+
+    /** Supabase: a new email address counts only after the 6-digit code sent to it. */
+    confirmEmail(email) {
+      V.modal.form({
+        title: 'Confirm Your New Email', size: 'sm', submitLabel: 'Confirm Email',
+        intro: `We sent a 6-digit code to <strong>${App.core.utils.esc(email)}</strong>. You log in with the new address after you enter it. Until then, the old one still works.`,
+        fields: [{ key: 'code', label: '6-digit code', autocomplete: 'one-time-code', required: true, full: true, help: 'No email? Check the spam folder, or close this and save the new address again for a new code.',
+          validate: v => (/^\d{6}$/.test(v.replace(/\s/g, '')) ? '' : 'Enter the 6 digits from the email.') }],
+        async onSubmit(d) {
+          try { await Backend.verifyEmailChange(email, d.code.replace(/\s/g, '')); } catch (e) { return atField(e); }
+          Backend.tell('account');
+          AccountController.refresh();
+          toast(`You now log in with ${email}.`, 'success', 6000);
         }
       });
     },

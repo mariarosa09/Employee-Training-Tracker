@@ -26,7 +26,7 @@
     <p class="muted small">If you forget it, use “Forgot your password?” on the log-in form to get a reset link by email.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}</div>
     <h3 class="data-h">Where Your Records Are</h3>
-    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records. A new email address takes effect after you confirm it from your inbox.</p>`
+    <p class="muted small">In your organization's Supabase database. Everyone in your team sees the same records. A new email address counts after you enter the 6-digit code we send to it.</p>`
     : `<h3 class="data-h">Password and Recovery</h3>
     <p class="muted small">The recovery key sets a new password if you forget yours.</p>
     <div class="data-actions">${act('password', 'Change password', 'lock')}${act('recovery', 'New recovery key', 'key')}</div>

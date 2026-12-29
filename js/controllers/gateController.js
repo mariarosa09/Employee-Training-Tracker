@@ -1,7 +1,7 @@
 /* Controller: sign up, sign in, reset the password and sign out. */
 (function (App) {
   'use strict';
-  const { $, $$ } = App.core.utils;
+  const { $, $$, esc } = App.core.utils;
   const IDLE_MINUTES = 15, NOTE_KEY = 'etrt.note';
   /** Loading placeholders appear only when the records take longer than this to load. */
   const SLOW_MS = 200;
@@ -103,8 +103,8 @@
         throw e;
       }
       if (Backend.cloud) {
-        // With email confirmation turned on in Supabase, the account opens after the link in the email.
-        if (!Backend.isSignedIn()) return show(V.gate.signIn({ ...status, note: `Almost done: open the link we sent to ${account.email}, then log in here.` }));
+        // With email confirmation turned on in Supabase, the account opens after the 6-digit code from the email.
+        if (!Backend.isSignedIn()) { pending = { email: account.email, password: account.password }; return show(V.gate.verifyEmail({ email: account.email })); }
         return show(V.gate.joinTeam());
       }
       if (!old || old.data) Store.dropOld();
@@ -114,14 +114,22 @@
       if (old && old.unreadable) toast('Older records in this browser could not be read, so they were left as they are.', 'warn', 8000);
     },
     async signIn(form) {
-      await Backend.signIn({ email: form.elements.email && email(form), password: required(form, 'password', 'Enter your password.') });
+      const address = form.elements.email && email(form), password = required(form, 'password', 'Enter your password.');
+      try { await Backend.signIn({ email: address, password }); } catch (e) {
+        if (!e.unconfirmed) throw e;
+        // Signed up but never entered the code: send a fresh one and ask for it.
+        pending = { email: address, password };
+        try { await Backend.resendCode('signup', address); } catch (_) { /* the old code may still work */ }
+        return show(V.gate.verifyEmail({ email: address, note: `Your email is not confirmed yet. We sent a new 6-digit code to ${address}.` }));
+      }
       await afterLogIn();
     },
     async reset(form) {
       if (Backend.cloud) {
         const address = email(form);
         await Backend.sendReset(address);
-        return show(V.gate.signIn({ ...status, note: `If an account uses ${address}, a reset link is on its way. Open it in this browser.` }));
+        pending = { email: address };
+        return show(V.gate.resetCode({ email: address }));
       }
       const key = required(form, 'key', 'Enter your recovery key.'), password = newPassword(form);
       await Backend.resetPassword({ key, password });
@@ -129,6 +137,101 @@
       toast('Your new password is set. The recovery key still works.', 'success', 6000);
     }
   };
+
+  /* ---------- 6-digit codes from Supabase (confirm account, reset password) ---------- */
+  /** { email, password } of the person who is waiting for a code. */
+  let pending = null;
+  const sixDigits = form => {
+    const v = form.elements.code.value.replace(/\D/g, '');
+    if (v.length !== 6) throw problem('code', 'Enter the 6 digits from the email.');
+    return v;
+  };
+  actions.verifyEmail = async form => {
+    if (!pending) return show(V.gate.signIn(status));
+    await Backend.verifySignup(pending.email, sixDigits(form), pending.password);
+    pending = null;
+    toast('Your email is confirmed.', 'success');
+    await afterLogIn();
+  };
+  actions.resetCode = async form => {
+    if (!pending) return show(V.gate.reset(status));
+    const code = sixDigits(form), password = newPassword(form);
+    await Backend.resetWithCode(pending.email, code, password);
+    pending = null;
+    toast('Your new password is set.', 'success', 6000);
+    await afterLogIn();
+  };
+  /** "Send a new code": Supabase allows one email a minute, so the button rests for 60 seconds. */
+  async function resendCode(button) {
+    if (!pending || button.disabled) return;
+    button.disabled = true;
+    try {
+      await Backend.resendCode(button.dataset.resend, pending.email);
+      toast(`A new code is on its way to ${pending.email}.`, 'success');
+    } catch (e) {
+      toast(e.message || 'The code could not be sent. Try again in a minute.', 'warn', 6000);
+    }
+    const label = button.textContent;
+    let left = 60;
+    const tick = () => { button.textContent = `New code in ${left} s`; if (left-- <= 0) { clearInterval(timer); button.textContent = label; button.disabled = false; } };
+    const timer = setInterval(tick, 1000); tick();
+  }
+
+  /* ---------- Helper text under a field, updated on every keystroke ---------- */
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const plural = (n, word) => `${n} more ${word}${n === 1 ? '' : 's'}`;
+  /** For each kind of field: (value, form) => [state, text]; state '' (plain), 'ok' or 'warn'. */
+  const LIVE = {
+    email: v => !v.trim() ? ['', 'Use your email address, like name@company.com.']
+      : !v.includes('@') ? ['warn', 'Add the @ and the rest of the address.']
+      : !EMAIL.test(v.trim()) ? ['warn', 'Finish the address, like name@company.com.']
+      : ['ok', 'Looks right.'],
+    newPassword: v => {
+      const min = Backend.minPassword;
+      if (!v) return ['', `At least ${min} characters. A few unrelated words work well.`];
+      if (v.length < min) return ['warn', `${plural(min - v.length, 'character')} needed.`];
+      const bad = Backend.passwordProblem(v);
+      return bad ? ['warn', bad] : ['ok', 'Strong enough.'];
+    },
+    confirm: (v, form) => {
+      const p = form.elements.password.value;
+      if (!v) return ['', 'Type the same password again.'];
+      if (v === p) return ['ok', 'The passwords match.'];
+      return p.startsWith(v) ? ['', 'Keep typing.'] : ['warn', 'This does not match the password above.'];
+    },
+    password: () => ['', ''], // only the Caps Lock warning, below
+    otp: v => !v ? ['', 'The 6 digits from the email.'] : v.length < 6 ? ['', `${plural(6 - v.length, 'digit')} to go.`] : ['ok', 'Ready.'],
+    teamCode: v => {
+      const min = Backend.minTeamCode || 8, n = v.trim().length;
+      if (!n) return ['', 'Capital letters do not matter.'];
+      return n < min ? ['warn', `${plural(min - n, 'character')} needed.`] : ['ok', 'Long enough.'];
+    }
+  };
+  /** Show [state, text] in the helper line of `input`. */
+  const icon = name => V.components.icon(name);
+  function setHint(input, [state, text]) {
+    const hint = document.getElementById('h_' + input.name);
+    if (!hint) return;
+    hint.hidden = !text;
+    hint.className = 'gate-hint' + (state ? ' is-' + state : '');
+    hint.innerHTML = text ? (state ? icon(state === 'ok' ? 'check' : 'info') : '') + `<span>${esc(text)}</span>` : '';
+  }
+  function liveHint(input) {
+    const kind = input.dataset.live;
+    if (!LIVE[kind]) return;
+    if (kind === 'otp') input.value = input.value.replace(/\D/g, '').slice(0, 6); // pasted "123 456" works too
+    setHint(input, LIVE[kind](input.value, input.form));
+  }
+  root.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.live) liveHint(e.target); });
+  // Caps Lock: a common reason a correct password is refused.
+  const capsHint = e => {
+    const input = e.target;
+    if (!input.dataset || !['password', 'newPassword', 'confirm'].includes(input.dataset.live) || !e.getModifierState) return;
+    if (e.getModifierState('CapsLock')) setHint(input, ['warn', 'Caps Lock is on.']);
+    else liveHint(input);
+  };
+  root.addEventListener('keyup', capsHint);
+  root.addEventListener('keydown', capsHint);
 
   /** After a Supabase reset link: choose the new password, then open the records. */
   actions.newPassword = async form => {
@@ -179,6 +282,7 @@
       input.focus(); input.select();
     }
     if ('newAccount' in d) return location.reload(); // every page load starts logged out
+    if (d.resend) return resendCode(b);
     if (d.reveal) {
       const input = document.getElementById(d.reveal), reveal = input.type === 'password';
       input.type = reveal ? 'text' : 'password';
