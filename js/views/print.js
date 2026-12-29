@@ -7,7 +7,7 @@
   const isoDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
   /** One printable cell: app date format, and status values as coloured pills. */
   function cell(v, statusCol) {
-    const tone = statusCol && App.views.pdf && App.views.pdf.toneOf(v);
+    const tone = statusCol && App.core.utils.toneOf(v);
     if (tone) return `<span class="pbadge pb-${tone}">${esc(v)}</span>`;
     const text = isoDate(v) ? fmtDate(v) : (v == null ? '' : String(v));
     return esc(text);
@@ -66,7 +66,8 @@
    * Styled Excel workbook (.xlsx): brand title band, navy header row, zebra rows, coloured statuses.
    * opts: { title, sub }. Same arguments as exportCSV otherwise; a .csv filename becomes .xlsx.
    */
-  function exportExcel(filename, headers, rows, sectioned, opts = {}) {
+  async function exportExcel(filename, headers, rows, sectioned, opts = {}) {
+    await App.loadExports(); // the Excel writer is downloaded after login, or now if it is not there yet
     const appRows = rows.map(r => r.map(v => (isoDate(v) ? fmtDate(v) : v)));
     const X = App.views.xlsx;
     const blocks = sectioned ? X.blocksFromSections(appRows) : [{ kind: 'table', headers, rows: appRows }];

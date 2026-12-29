@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This app includes the following work by others. The website publishes this file as `third-party-notices.txt`.
+This app includes the following work by others, used under the licences below. The website shows this list as a page, `/third-party-notices.html`.
 
 ## Outfit font
 

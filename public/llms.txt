@@ -19,3 +19,4 @@ Records are private to each team: people create their own account with their ema
 - [Tracker (log in)](https://employee-training-tracker-rho.vercel.app/)
 - [Privacy Policy](https://employee-training-tracker-rho.vercel.app/privacy.html)
 - [Terms of Service](https://employee-training-tracker-rho.vercel.app/terms.html)
+- [Third-Party Notices](https://employee-training-tracker-rho.vercel.app/third-party-notices.html)

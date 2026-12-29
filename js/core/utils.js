@@ -164,9 +164,17 @@
   }
   /** Export columns whose values are drawn as coloured status pills. Organization membership stays plain text. */
   const isPillColumn = header => /status|attendance/i.test(header) && !/membership/i.test(header);
+  /* The colour of a status pill (on screen, in print, PDF and Excel), matching the app's .badge-* colours. */
+  const STATUS_TONE = {
+    present: 'green', completed: 'green', active: 'green', regular: 'green', absent: 'red',
+    late: 'amber', ongoing: 'amber', 'on-leave': 'amber', lapsed: 'amber', 'on-hold': 'amber', 'in-progress': 'amber',
+    excused: 'slate', probationary: 'slate', planned: 'slate', upcoming: 'blue', honorary: 'blue',
+    contractual: 'purple', 'part-time': 'purple', cancelled: 'gray', resigned: 'gray', inactive: 'gray', 'not-marked': 'gray'
+  };
+  const toneOf = v => STATUS_TONE[String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')];
 
   App.core.utils = {
-    projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn,
+    projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn, toneOf,
     sortRows, splitSort, LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,

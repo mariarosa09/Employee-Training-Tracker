@@ -71,7 +71,7 @@
   function build({ title, sub, blocks, sheetName }) {
     const tables = blocks.filter(b => b.kind === 'table');
     const ncol = Math.max(2, ...tables.map(t => t.headers.length));
-    const toneOf = App.views.pdf ? App.views.pdf.toneOf : () => null;
+    const toneOf = App.core.utils.toneOf;
     const rowsXml = [], merges = [], widths = new Array(ncol).fill(10);
     let r = 0, filterRef = '', freezeAt = 0;
     const fit = (i, v) => {

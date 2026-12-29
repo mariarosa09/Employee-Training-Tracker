@@ -23,11 +23,8 @@ import '../js/views/datepicker.js';
 import '../js/views/timepicker.js';
 import '../js/views/menu.js';
 import '../js/views/modal.js';
-import '../js/views/xlsx.js';
 import '../js/views/print.js';
-import '../js/views/pdf.js';
-import '../js/views/pdfDocs.js';
-import '../js/views/pdfGraphs.js';
+import './exports'; // PDF and Excel writers: downloaded after login, see the file
 import '../js/views/docPreview.js';
 import '../js/views/homeView.js';
 import '../js/views/profileView.js';

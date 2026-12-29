@@ -18,13 +18,7 @@
     green: ['#15803d', '#dcfce7'], red: ['#b91c1c', '#fee2e2'], amber: ['#92400e', '#fef3c7'], slate: ['#475569', '#e2e8f0'],
     blue: ['#17305e', '#dfe6f1'], purple: ['#7e22ce', '#f3e8ff'], gray: ['#52525b', '#f1f5f9']
   };
-  const STATUS_TONE = {
-    present: 'green', completed: 'green', active: 'green', regular: 'green', absent: 'red',
-    late: 'amber', ongoing: 'amber', 'on-leave': 'amber', lapsed: 'amber', 'on-hold': 'amber', 'in-progress': 'amber',
-    excused: 'slate', probationary: 'slate', planned: 'slate', upcoming: 'blue', honorary: 'blue',
-    contractual: 'purple', 'part-time': 'purple', cancelled: 'gray', resigned: 'gray', inactive: 'gray', 'not-marked': 'gray'
-  };
-  const toneOf = v => STATUS_TONE[String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')];
+  const toneOf = App.core.utils.toneOf;
   const measure = document.createElement('canvas').getContext('2d');
   const widthOf = (s, size, bold) => {
     measure.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial, sans-serif`;

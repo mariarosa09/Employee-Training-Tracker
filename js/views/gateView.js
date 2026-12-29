@@ -30,9 +30,9 @@
       <button type="submit" class="btn btn-primary gate-submit">${submit}</button>${after}</form>`;
 
   const LINKS = [['gateTry', 'Try It'], ['gateSteps', 'How It Works'], ['gateFaq', 'Questions']];
-  const brand = `<div class="gate-brand"><img src="assets/logo.png?v=20261229h" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
+  const brand = `<div class="gate-brand"><img src="assets/logo.png?v=20261229i" width="42" height="42" alt="Plant Construction logo"><span><strong>Plant Construction</strong><span>Training &amp; Resume Tracker</span></span></div>`;
   /** Links to the policies; they open in a new tab so a half-filled form is kept. */
-  const legal = `<nav class="gate-legal" aria-label="Legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></nav>`;
+  const legal = `<nav class="gate-legal" aria-label="Legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a><a href="third-party-notices.html" target="_blank" rel="noopener">Third-Party Notices</a></nav>`;
   /** Required on Create account: the person confirms their age and accepts the terms (no birth date is asked for or kept). */
   const consent = `<label class="gate-check gate-consent"><input type="checkbox" name="consent" aria-required="true"><span>I am 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>`;
 
@@ -40,7 +40,7 @@
       <nav class="gate-links" aria-label="On this page">${LINKS.map(([id, label]) => `<button type="button" data-goto="${id}">${label}</button>`).join('')}</nav>
       <button type="button" class="icon-btn theme-toggle" data-action="theme">${icon('moon', 'ico-moon')}${icon('sun', 'ico-sun')}</button></header>`;
   /** The photo fills the first screen: headline at the bottom left, form on the right. */
-  const hero = side => `<section class="gate-hero"><div class="gate-photo"><img src="assets/welcome.webp" width="2000" height="1333" fetchpriority="high" alt=""></div>
+  const hero = side => `<section class="gate-hero"><div class="gate-photo"><img src="assets/welcome.webp" srcset="assets/welcome-1000.webp 1000w, assets/welcome.webp 2000w" sizes="100vw" width="2000" height="1333" fetchpriority="high" alt=""></div>
       <div class="gate-wrap gate-main"><div class="gate-copy"><h1>Every Training Record in One Place</h1>
         <p>${cloud() ? 'Employee profiles, resumes, attendance and reports, shared with your team. Everyone logs in with their own email.' : 'Employee profiles, resumes, attendance and reports, locked with your password and kept in this browser.'}</p></div>
         ${side}</div></section>`;

@@ -50,7 +50,7 @@
       ${B.cloud ? team() : ''}
       <section class="acct-section"><dl class="acct-list">
         ${row('Delete account', '<span class="muted">You have 30 days to change your mind</span>', ico('delete-account', 'Delete account', 'trash', ' danger'))}</dl></section>
-      <p class="acct-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></p>`;
+      <p class="acct-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a><a href="third-party-notices.html" target="_blank" rel="noopener">Third-Party Notices</a></p>`;
   }
   const foot = `${act('signout', 'Sign out', 'logout', 'btn-ghost')}<button type="button" class="btn btn-primary" data-close>Done</button>`;
 

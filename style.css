@@ -2134,11 +2134,11 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-copy > p { margin: 16px 0 0; max-width: 46ch; font-size: 1.12rem; line-height: 1.55; }
 .gate-copy .sk { --sk: rgba(255, 255, 255, .2); --sk-light: rgba(255, 255, 255, .35); }
 
-.gate-card { padding: 28px 30px; border-radius: 26px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(15, 23, 42, .6); }
+.gate-card { padding: 34px 36px 30px; border-radius: 26px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(15, 23, 42, .6); }
 .gate-card h2 { font-size: 1.65rem; }
-.gate-text { text-wrap: pretty; margin: 4px 0 4px; color: var(--ink-2); }
-.gate-field { margin-top: 12px; }
-.gate-field label { display: block; margin: 0 0 5px 4px; font-weight: 600; font-size: .92rem; }
+.gate-text { text-wrap: pretty; margin: 6px 0 8px; color: var(--ink-2); }
+.gate-field { margin-top: 16px; }
+.gate-field label { display: block; margin: 0 0 6px; font-weight: 600; font-size: .92rem; }
 .gate-input { position: relative; }
 .gate-input input { width: 100%; height: 48px; padding: 0 18px; border: 1px solid var(--field-border); border-radius: 16px; background: var(--field-bg); color: var(--ink); font: inherit; font-size: 1rem; }
 .gate-input:has(.icon-btn) input { padding-right: 54px; }
@@ -2148,14 +2148,14 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-input input[aria-invalid="true"]:focus-visible { border-color: var(--danger); outline-color: var(--danger-ring); } /* an error stays red while it has focus */
 .gate-input .icon-btn { position: absolute; right: 3px; top: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); }
 .gate-input .icon-btn:hover, .gate-input .icon-btn[aria-pressed="true"] { color: var(--accent-strong); background: none; } /* the eye sits inside the field: colour only, no tile */
-.gate-hint { margin: 5px 4px 0; font-size: .86rem; color: var(--muted); }
+.gate-hint { margin: 6px 0 0; font-size: .86rem; color: var(--muted); }
 /* Helper text that follows the typing: check = done, info = still needs something (icon + words, never colour alone) */
 .gate-hint { display: flex; align-items: flex-start; gap: 6px; }
 .gate-hint .ico { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .gate-hint.is-ok { color: var(--st-green); }
 .gate-hint.is-warn { color: var(--warn); }
 /* "Forgot password?" sits under the password field, on the right */
-.gate-forgot { display: flex; justify-content: flex-end; margin: -6px 2px -14px; }
+.gate-forgot { display: flex; justify-content: flex-end; margin: -2px 0 -12px; }
 .gate-forgot .link-btn { min-height: 44px; font-size: .86rem; } /* small text, full-size tap area */
 .gate-card .link-btn:disabled { color: var(--muted); font-weight: 500; cursor: not-allowed; } /* "New code in 42 s" */
 /* The 6-digit code: one box per digit. The real input lies invisibly over the boxes and takes the typing,
@@ -2182,13 +2182,13 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-card .gate-check { margin-top: 6px; }
 .gate-keep { display: flex; gap: 10px; margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); }
 .gate-keep .ico { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--accent-strong); }
-.gate-error { margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--danger-soft); color: var(--st-red); font-weight: 600; }
-.gate-submit { width: 100%; height: 50px; margin-top: 16px; border-radius: 16px; font-size: 1rem; }
-.gate-check + .gate-error + .gate-submit { margin-top: 6px; }
-.gate-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin: 12px 4px 0; }
+.gate-error { margin: 16px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--danger-soft); color: var(--st-red); font-weight: 600; }
+.gate-submit { width: 100%; height: 50px; margin-top: 22px; border-radius: 16px; font-size: 1rem; }
+.gate-check + .gate-error + .gate-submit { margin-top: 16px; }
+.gate-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin: 12px 0 0; }
 .gate-after .link-btn { min-height: 36px; }
 /* Log-in card: the way to create an account sits below, set apart by a line */
-.gate-alt { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); }
+.gate-alt { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); }
 .gate-alt .link-btn { min-height: 36px; }
 /* Join | Create: two linked screens shown as one switch at the top of the card */
 .gate-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: -6px 0 20px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-3); }
@@ -2277,17 +2277,18 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 @media (min-width: 901px) and (max-height: 800px) {
   .gate-nav { top: 10px; padding-block: 5px; }
   .gate-main { padding: 78px 0 20px; }
-  .gate-card { padding-block: 14px; }
-  .gate-card h2 { font-size: 1.4rem; }
-  .gate-text { margin: 0; }
-  .gate-field { margin-top: 7px; }
-  .gate-field label { margin-bottom: 2px; }
+  .gate-card { padding-block: 24px 20px; }
+  .gate-card h2 { font-size: 1.45rem; }
+  .gate-text { margin: 4px 0 2px; }
+  .gate-field { margin-top: 10px; }
+  .gate-field label { margin-bottom: 4px; }
   .gate-input input { height: 46px; }
   .gate-input .icon-btn { top: 1px; }
   .gate-hint { margin-top: 2px; }
-  .gate-card .gate-check { margin-top: 0; }
-  .gate-submit { height: 46px; }
-  .gate-check + .gate-error + .gate-submit { margin-top: 0; }
+  .gate-card .gate-check { margin-top: 4px; }
+  .gate-submit { height: 46px; margin-top: 16px; }
+  .gate-check + .gate-error + .gate-submit { margin-top: 12px; }
+  .gate-alt { margin-top: 16px; padding-top: 12px; }
 }
 @media (max-width: 1099px) {
   .gate-main { gap: 32px; }
@@ -2311,7 +2312,7 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 }
 @media (max-width: 700px) { .gate-links { display: none; } }
 @media (max-width: 640px) {
-  .gate-card { padding: 24px 20px; }
+  .gate-card { padding: 28px 22px 24px; }
   .gate-live { grid-template-columns: minmax(0, 1fr); }
   .gate-try article { padding: 22px 18px; }
   .gate-sheet li { flex-wrap: wrap; }
@@ -2354,7 +2355,7 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-legal a, .acct-legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
 .gate-legal a:hover, .acct-legal a:hover { color: var(--accent-strong); }
 .acct-legal { justify-content: center; margin: 14px 0 -8px; }
-.gate-card .gate-consent { display: flex; align-items: flex-start; margin-top: 14px; font-weight: 500; font-size: .92rem; line-height: 1.45; }
+.gate-card .gate-consent { display: flex; align-items: flex-start; margin-top: 18px; font-weight: 500; font-size: .92rem; line-height: 1.45; }
 .gate-consent input { flex: none; margin-top: 1px; }
 .gate-consent a { font-weight: 650; color: var(--accent-strong); }
 .gate-consent input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }

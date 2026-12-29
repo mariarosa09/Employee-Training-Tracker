@@ -37,6 +37,8 @@ function install(url: string, key: string) {
   const Vault = App.models.vault;
   const AuthError = Local.AuthError;
 
+  /** Signing out a session left from an earlier visit (started by status(); log-ins wait for it). */
+  let leftover: Promise<void> = Promise.resolve();
   const sb = createClient(url, key, {
     auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'etrt.auth' }
   });
@@ -142,6 +144,7 @@ function install(url: string, key: string) {
     unavailable: () => (window.crypto && crypto.subtle ? '' : 'insecure'),
     /** Always the log-in screen, except right after a password reset link (recovering) or email confirmation. */
     async status() {
+      await leftover;
       const q = new URLSearchParams(location.search);
       const code = q.get('code');
       if (code) {
@@ -151,7 +154,10 @@ function install(url: string, key: string) {
         await sb.auth.signOut({ scope: 'local' });
         return { exists: true, needsEmail: true, note: error ? 'That link has expired or was already used. Log in, or ask for a new link.' : 'Your email is confirmed. Log in to continue.' };
       }
-      await sb.auth.signOut({ scope: 'local' }); // every visit starts signed out, like the local vault
+      // Every visit starts signed out, like the local vault. A session left from an earlier visit is revoked on the
+      // server, which can take a network round trip or two, so the log-in form does not wait for it: the next
+      // log-in does (see fresh), and by then it has nearly always finished.
+      leftover = sb.auth.signOut({ scope: 'local' }).then(() => undefined, () => undefined);
       return { exists: true, needsEmail: true };
     },
     isSignedIn: () => !!user,
@@ -163,12 +169,14 @@ function install(url: string, key: string) {
     /** Returns null: Supabase resets passwords by email, so there is no recovery key to show.
      *  When the project asks for email confirmation, the person is not signed in until they confirm. */
     async signUp({ name, email, password: pw }: { name: string; email: string; password: string }) {
+      await leftover;
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name }, emailRedirectTo: home() + '?confirmed=1' } });
       if (error) throw authProblem(error, 'email');
       if (data.session) { user = data.user; password = pw; }
       return null;
     },
     async signIn({ email, password: pw }: { email: string; password: string }) {
+      await leftover;
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) throw authProblem(error);
       user = data.user; password = pw;
@@ -176,6 +184,7 @@ function install(url: string, key: string) {
     },
     /** Confirm a new account with the 6-digit code from the sign-up email. */
     async verifySignup(email: string, token: string, pw: string) {
+      await leftover;
       let res = await sb.auth.verifyOtp({ email, token, type: 'email' });
       if (res.error) { const again = await sb.auth.verifyOtp({ email, token, type: 'signup' }); if (!again.error) res = again; }
       if (res.error || !res.data.user) throw codeProblem(res.error);
@@ -183,6 +192,7 @@ function install(url: string, key: string) {
     },
     /** Forgotten password: check the 6-digit code from the reset email, then set the new password. */
     async resetWithCode(email: string, token: string, pw: string) {
+      await leftover;
       const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'recovery' });
       if (error || !data.user) throw codeProblem(error);
       const res = await sb.auth.updateUser({ password: pw });

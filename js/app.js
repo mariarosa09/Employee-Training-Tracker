@@ -29,5 +29,8 @@
     window.addEventListener('hashchange', router.route);
     if (state.restoreDrafts()) { Store.save(); toast('Your unsaved attendance marks are still here.', 'info', 6000); }
     router.route();
+    // Fetch the PDF and Excel writers once the first page is drawn, so exporting later does not wait.
+    const later = window.requestIdleCallback || (f => setTimeout(f, 1500));
+    later(() => App.loadExports().catch(() => { /* tried again when someone exports */ }));
   });
 })(window.App);

@@ -224,8 +224,8 @@ After changing an environment variable, redeploy so the website picks it up.
 - **Supabase mode:** every table has row level security, so the database itself only shows a team's records to its members, whatever the browser sends. Saves name the version they started from, so two people saving at once cannot overwrite each other unnoticed.
 - **Both modes:** the session ends after 15 minutes without activity and on every page reload. Backups are encrypted with the password. Excel, CSV and PDF exports are not encrypted, so keep them private.
 - **The page:** a strict Content-Security-Policy (no outside scripts, fonts or frames), and headers against framing and content sniffing on Vercel.
-- **Speed:** the sample records and their photos (about 360 KB) load only for the test account, so everyone else downloads less than half the script they did before. The page connects to Supabase while it is still loading, and the login reads the team and the profile picture at the same time.
-- **Third-party code:** the website runs only the Supabase client (MIT licence) and its helper `tslib` (0BSD). `npm audit` reports no known vulnerabilities. The Outfit font (SIL Open Font License), the Unsplash photos and the icons are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the website also publishes at `/third-party-notices.txt`.
+- **Speed:** the log-in page downloads about 330 KB (about 285 KB on phones). The sample records and their photos load only for the test account, and the PDF and Excel writers download in the background after login ([src/exports.ts](src/exports.ts)). Images are sized for how large they are shown. The log-in form appears without waiting for the network, and the login reads the team and the profile picture at the same time.
+- **Third-party code:** the website runs only the Supabase client (MIT licence) and its helper `tslib` (0BSD). `npm audit` reports no known vulnerabilities. The Outfit font (SIL Open Font License), the Unsplash photos and the icons are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the website also publishes at `/third-party-notices.html`.
 - The sample people are fictional; their photos are from Unsplash.
 
 ### Privacy Policy, Terms and Cookies
@@ -239,7 +239,7 @@ After changing an environment variable, redeploy so the website picks it up.
 
 The log-in page carries a description, a link preview image ([public/assets/og-image.png](public/assets/og-image.png)) and structured data that describes the app and repeats its questions and answers, so search engines and AI assistants can describe it correctly. [public/robots.txt](public/robots.txt), [public/sitemap.xml](public/sitemap.xml) and [public/llms.txt](public/llms.txt) point them to the public pages. Team records are behind the login and never reachable by search engines.
 
-If the website address changes, replace `https://employee-training-tracker-rho.vercel.app` in `index.html`, those three files, `privacy.html` and `terms.html`.
+If the website address changes, replace `https://employee-training-tracker-rho.vercel.app` in `index.html`, those three files, `privacy.html`, `terms.html` and `src/notices-page.html`.
 
 ---
 
@@ -254,6 +254,8 @@ If the website address changes, replace `https://employee-training-tracker-rho.v
 | `js/controllers` | Navigation and what happens on each click |
 | `src/main.ts` | Loads the `js/` files in order |
 | `src/samples.ts` | Loads the sample records only when the test account needs them |
+| `src/exports.ts` | Loads the PDF and Excel writers after login |
+| `src/notices-page.html` | The page that `THIRD-PARTY-NOTICES.md` is shown in on the website |
 | `src/backend/supabase.ts` | Supabase storage and teams; replaces `backend.js` when `.env` names a project |
 | `supabase/migrations` | Database tables, access rules, team codes, the test account, profile pictures and account deletion |
 | `supabase/templates` | The three email templates |
