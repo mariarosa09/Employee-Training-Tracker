@@ -49,7 +49,7 @@
         <ul class="gate-legend">${MARKS.map(m => `<li><i class="seg-${m.toLowerCase()}"></i>${m} <strong>${count(m)}</strong></li>`).join('')}${left ? `<li><i class="seg-not-marked"></i>Not marked <strong>${left}</strong></li>` : ''}</ul></article>`;
   }
   const STEPS = () => [
-    cloud() ? ['Sign Up, Then Join Your Team', 'Use your work email, then enter your team code or create a team.'] : ['Create Account', 'Then save the recovery key you are given.'],
+    cloud() ? ['Create Account, Then Join Your Team', 'Use your work email, then enter your team code or create a team.'] : ['Create Account', 'Then save the recovery key you are given.'],
     ['Add Employees', 'Enter their details, resume and certifications.'],
     ['Schedule Courses', 'Set the date, then register employees.'],
     ['Mark Attendance', 'Open a course and mark each person.'],
@@ -57,7 +57,7 @@
   ];
   const CLOUD_FAQ = [
     ['Who can see my records?', 'Only people who joined your team with its team code, each logging in with their own email. Excel, CSV and PDF files you download are not protected, so keep them somewhere private.'],
-    ['How do colleagues join?', 'They choose Sign Up, create their account with their own email, then enter your team code. The team owner finds the code under Account.'],
+    ['How do colleagues join?', 'They choose Create account below the log-in form, sign up with their own email, then enter your team code. The team owner finds the code under Account.'],
     ['What if I forget my password?', 'Choose “Forgot your password?” on the log-in form. We email you a link to set a new one.'],
     ['What if two people change something at once?', 'The second save is stopped and that person sees the newer version, so nobody overwrites someone else without knowing.']
   ];
@@ -92,13 +92,14 @@
   /** Two linked screens shown as one switch: [[screen, label]], the current one pressed. */
   const tabs = (label, items, on) => `<div class="gate-switch" role="group" aria-label="${label}">${items.map(([s, text]) =>
     `<button type="button" data-show="${s}" aria-pressed="${s === on}">${text}</button>`).join('')}</div>`;
-  const authTabs = on => (cloud() ? tabs('Log in or sign up', [['signIn', 'Log In'], ['signUp', 'Sign Up']], on) : '');
+  /** Below the main button: a quiet line that leads to the other screen (create account / log in). */
+  const alt = (text, screen, label) => `<p class="gate-alt">${text} <button type="button" class="link-btn" data-show="${screen}">${label}</button></p>`;
 
   /** vm: { old: { employees, courses } of earlier unencrypted records, or null } */
   function signUp(vm) {
     if (cloud()) {
       return page(card('signUp', 'Create Your Account', 'Step 1 of 2. Next, you join your team with its code, or create a team.',
-        input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword, 'Sign Up', '', authTabs('signUp')), 'Sign Up');
+        input('name', 'Full name', 'text', 'name') + input('email', 'Email', 'email', 'username') + newPassword, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
@@ -110,7 +111,8 @@
   /** vm: { needsEmail, note } */
   const signIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || (cloud() ? 'Log in to open your team\'s training records.' : 'Sign in to open your training records.')),
     (vm.needsEmail ? input('email', 'Email', 'email', 'username') : '') + input('password', 'Password', 'password', 'current-password'), cloud() ? 'Log In' : 'Sign In',
-    '<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button></p>', authTabs('signIn')), cloud() ? 'Log In' : 'Sign In');
+    '<p class="gate-after"><button type="button" class="link-btn" data-show="reset">Forgot your password?</button></p>'
+    + (cloud() ? alt('Don\'t have an account?', 'signUp', 'Create account') : '')), cloud() ? 'Log In' : 'Sign In');
 
   /* Step 2 (Supabase): join a team with its code, or create one and choose the code. */
   const teamTabs = on => tabs('Join or create a team', [['joinTeam', 'Join a Team'], ['createTeam', 'Create a Team']], on);
@@ -131,7 +133,7 @@
   };
   const cloudReset = () => page(card('reset', 'Reset Your Password', 'Enter your email. We send you a link to choose a new password.',
     input('email', 'Email', 'email', 'username'), 'Send Reset Link',
-    '<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to sign in</button></p>'), 'Reset Password');
+    `<p class="gate-after"><button type="button" class="link-btn" data-show="signIn">Back to ${cloud() ? 'log in' : 'sign in'}</button></p>`), 'Reset Password');
   const newPasswordPage = () => page(card('newPassword', 'Choose a New Password', 'Your reset link worked. Choose the password you will sign in with.',
     newPassword, 'Set New Password'), 'Set New Password');
   const reset = () => cloud() ? cloudReset() : localReset();

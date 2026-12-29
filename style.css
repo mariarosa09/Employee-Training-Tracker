@@ -2105,7 +2105,10 @@ button.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor
 .gate-check + .gate-error + .gate-submit { margin-top: 6px; }
 .gate-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin: 12px 4px 0; }
 .gate-after .link-btn { min-height: 36px; }
-/* Log In | Sign Up and Join | Create: two linked screens shown as one switch at the top of the card */
+/* Log-in card: the way to create an account sits below, set apart by a line */
+.gate-alt { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); }
+.gate-alt .link-btn { min-height: 36px; }
+/* Join | Create: two linked screens shown as one switch at the top of the card */
 .gate-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: -6px 0 20px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-3); }
 .gate-switch button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; transition: background .18s var(--ease), color .18s var(--ease); }
 .gate-switch button:hover { color: var(--ink); }

@@ -38,7 +38,7 @@ In VS Code, **Run > Start Debugging** does the same and opens Chrome.
 
 ### Teams and Team Codes
 
-1. Everyone signs up with their own email and password (**Sign Up**), or logs in (**Log In**).
+1. The first screen is the log-in form, with **Forgot your password?** below it and **Create account** for new people, who sign up with their own email and password.
 2. Step 2 asks them to **join a team** by typing its code, or **create a team** and choose its code. Whoever creates a team is its owner; people who join can view and change the records.
 3. The owner finds the code under **Account**, can copy it to share it, and can change it. Changing the code does not remove people who already joined.
 
