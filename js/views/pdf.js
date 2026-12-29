@@ -6,15 +6,15 @@
   const A4 = [595.28, 841.89];
   /* Same palette as the app (style.css tokens). */
   const COLORS = {
-    ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#2563eb',
-    accentStrong: '#1d4ed8', accentSoft: '#eff4ff', head: '#f8fafc', zebra: '#f6f8ff', white: '#ffffff'
+    ink: '#0f172a', ink2: '#334155', muted: '#475569', faint: '#64748b', line: '#e2e8f0', accent: '#1c3a72',
+    accentStrong: '#17305e', accentSoft: '#f0f3f8', head: '#f8fafc', zebra: '#f4f6fa', white: '#ffffff', navy: '#0e2143'
   };
-  /* The app's brand gradient (--brand): deep blue -> blue -> light blue. */
-  const BRAND = ['#1e3a8a', '#1e40af', '#2563eb']; // ends at #2563eb so white text stays at 4.5:1 or better
+  /* The app's brand gradient (--brand), from the Plant Construction navy. White text stays above 11:1. */
+  const BRAND = ['#0a1931', '#0e2143', '#1c3a72'];
   /* Status pills, matching the app's .badge-* colours: [text, background]. */
   const TONES = {
     green: ['#15803d', '#dcfce7'], red: ['#b91c1c', '#fee2e2'], amber: ['#92400e', '#fef3c7'], slate: ['#475569', '#e2e8f0'],
-    blue: ['#1d4ed8', '#dbeafe'], purple: ['#7e22ce', '#f3e8ff'], gray: ['#52525b', '#f1f5f9']
+    blue: ['#17305e', '#dfe6f1'], purple: ['#7e22ce', '#f3e8ff'], gray: ['#52525b', '#f1f5f9']
   };
   const STATUS_TONE = {
     present: 'green', completed: 'green', active: 'green', regular: 'green', absent: 'red',
@@ -100,6 +100,24 @@
    * Create a document. opts: { title, landscape }
    * Coordinates are in points from the top-left corner; y is the current write position.
    */
+  /** The Plant Construction logo for the top of every PDF, read once when the app starts. */
+  let brandLogo = null;
+  (function loadBrand() {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(img, 0, 0);
+        brandLogo = { data: atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), w: cv.width, h: cv.height };
+      } catch (e) { brandLogo = null; }
+    };
+    img.src = 'assets/plant-logo.png';
+  })();
+
   function create(opts = {}) {
     const [W, H] = opts.landscape ? [A4[1], A4[0]] : A4;
     const M = 40;
@@ -110,6 +128,20 @@
     doc.addPage = () => { ops = []; pages.push(ops); doc.y = M; };
     doc.addPage();
     const Y = y => n(H - y);
+    /** Company line at the top of the first page: logo on the left, name on the right. */
+    const brandHeader = () => {
+      const h = 20, top = M - 14;
+      if (brandLogo) {
+        const logo = { ...brandLogo, _name: 'Im' + (images.length + 1) }, w = h * logo.w / logo.h;
+        images.push(logo);
+        ops.push(`q ${n(w)} 0 0 ${n(h)} ${n(M)} ${Y(top + h)} cm /${logo._name} Do Q`);
+      }
+      const right = (str, y, size, bold, color) => doc.text(W - M - widthOf(str, size, bold), y, str, { size, bold, color });
+      right('Plant Construction', top + 8.5, 9, true, COLORS.navy);
+      right('Training Record and Resume Tracker', top + 19, 7.5, false, COLORS.muted);
+      doc.line(M, top + h + 9, W - M, top + h + 9);
+      doc.y = top + h + 26;
+    };
 
     doc.text = (x, y, str, { size = 10, bold = false, color = COLORS.ink } = {}) => {
       ops.push(`BT /${bold ? 'F2' : 'F1'} ${n(size)} Tf ${rgb(color)} rg ${n(x)} ${Y(y)} Td (${pdfString(str)}) Tj ET`);
@@ -380,7 +412,7 @@
       const d = new Date(), p2 = v => String(v).padStart(2, '0');
       // Metadata strings use UTF-16 so any title (dashes, accents) shows correctly in viewers.
       const utf16 = s => '<FEFF' + [...String(s)].map(ch => { const c = ch.codePointAt(0); return c > 0xFFFF ? '003F' : c.toString(16).padStart(4, '0').toUpperCase(); }).join('') + '>';
-      const info = add(`<< /Title ${utf16(doc.title)} /Producer (Employee Training Record and Resume Tracker) /CreationDate (D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}) >>`);
+      const info = add(`<< /Title ${utf16(doc.title)} /Producer (Plant Construction Training Record and Resume Tracker) /CreationDate (D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}) >>`);
       let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
       const offsets = [];
       objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
@@ -391,6 +423,7 @@
       for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xFF;
       return new Blob([bytes], { type: 'application/pdf' });
     };
+    if (opts.brand !== false) brandHeader();
     return doc;
   }
 

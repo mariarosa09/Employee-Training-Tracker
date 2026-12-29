@@ -79,7 +79,7 @@
       });
       $$('[data-theme-label]').forEach(l => { l.textContent = light ? 'Dark theme' : 'Light theme'; });
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = light ? '#1e40af' : '#0f172a';
+      if (meta) meta.content = light ? '#0e2143' : '#08142a';
     },
     toggleTheme() {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';

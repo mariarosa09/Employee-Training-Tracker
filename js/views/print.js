@@ -37,6 +37,7 @@
   function print(title, html, sub = '') {
     const root = $('#printRoot');
     root.innerHTML = `<div class="print-doc">
+      <div class="print-brand"><img src="assets/plant-logo.png" alt="Plant Construction"><span><strong>Plant Construction</strong>Training Record and Resume Tracker</span></div>
       <header class="print-head"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>
       ${html}</div>`;
     document.body.classList.add('printing');
@@ -62,7 +63,7 @@
   }
 
   /**
-   * Styled Excel workbook (.xlsx): brand title band, blue header row, zebra rows, coloured statuses.
+   * Styled Excel workbook (.xlsx): brand title band, navy header row, zebra rows, coloured statuses.
    * opts: { title, sub }. Same arguments as exportCSV otherwise; a .csv filename becomes .xlsx.
    */
   function exportExcel(filename, headers, rows, sectioned, opts = {}) {

@@ -85,7 +85,7 @@
         try { await navigator.clipboard.writeText(key); toast('Recovery key copied.'); } catch (e) { toast('The key could not be copied. Select it and copy it yourself.', 'warn'); }
       });
       $('[data-key-save]', m.el).addEventListener('click', () => V.print.download('training-tracker-recovery-key.txt',
-        `Training Record and Resume Tracker\nRecovery key: ${key}\n\nAnyone who has this key together with your computer or a backup file can open the records. Keep it somewhere safe.\n`, 'text/plain'));
+        `Plant Construction Training Record and Resume Tracker\nRecovery key: ${key}\n\nAnyone who has this key together with your computer or a backup file can open the records. Keep it somewhere safe.\n`, 'text/plain'));
     },
 
     /** Ask for the password of an encrypted backup; done(text) receives its records. */

@@ -108,7 +108,7 @@
 
   /* Avatar colour + initials (deterministic per employee) */
   // Modern SaaS palette; white initials are 5:1+ on every colour (WCAG AA).
-  const AVATAR_COLORS = ['#2563eb', '#0f766e', '#7c3aed', '#c2410c', '#be185d', '#15803d', '#4f46e5', '#0369a1'];
+  const AVATAR_COLORS = ['#1c3a72', '#0f766e', '#7c3aed', '#c2410c', '#be185d', '#15803d', '#4f46e5', '#0369a1'];
   function hashStr(s) { let h = 0; for (const c of str(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
   const colorFor = id => AVATAR_COLORS[hashStr(id) % AVATAR_COLORS.length];
   function initials(name) {

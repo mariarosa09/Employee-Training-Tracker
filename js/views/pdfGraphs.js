@@ -2,7 +2,7 @@
 (function (App) {
   'use strict';
   const { pct, slug } = App.core.utils;
-  const INK = '#0f172a', INK2 = '#334155', MUTED = '#475569', GRID = '#e2e8f0', TRACK = '#eef2f7', MARK = '#2563eb';
+  const INK = '#0f172a', INK2 = '#334155', MUTED = '#475569', GRID = '#e2e8f0', TRACK = '#eef2f7', MARK = '#1c3a72';
   /** Same status colours as the charts on screen (style.css, --ch-*). */
   const COLOR = { present: '#16803d', late: '#f59e0b', excused: '#64748b', absent: '#dc2626', 'not-marked': '#cbd5e1' };
   const colorOf = k => COLOR[slug(k)];

@@ -8,7 +8,7 @@
   /* ---------- Styles (indexes into styles.xml cellXfs) ---------- */
   const TONES = ['green', 'red', 'amber', 'slate', 'blue', 'purple', 'gray'];
   const TONE_FG = ['15803D', 'B91C1C', '92400E', '475569', '1D4ED8', '7E22CE', '52525B'];
-  const TONE_BG = ['DCFCE7', 'FEE2E2', 'FEF3C7', 'E2E8F0', 'DBEAFE', 'F3E8FF', 'F1F5F9'];
+  const TONE_BG = ['DCFCE7', 'FEE2E2', 'FEF3C7', 'E2E8F0', 'DFE6F1', 'F3E8FF', 'F1F5F9'];
   const X = { title: 1, meta: 2, head: 3, body: 4, bodyZ: 5, first: 6, firstZ: 7, section: 8, note: 9, stamp: 10, tone: 11 };
 
   const color = hex => `<color rgb="FF${hex}"/>`;
@@ -23,19 +23,19 @@
       font(16, 'FFFFFF', { b: true }),    // 2 title
       font(10, '475569', { i: true }),    // 3 meta
       font(11, '0F172A', { b: true }),    // 4 first column
-      font(12, '1D4ED8', { b: true }),    // 5 section heading
+      font(12, '17305E', { b: true }),    // 5 section heading
       font(10, '475569'),                 // 6 note
       ...TONE_FG.map(c => font(10, c, { b: true })) // 7.. tones
     ];
     const fills = [
       '<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>',
-      solid('2563EB'),                                                    // 2 header
+      solid('1C3A72'),                                                    // 2 header
       // 3 title band: the app's brand gradient
-      '<fill><gradientFill degree="0"><stop position="0">' + color('1E40AF') + '</stop><stop position="1">' + color('2563EB') + '</stop></gradientFill></fill>',
-      solid('F6F8FF'),                                                    // 4 zebra
+      '<fill><gradientFill degree="0"><stop position="0">' + color('0E2143') + '</stop><stop position="1">' + color('1C3A72') + '</stop></gradientFill></fill>',
+      solid('F4F6FA'),                                                    // 4 zebra
       ...TONE_BG.map(solid)                                               // 5.. tones
     ];
-    const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', `<border>${side('E2E8F0')}<diagonal/></border>`, `<border>${side('1D4ED8')}<diagonal/></border>`];
+    const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', `<border>${side('E2E8F0')}<diagonal/></border>`, `<border>${side('17305E')}<diagonal/></border>`];
     const xf = (f, fill, b, align = '') => `<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" applyFont="1" applyFill="${fill ? 1 : 0}" applyBorder="${b ? 1 : 0}" applyAlignment="1"><alignment ${align}/></xf>`;
     const top = 'vertical="top" wrapText="1"';
     const xfs = [
@@ -91,7 +91,7 @@
     const stamp = 'Generated ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     row(() => cellXml(0, title, X.title) + Array.from({ length: ncol - 2 }, (_, i) => cellXml(i + 1, '', X.title)).join('') + cellXml(ncol - 1, stamp, X.stamp), { ht: 34 });
     merges.push(`A${r}:${colName(ncol - 2)}${r}`);
-    row(() => cellXml(0, `Training Record & Resume Tracker${sub ? '  ·  ' + sub : ''}`, X.meta), { ht: 20 }); mergeRow();
+    row(() => cellXml(0, `Plant Construction  ·  Training Record & Resume Tracker${sub ? '  ·  ' + sub : ''}`, X.meta), { ht: 20 }); mergeRow();
     row(() => '', { ht: 8 });
 
     blocks.forEach(b => {
@@ -118,7 +118,7 @@
     const name = (sheetName || title || 'Sheet1').replace(/[[\]:*?/\\]/g, ' ').slice(0, 31).trim() || 'Sheet1';
     const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheetPr><tabColor rgb="FF2563EB"/><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetPr><tabColor rgb="FFFDB713"/><pageSetUpPr fitToPage="1"/></sheetPr>
 <dimension ref="A1:${colName(ncol - 1)}${r}"/>
 <sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="100">${freezeAt ? `<pane ySplit="${freezeAt}" topLeftCell="A${freezeAt + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${freezeAt + 1}" sqref="A${freezeAt + 1}"/>` : ''}</sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="18"/>
