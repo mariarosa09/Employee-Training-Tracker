@@ -70,6 +70,7 @@
     window.scrollTo(0, 0);
   }
   function enter() {
+    history.replaceState(null, '', location.pathname + location.search + '#/home'); // every log-in opens the Employee Directory
     root.hidden = true; root.innerHTML = ''; appEl.hidden = false;
     watchIdle();
     onOpen();
@@ -82,14 +83,18 @@
   }
   /** Signed in: load the records and open the app as soon as they are ready. */
   async function openRecords() {
+    history.replaceState(null, '', location.pathname + location.search + '#/home');
     const slow = setTimeout(showPlaceholder, SLOW_MS);
     try { Store.open(await Backend.load()); } catch (e) {
       root.hidden = false; appEl.hidden = true;
       throw e;
     } finally { clearTimeout(slow); }
-    // Real accounts keep no fictional sample records; only the shared test account has them.
-    const who = Backend.account();
-    if (!(who && who.test) && App.models.employee.sampleCount() + App.models.course.sampleCount()) {
+    // Only the shared test account has the fictional sample records: it always gets them back if they were
+    // all deleted, and real accounts never keep them.
+    const who = Backend.account(), samples = App.models.employee.sampleCount() + App.models.course.sampleCount();
+    if (who && who.test) {
+      if (!samples) { Store.restoreSamples(); await Store.save(true); }
+    } else if (samples) {
       Store.removeSamples();
       await Store.save(true); // a viewer cannot save; their team keeps the records until an editor opens it
     }
