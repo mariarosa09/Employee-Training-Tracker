@@ -18,7 +18,12 @@
   const newPassword = input('password', 'Password', 'password', 'new-password', '', 'newPassword')
     + input('confirm', 'Confirm password', 'password', 'new-password', '', 'confirm');
   /** The 6-digit code Supabase emails for confirming an account, resetting a password or changing the email. */
-  const otp = () => input('code', '6-digit code', 'text', 'one-time-code', '', 'otp');
+  /* One real input (so pasting and phone autofill of the code keep working) laid over six boxes that show the digits. */
+  const otp = () => `<div class="gate-field"><label for="g_code">6-digit code</label>
+      <div class="otp"><input id="g_code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6"
+        autocapitalize="off" spellcheck="false" data-live="otp" aria-required="true" aria-describedby="h_code gateError">
+        <div class="otp-cells" aria-hidden="true">${'<span></span>'.repeat(6)}</div></div>
+      <p class="gate-hint" id="h_code" hidden></p></div>`;
 
   /** The white card with the form of one screen. */
   const card = (mode, title, text, fields, submit, after = '', top = '') => `<form class="gate-card" data-gate="${mode}" novalidate>
