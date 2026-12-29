@@ -12,6 +12,8 @@
   const button = a => `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
 
   const act = (a, label, ic = '', cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${ic ? icon(ic) : ''}<span>${label}</span></button>`;
+  /** Icon-only button; its name shows beside it on hover and keyboard focus. */
+  const ico = (a, label, ic, cls = '') => `<button type="button" class="icon-btn outline tip tip-left${cls}" data-a="${a}" aria-label="${label}" data-tip="${label}">${icon(ic)}</button>`;
   /** One line of the dialog: what it is, its value, and what can be done with it. */
   const row = (label, value, actions = '') => `<div class="acct-row"><dt>${label}</dt><dd>${value}</dd>${actions ? `<dd class="acct-row-actions">${actions}</dd>` : ''}</div>`;
   const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
@@ -22,28 +24,29 @@
     if (!t) return '';
     const owner = t.role === 'owner';
     const code = t.code
-      ? row('Team code', `<output class="team-code" aria-label="Team code">${esc(t.code)}</output>`, `${act('copy-code', 'Copy')}${owner ? act('team-code', 'Change') : ''}`)
-      : owner ? row('Team code', '<span class="muted">Not set</span>', act('team-code', 'Set code')) : '';
+      ? row('Team code', `<output class="team-code" aria-label="Team code">${esc(t.code)}</output>`, `${ico('copy-code', 'Copy team code', 'copy')}${owner ? ico('team-code', 'Change team code', 'edit') : ''}`)
+      : owner ? row('Team code', '<span class="muted">Not set</span>', ico('team-code', 'Set team code', 'edit')) : '';
     return `<section class="acct-section"><h3 class="acct-h">Team</h3><dl class="acct-list">
       ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`)}${code}</dl></section>`;
   }
 
   function body(a) {
     const B = App.models.backend, fixed = !!(a && a.test); // the shared test account keeps its details
-    const photo = a && !fixed ? `<div class="acct-photo-actions">
-        <label class="btn btn-secondary file-btn">${icon('upload')}<span>${a.photo ? 'Change photo' : 'Upload photo'}</span><input type="file" accept="image/*" data-acct-photo class="visually-hidden-input"></label>
-        ${a.photo ? act('photo-remove', 'Remove', '', 'btn-ghost') : ''}</div>` : '';
+    const tip = a && a.photo ? 'Change photo' : 'Upload photo';
+    const photo = a && !fixed ? `<div class="acct-row-actions">
+        <label class="icon-btn outline tip tip-left file-btn" data-tip="${tip}">${icon('upload')}<input type="file" accept="image/*" data-acct-photo class="visually-hidden-input" aria-label="${tip}"></label>
+        ${a.photo ? ico('photo-remove', 'Remove photo', 'trash', ' danger') : ''}</div>` : '';
     const hero = `<div class="acct-hero">${face(a, 'acct-face-lg')}<div class="acct-who">
-        <strong>${esc(a ? a.name : 'No name yet')}</strong><span>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</span>${photo}</div></div>`;
+        <strong>${esc(a ? a.name : 'No name yet')}</strong><span>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</span></div>${photo}</div>`;
     if (!a) return `${hero}<div class="data-actions">${act('profile', 'Add details', 'edit')}</div>`;
     if (fixed) return `${hero}<p class="acct-note">Shared test account with sample records. Its details cannot be changed.</p>${B.cloud ? team() : ''}`;
     return `${hero}
       <section class="acct-section"><h3 class="acct-h">Profile</h3><dl class="acct-list">
-        ${row('Name', esc(a.name), act('name', 'Edit'))}
-        ${row('Email', esc(a.email), act('email', 'Change'))}</dl></section>
+        ${row('Name', esc(a.name), ico('name', 'Edit name', 'edit'))}
+        ${row('Email', esc(a.email), ico('email', 'Change email', 'mail'))}</dl></section>
       <section class="acct-section"><h3 class="acct-h">Security</h3><dl class="acct-list">
-        ${row('Password', '<span aria-label="Hidden">••••••••</span>', act('password', 'Change'))}
-        ${B.cloud ? '' : row('Recovery key', '<span class="muted">Sets a new password if you forget yours</span>', act('recovery', 'New key'))}</dl></section>
+        ${row('Password', '<span aria-label="Hidden">••••••••</span>', ico('password', 'Change password', 'lock'))}
+        ${B.cloud ? '' : row('Recovery key', '<span class="muted">Sets a new password if you forget yours</span>', ico('recovery', 'New recovery key', 'key'))}</dl></section>
       ${B.cloud ? team() : ''}`;
   }
   const foot = `${act('signout', 'Sign out', 'logout', 'btn-ghost')}<button type="button" class="btn btn-primary" data-close>Done</button>`;

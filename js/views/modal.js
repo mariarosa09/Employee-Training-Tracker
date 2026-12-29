@@ -125,8 +125,10 @@
         break;
       default: {
         const hasList = f.suggestions && f.suggestions.length;
-        control = `<input id="${id}" name="${f.key}" type="${f.type || 'text'}"${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ''} value="${esc(val)}"${ph}${req}${hasList ? ` list="${id}_dl"` : ''}>` +
+        control = `<input id="${id}" name="${f.key}" type="${f.type || 'text'}"${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ''} value="${esc(val)}"${ph}${req}${hasList ? ` list="${id}_dl"` : ''}${f.type === 'password' ? ' autocapitalize="off" spellcheck="false"' : ''}>` +
           (hasList ? `<datalist id="${id}_dl">${f.suggestions.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>` : '');
+        // Passwords get the same show/hide eye as on the log-in screens.
+        if (f.type === 'password') control = `<div class="pw-field">${control}<button type="button" class="icon-btn" data-reveal="${id}" aria-label="Show ${esc(f.label.toLowerCase())}" aria-pressed="false">${icon('eye')}</button></div>`;
       }
     }
     return `<div class="field${f.full ? ' full' : ''}" data-field="${f.key}">
@@ -183,6 +185,15 @@
     });
   }
   function wireFields(form, fields) {
+    form.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-reveal]');
+      if (!b) return;
+      const input = document.getElementById(b.dataset.reveal), shown = input.type === 'password';
+      input.type = shown ? 'text' : 'password';
+      b.innerHTML = icon(shown ? 'eyeOff' : 'eye');
+      b.setAttribute('aria-pressed', String(shown));
+      b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^(Show|Hide)/, shown ? 'Hide' : 'Show'));
+    });
     $$('.photo-field', form).forEach(pf => {
       const hidden = pf.querySelector('input[type=hidden]');
       const prev = pf.querySelector('[data-preview]');
