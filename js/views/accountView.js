@@ -45,7 +45,10 @@
         ${row('Name', esc(a.name), ico('name', 'Edit name', 'edit'))}
         ${row('Email', esc(a.email), ico('email', 'Change email', 'mail'))}</dl></section>
       <section class="acct-section"><h3 class="acct-h">Security</h3><dl class="acct-list">
-        ${row('Password', '<span aria-label="Hidden">••••••••</span>', ico('password', 'Change password', 'lock'))}
+        ${a.google ? row('Google', '<span class="muted">You can log in with Google</span>') : ''}
+        ${a.hasPassword === false
+          ? row('Password', '<span class="muted">Not set</span>', ico('password', 'Set a password', 'lock'))
+          : row('Password', '<span aria-label="Hidden">••••••••</span>', ico('password', 'Change password', 'lock'))}
         ${B.cloud ? '' : row('Recovery key', '<span class="muted">Sets a new password if you forget yours</span>', ico('recovery', 'New recovery key', 'key'))}</dl></section>
       ${B.cloud ? team() : ''}
       <section class="acct-section"><dl class="acct-list">

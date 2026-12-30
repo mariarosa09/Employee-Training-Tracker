@@ -68,6 +68,9 @@
     const first = $('.gate-card input', root);
     if (first && matchMedia('(pointer: fine)').matches) first.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    // "Continue with Google" is drawn hidden until the project is known to have Google turned on.
+    const box = $('[data-google-box]', root);
+    if (box && Backend.googleEnabled) Backend.googleEnabled().then(on => { box.hidden = !on; });
   }
   function enter() {
     history.replaceState(null, '', location.pathname + location.search + '#/home'); // every log-in opens the Employee Directory
@@ -309,6 +312,7 @@
       input.focus(); input.select();
     }
     if ('newAccount' in d) return location.reload(); // every page load starts logged out
+    if ('google' in d) return continueWithGoogle(b);
     if (d.resend) return resendCode(b);
     if (d.reveal) revealPassword(b, document.getElementById(d.reveal).type === 'password');
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -334,6 +338,20 @@
       message: '<p>This permanently deletes the account and every employee, training course and attendance record in this browser.</p><p>If you have a backup file, you can restore it afterwards with the password it was made with.</p>'
     })) { await Backend.erase(); Backend.tell('erased'); reload(); }
   });
+
+  /** Leave for Google's sign-in page. Create account asks for the age and terms box first, like the email form. */
+  async function continueWithGoogle(button) {
+    const form = button.closest('form');
+    showError(form, '');
+    if (form.elements.consent && !form.elements.consent.checked) {
+      return showError(form, 'Confirm that you are 18 or older and agree to the Terms of Service and Privacy Policy.', 'consent');
+    }
+    button.disabled = true; button.classList.add('is-loading');
+    try { await Backend.signInWithGoogle(); } catch (e) {
+      button.disabled = false; button.classList.remove('is-loading');
+      showError(form, e.userMessage || e.message || 'Google could not be reached. Try again.');
+    }
+  }
 
   /* ---------- Staying signed in, other tabs, signing out ---------- */
   let lastActive = Date.now(), lastTold = 0, warned = false;
@@ -384,6 +402,18 @@
       if (why) return show(V.gate.unsupported(why === 'blocked' ? blocked : 'Encryption only works on a secure address. Open the site with https:// at the start of its address.'));
       try { status = await Backend.status(); } catch (e) { return show(V.gate.unsupported(blocked)); }
       if (status.recovering) { delete status.recovering; return show(V.gate.newPassword()); }
+      if (status.signedIn) { // back from Google, signed in: on to the team step or the records
+        const restored = status.restored;
+        delete status.signedIn; delete status.restored;
+        show(V.gate.signIn({ ...status, note: 'Logging you in with Google…' }));
+        try {
+          await afterLogIn();
+          if (restored) toast('Welcome back. Your account is no longer set to be deleted.', 'success', 8000);
+        } catch (e) {
+          show(V.gate.signIn({ ...status, note: e.userMessage || 'Something went wrong while opening the records. Log in again.' }));
+        }
+        return;
+      }
       if (status.exists) {
         let note = status.note || '';
         delete status.note; // shown once, not again after switching screens

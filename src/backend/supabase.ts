@@ -2,7 +2,8 @@
  *
  * It has the same functions as js/models/backend.js, so controllers and views work with either one,
  * plus the team functions (team, createTeam, joinTeam, setTeamCode).
- * - Accounts: Supabase Auth. Each person signs up with their own email and password; password reset by email link.
+ * - Accounts: Supabase Auth. Each person signs up with their own email and password, or with Google (when Google
+ *   is turned on under Authentication > Sign In / Providers); password reset with a 6-digit code by email.
  * - Teams: after signing up, a person joins a team by typing its code, or creates a team and chooses its code.
  *   Each team has one JSON document of records (table public.workspaces). Members of the team
  *   (public.workspace_members) see the same records; owners and editors can change them, viewers can only read.
@@ -54,7 +55,16 @@ function install(url: string, key: string) {
   let photo = ''; // the signed-in person's profile picture (data URL), or ''
 
   /** test: the shared test account (supabase/migrations/..._test_account.sql), whose details stay fixed. */
-  const profile = (u: User | null) => (u ? { name: String(u.user_metadata?.name || ''), email: u.email || '', test: u.user_metadata?.test === true, photo } : null);
+  const providers = (u: User | null): string[] => (u ? (u.app_metadata?.providers || [u.app_metadata?.provider]).filter((x): x is string => !!x) : []);
+  /** Whether the account can log in with a password: made with email and password, or a Google account that set one. */
+  const hasPassword = (u: User | null) => !!u && (providers(u).includes('email') || u.user_metadata?.has_password === true || !!password);
+  const profile = (u: User | null) => (u ? {
+    name: String(u.user_metadata?.name || u.user_metadata?.full_name || ''), email: u.email || '', test: u.user_metadata?.test === true, photo,
+    google: providers(u).includes('google'), hasPassword: hasPassword(u)
+  } : null);
+  /** Whether "Continue with Google" works in this project: asked once, then remembered in this browser. */
+  const GOOGLE_KEY = 'etrt.google';
+  let googleCheck: Promise<boolean> | null = null;
   /** Read the profile picture (public.account_photos). Without that table the account simply has none. */
   async function readPhoto() {
     if (!user) return;
@@ -147,6 +157,23 @@ function install(url: string, key: string) {
       await leftover;
       const q = new URLSearchParams(location.search);
       const code = q.get('code');
+      if (q.get('google')) {
+        // Back from Google: the code in the address is swapped for a session (PKCE). Google, or the person, may also
+        // have stopped half way, which comes back as an error instead of a code.
+        history.replaceState(null, '', location.pathname + location.hash);
+        const failed = { exists: true, needsEmail: true, note: 'Logging in with Google did not work. Try again, or log in with your email and password.' };
+        if (!code) return q.get('error') === 'access_denied' ? { exists: true, needsEmail: true } : failed;
+        const { data, error } = await sb.auth.exchangeCodeForSession(code);
+        if (error || !data.user) return failed;
+        user = data.user; password = '';
+        try {
+          const r = await revive();
+          return { exists: true, needsEmail: true, signedIn: true, restored: !!r.restored };
+        } catch (e) {
+          user = null;
+          return { exists: true, needsEmail: true, note: (e as Error).message };
+        }
+      }
       if (code) {
         history.replaceState(null, '', location.pathname + location.hash);
         const { data, error } = await sb.auth.exchangeCodeForSession(code);
@@ -161,6 +188,29 @@ function install(url: string, key: string) {
       return { exists: true, needsEmail: true };
     },
     isSignedIn: () => !!user,
+    /** Resolves true when Google sign-in is turned on in the Supabase project (Authentication > Sign In / Providers). */
+    googleEnabled(): Promise<boolean> {
+      googleCheck ||= fetch(url + '/auth/v1/settings', { headers: { apikey: key } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(j => {
+          const on = !!(j && j.external && j.external.google);
+          try { localStorage.setItem(GOOGLE_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+          return on;
+        })
+        .catch(() => false);
+      return googleCheck;
+    },
+    /** The last answer of googleEnabled() in this browser, so the button is drawn at once on later visits. */
+    googleKnown(): boolean { try { return localStorage.getItem(GOOGLE_KEY) === '1'; } catch (e) { return false; } },
+    /** Leave for Google's sign-in page; it comes back to status() with ?google=1. A new Google account is created
+     *  by Supabase the first time. */
+    async signInWithGoogle() {
+      await leftover;
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() + '?google=1', queryParams: { prompt: 'select_account' } } });
+      if (error) throw authProblem(error, 'google');
+    },
+    /** Whether a password is known for this session (backup files are encrypted with it). */
+    passwordKnown: () => !!password,
     account: () => profile(user),
     passwordProblem: (p: string) => Local.passwordProblem(p),
     minPassword: Local.minPassword,
@@ -245,6 +295,13 @@ function install(url: string, key: string) {
       }
       photo = next;
     },
+    /** A Google account without a password sets its first one (there is no current password to check). */
+    async setPassword(next: string) {
+      if (!user) throw userError('Log in first.');
+      const { data, error } = await sb.auth.updateUser({ password: next, data: { has_password: true } });
+      if (error) throw authProblem(error, 'next');
+      user = data.user; password = next;
+    },
     async changePassword(current: string, next: string) {
       const { error } = await sb.auth.signInWithPassword({ email: user?.email || '', password: current });
       if (error) throw new AuthError('That password is not correct.', 'current');
@@ -254,8 +311,10 @@ function install(url: string, key: string) {
     },
     /** Mark the account for deletion after checking the password; returns the day it is deleted for good. */
     async deleteAccount(pw: string): Promise<Date> {
-      const check = await sb.auth.signInWithPassword({ email: user?.email || '', password: pw });
-      if (check.error) throw new AuthError('That password is not correct.', 'password');
+      if (hasPassword(user)) { // a Google account without a password confirms by typing DELETE instead (see the Account dialog)
+        const check = await sb.auth.signInWithPassword({ email: user?.email || '', password: pw });
+        if (check.error) throw new AuthError('That password is not correct.', 'password');
+      }
       const { data, error } = await sb.rpc('request_account_deletion');
       if (error) {
         if (/request_account_deletion|schema cache|does not exist/i.test(error.message)) throw userError('Deleting accounts is not set up yet. Run supabase/migrations/20261229040000_account_deletion.sql in the Supabase SQL Editor.');
@@ -341,7 +400,8 @@ function install(url: string, key: string) {
     },
 
     /* ---------- Backup files: encrypted with the account password, like the local version ---------- */
-    makeBackup: (text: string) => Vault.backupWithPassword(text, password),
+    /** pw: a password chosen for this file, when none is known for the session (Google log-in). */
+    makeBackup: (text: string, pw?: string) => Vault.backupWithPassword(text, pw || password),
     isBackup: (file: unknown) => Local.isBackup(file),
     openBackup: (file: unknown, secret: string) => Local.openBackup(file, secret),
 

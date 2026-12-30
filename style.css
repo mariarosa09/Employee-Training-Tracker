@@ -2363,3 +2363,35 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-foot { flex-wrap: wrap; }
 .noscript { max-width: 640px; margin: 60px auto; padding: 0 22px; }
 .noscript a { margin-right: 18px; }
+
+/* Log-in and Create account cards: one fixed size, so moving between the screens does not make the page jump.
+   A longer form scrolls inside the card; the soft shadow at the top or bottom edge shows there is more. */
+.gate-card {
+  display: flex; flex-direction: column; height: min(640px, calc(100dvh - 144px)); min-height: 440px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 36px no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(15, 23, 42, .14), transparent) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(15, 23, 42, .14), transparent) bottom / 100% 12px no-repeat scroll,
+    var(--surface);
+}
+.gate-card > * { flex-shrink: 0; }
+.gate-card > .gate-alt { margin-top: auto; } /* "Already have an account?" stays at the bottom of the card */
+.gate-card:has(> .gate-alt) .gate-submit { margin-bottom: 22px; }
+@media (min-width: 901px) and (max-height: 800px) { .gate-card { height: calc(100dvh - 98px); } }
+@media (max-width: 900px) { .gate-card { height: min(640px, calc(100dvh - 32px)); } }
+
+/* Continue with Google: Google's light button (white, grey outline, the four-colour G), dark in the dark theme */
+.gate-google { margin-top: 14px; }
+.gate-google-btn { width: 100%; height: 50px; gap: 12px; border: 1px solid #747775; border-radius: 16px; background: #fff; color: #1f1f1f; font-size: 1rem; font-weight: 600; }
+.gate-google-btn:hover { background: #f3f6fb; border-color: #5f6368; }
+.gate-google-btn:active { background: #e8edf5; }
+.gate-google-btn .g-mark { width: 20px; height: 20px; flex: none; }
+[data-theme="dark"] .gate-google-btn { border-color: #8e918f; background: #131314; color: #e3e3e3; }
+[data-theme="dark"] .gate-google-btn:hover { background: #1f2023; }
+.gate-google-note { margin: 8px 2px 0; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+.gate-google-note a { color: var(--accent-strong); font-weight: 600; }
+.gate-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; color: var(--muted); font-size: .86rem; }
+.gate-or::before, .gate-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+@media (min-width: 901px) and (max-height: 800px) { .gate-google { margin-top: 8px; } .gate-google-btn { height: 46px; } .gate-or { margin-top: 10px; } }

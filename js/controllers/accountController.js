@@ -64,7 +64,10 @@
         intro: `<p>You are signed out now, and your account is deleted for good after <strong>30 days</strong>: your login${Backend.cloud ? ', profile picture and team membership' : ' and every record in this browser'}. To keep it, just log in again before then.</p>
           ${team && team.role === 'owner' ? '<p>You own your team. When your account is deleted, the team passes to its longest-standing member, or is deleted with its records if nobody else is in it.</p>' : ''}
           ${team ? '<p>The team\'s records stay with the team.</p>' : '<p>Download a backup first if you want to keep the records.</p>'}`,
-        fields: [{ key: 'password', label: 'Password', type: 'password', autocomplete: 'current-password', required: true, full: true, help: 'To confirm it is you.' }],
+        // A Google account without a password confirms by typing DELETE.
+        fields: [Backend.account().hasPassword === false
+          ? { key: 'password', label: 'Type DELETE to confirm', type: 'text', autocomplete: 'off', required: true, full: true, validate: v => (v.trim().toUpperCase() === 'DELETE' ? '' : 'Type the word DELETE.') }
+          : { key: 'password', label: 'Password', type: 'password', autocomplete: 'current-password', required: true, full: true, help: 'To confirm it is you.' }],
         async onSubmit(d) {
           let until;
           try { until = await Backend.deleteAccount(d.password); } catch (e) { return atField(e); }
@@ -164,6 +167,7 @@
 
     changePassword() {
       const field = (key, label, autocomplete, more) => ({ key, label, type: 'password', autocomplete, required: true, full: true, ...more });
+      if (Backend.account().hasPassword === false) return AccountController.setPassword();
       V.modal.form({
         title: 'Change Password', size: 'sm', submitLabel: 'Change Password',
         fields: [field('current', 'Current password', 'current-password'),
@@ -173,6 +177,33 @@
           try { await Backend.changePassword(d.current, d.next); } catch (e) { return atField(e); }
           toast('Password changed. Older backup files still open with the old password.', 'success', 6000);
         }
+      });
+    },
+
+    /** A Google account sets its first password: then it can also log in with email and password. */
+    setPassword() {
+      const field = (key, label, more) => ({ key, label, type: 'password', autocomplete: 'new-password', required: true, full: true, ...more });
+      V.modal.form({
+        title: 'Set a Password', size: 'sm', submitLabel: 'Set Password',
+        intro: 'You log in with Google now. With a password you can also log in with your email, and backups open with it.',
+        fields: [field('next', 'New password', { help: `At least ${Backend.minPassword} characters.`, validate: v => Backend.passwordProblem(v) }),
+          field('confirm', 'Confirm new password', { validate: (v, d) => (v !== d.next ? 'The two passwords are not the same.' : '') })],
+        async onSubmit(d) {
+          try { await Backend.setPassword(d.next); } catch (e) { return atField(e); }
+          toast('Password set. You can now also log in with your email and this password.', 'success', 6000);
+        }
+      });
+    },
+
+    /** Google log-in: no password is known, so the backup file gets its own. done(password) makes the file. */
+    backupPassword(done) {
+      const field = (key, label, more) => ({ key, label, type: 'password', autocomplete: 'new-password', required: true, full: true, ...more });
+      V.modal.form({
+        title: 'Backup Password', size: 'sm', submitLabel: 'Download Backup',
+        intro: 'The backup file is encrypted. Choose a password for it: you need it to open the file, and it cannot be recovered.',
+        fields: [field('next', 'Password for this file', { help: `At least ${Backend.minPassword} characters.`, validate: v => Backend.passwordProblem(v) }),
+          field('confirm', 'Confirm password', { validate: (v, d) => (v !== d.next ? 'The two passwords are not the same.' : '') })],
+        async onSubmit(d) { setTimeout(() => done(d.next), 0); }
       });
     },
 

@@ -17,8 +17,15 @@
         if (!b) return;
         const a = b.dataset.a;
         if (a === 'backup') {
-          V.print.download(`training-tracker-backup-${todayISO()}.json`, await App.models.backend.makeBackup(Store.toJSON()), 'application/json');
-          toast(App.models.backend.cloud ? 'Encrypted backup downloaded. It opens with your current password.' : 'Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
+          const B = App.models.backend, file = `training-tracker-backup-${todayISO()}.json`;
+          if (B.cloud && !B.passwordKnown()) { // logged in with Google: the file gets a password of its own
+            return C.account.backupPassword(async pw => {
+              V.print.download(file, await B.makeBackup(Store.toJSON(), pw), 'application/json');
+              toast('Encrypted backup downloaded. It opens with the password you just chose.', 'success', 6000);
+            });
+          }
+          V.print.download(file, await B.makeBackup(Store.toJSON()), 'application/json');
+          toast(B.cloud ? 'Encrypted backup downloaded. It opens with your current password.' : 'Encrypted backup downloaded. It opens with your current password or recovery key.', 'success', 6000);
         } else if (a === 'reset') {
           if (!await V.modal.confirm({ title: 'Delete all records?', danger: true, confirmLabel: 'Delete all records', message: `<p>This deletes <strong>all</strong> employees, courses and attendance records ${App.models.backend.cloud ? 'for everyone in your team' : 'in this browser'}. It cannot be undone, except by restoring a backup.</p>` })) return;
           Store.replace(Store.normalize({ employees: [], courses: [] })); // if saving fails, the last saved records come back

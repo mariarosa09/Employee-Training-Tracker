@@ -36,6 +36,21 @@
   /** Required on Create account: the person confirms their age and accepts the terms (no birth date is asked for or kept). */
   const consent = `<label class="gate-check gate-consent"><input type="checkbox" name="consent" aria-required="true"><span>I am 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>`;
 
+  /** "Continue with Google" above the email form (Supabase only). It stays hidden until the project is known to
+   *  have Google turned on (see gateController), so a project without it never shows a button that fails.
+   *  The G is Google's own mark, as its sign-in branding asks. */
+  const G = '<svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const google = mode => {
+    if (!cloud()) return '';
+    const known = App.models.backend.googleKnown && App.models.backend.googleKnown();
+    const note = mode === 'signIn'
+      ? '<p class="gate-google-note">New to the tracker? Continuing with Google creates your account, and confirms you are 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
+      : '';
+    return `<div class="gate-google" data-google-box${known ? '' : ' hidden'}>
+        <button type="button" class="btn gate-google-btn" data-google>${G}<span>Continue with Google</span></button>${note}
+        <p class="gate-or"><span>or with your email</span></p></div>`;
+  };
+
   const nav = `<header class="gate-wrap gate-nav">${brand}
       <nav class="gate-links" aria-label="On this page">${LINKS.map(([id, label]) => `<button type="button" data-goto="${id}">${label}</button>`).join('')}</nav>
       <button type="button" class="icon-btn theme-toggle" data-action="theme">${icon('moon', 'ico-moon')}${icon('sun', 'ico-sun')}</button></header>`;
@@ -114,7 +129,7 @@
   function signUp(vm) {
     if (cloud()) {
       return page(card('signUp', 'Create Your Account', 'Step 1 of 2. Next, you join your team with its code, or create a team.',
-        input('name', 'Full name', 'text', 'name') + email() + newPassword + consent, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
+        google('signUp') + input('name', 'Full name', 'text', 'name') + email() + newPassword + consent, 'Create Account', alt('Already have an account?', 'signIn', 'Log in')), 'Create Account');
     }
     const start = vm && vm.old
       ? `<p class="gate-keep">${icon('lock')}<span>The ${plural(vm.old.employees, 'employee')} and ${plural(vm.old.courses, 'training course')} already in this browser will be encrypted and kept.</span></p>`
@@ -125,7 +140,7 @@
 
   /** vm: { needsEmail, note } */
   const signIn = vm => page(card('signIn', 'Welcome Back', esc(vm.note || (cloud() ? 'Log in to open your team\'s training records.' : 'Sign in to open your training records.')),
-    (vm.needsEmail ? email() : '') + input('password', 'Password', 'password', 'current-password', '', 'password')
+    (vm.needsEmail ? google('signIn') + email() : '') + input('password', 'Password', 'password', 'current-password', '', 'password')
     + '<p class="gate-forgot"><button type="button" class="link-btn" data-show="reset">Forgot password?</button></p>', cloud() ? 'Log In' : 'Sign In',
     (cloud() ? alt('Don\'t have an account?', 'signUp', 'Create account') : '')), cloud() ? 'Log In' : 'Sign In');
 

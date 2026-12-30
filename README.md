@@ -30,6 +30,7 @@ Try it without setting anything up: open the app and log in with the <a href="#t
 - [Connect Supabase](#connect-supabase)
   - [Email Codes (6 Digits)](#email-codes-6-digits)
   - [Send Codes From Your Own Email](#send-codes-from-your-own-email)
+  - [Log In With Google](#log-in-with-google)
   - [Test Account](#test-account)
   - [Managing a Team](#managing-a-team)
 - [Publish the Website (Vercel)](#publish-the-website-vercel)
@@ -70,7 +71,7 @@ How sign-in works depends on whether the app is connected to Supabase (see [Conn
 
 With Supabase, people:
 
-1. **Log in**, or choose **Create account** (ticking that they are 18 or older and agree to the Terms of Service and Privacy Policy) and confirm their email with the 6-digit code we send (one box per digit; pasting the whole code works). **Forgot password?** under the password field works the same way.
+1. **Log in**, or choose **Create account** (or **Continue with Google**, once [Google is set up](#log-in-with-google)) (ticking that they are 18 or older and agree to the Terms of Service and Privacy Policy) and confirm their email with the 6-digit code we send (one box per digit; pasting the whole code works). **Forgot password?** under the password field works the same way.
 2. **Join a team** by typing its team code, or **create a team** and choose its code.
 3. The tracker opens on the **Employee Directory**, every time they log in.
 
@@ -172,6 +173,19 @@ Supabase can send the code emails through an ordinary Gmail account, so no domai
 4. **Test it**: choose **Create account** on the site with another email address. If no code arrives, check spam, then **Supabase > Logs > Auth**.
 
 The app password goes only into Supabase: never into `.env`, the code or a chat. A separate Gmail account for the tracker keeps your personal inbox out of it. Other mail servers (Outlook, your company's) work the same way with their own host and port.
+
+### Log In With Google
+
+**Continue with Google** appears on the log-in and Create account cards by itself once Google is turned on in Supabase; until then it stays hidden. On Create account the age and terms box must be ticked first. A Google account has no password, so its backups ask for a password of their own, **Delete account** asks to type DELETE, and **Account > Password > Set a password** lets it log in with email and password too.
+
+1. **Google Cloud** ([console.cloud.google.com](https://console.cloud.google.com)): create a project, then open **Google Auth Platform**.
+   - **Branding:** app name, support email, and under App domain the website address, `/privacy.html` and `/terms.html`. Under Authorized domains add your website's address without `https://` (for example `employee-training-tracker-rho.vercel.app`) and `<your-project>.supabase.co`.
+   - **Audience:** External, then **Publish app**. The app only asks for name, email and profile picture, which needs no review by Google.
+   - **Clients > Create client > Web application.** Authorized JavaScript origins: your website address and `http://127.0.0.1:5173`. Authorized redirect URI: `https://<your-project>.supabase.co/auth/v1/callback` (Supabase shows the exact one on its Google page).
+2. **Supabase > Authentication > Sign In / Providers > Google:** turn it on, paste the Client ID and Client secret from step 1, and save.
+3. **Authentication > URL Configuration:** the Redirect URLs from [Connect Supabase](#connect-supabase) already cover the return from Google.
+
+> The Google **Client secret** goes only into the Supabase dashboard, never into `.env` or the project.
 
 ### Test Account
 
