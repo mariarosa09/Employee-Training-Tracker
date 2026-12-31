@@ -383,7 +383,7 @@
     if (leaving || !Backend.cloud || !Backend.isSignedIn() || !Store.db) return;
     const now = await Backend.accessChange();
     if (leaving) return;
-    if (now === 'removed') return GateController.signOut('You are no longer in this team. To join a team, log in and enter its code.');
+    if (now === 'removed') return GateController.signOut('You are no longer in this team, or it was deleted. Log in to join or create a team.');
     C.team.checkNews();
     if (!now) return;
     toast({ declined: 'Your request for edit access was declined. You can still read the records.', viewer: 'Your access is now Viewer: you can read the records but not change them.', editor: 'Your access is now Editor: you can change records.', owner: 'You are now an owner of this team. To manage it, open Account.' }[now], 'info', 8000);

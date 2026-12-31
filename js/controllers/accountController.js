@@ -67,6 +67,40 @@
         if (a === 'team-code') AccountController.changeTeamCode();
         if (a === 'members') App.controllers.team.open();
         if (a === 'delete-account') AccountController.deleteAccount();
+        if (a === 'leave-team') AccountController.leaveTeam();
+        if (a === 'delete-team') AccountController.deleteTeam();
+      });
+    },
+
+    /** Editor or viewer: leave the team. The next log-in asks for a team again. */
+    leaveTeam() {
+      const { name } = Backend.team();
+      V.modal.form({
+        title: 'Leave Team', size: 'sm', submitLabel: 'Leave Team', danger: true, fields: [],
+        intro: `<p>If you leave, you can no longer open the records of <strong>${App.core.utils.esc(name)}</strong>. What you entered stays with the team, and your account stays too.</p>
+          <p>You will be signed out. When you log in again, you can join or create a team. To come back to this one, you need its team code, and you start as a viewer.</p>`,
+        async onSubmit() {
+          await Backend.leaveTeam();
+          setTimeout(() => App.controllers.gate.signOut(`You left ${name}. Log in to join or create a team.`), 0);
+        }
+      });
+    },
+
+    /** Owner: delete the team with everything in it, after typing its name. */
+    deleteTeam() {
+      const { name } = Backend.team(), same = v => v.trim().toLowerCase() === name.trim().toLowerCase();
+      V.modal.form({
+        title: 'Delete Team', size: 'sm', submitLabel: 'Delete Team', danger: true,
+        intro: `<p>This deletes <strong>${App.core.utils.esc(name)}</strong> for everyone in it: all employees, training courses, attendance records, photos and resume files. <strong>It cannot be undone.</strong></p>
+          <p>To keep a copy, cancel and download a backup under Data &amp; Backup first. Everyone keeps their account and can join or create another team.</p>`,
+        fields: [{ key: 'name', label: 'Type the team name to confirm', autocomplete: 'off', required: true, full: true,
+          validate: v => (same(v) ? '' : `Type ${name.trim()} to confirm.`) }],
+        async onSubmit(d, m) {
+          const b = $('[data-submit]', m.el);
+          b.disabled = true; b.textContent = 'Deleting…';
+          try { await Backend.deleteTeam(d.name); } catch (e) { b.disabled = false; b.textContent = 'Delete Team'; throw e; }
+          setTimeout(() => App.controllers.gate.signOut(`${name} was deleted. Log in to join or create a team.`), 0);
+        }
       });
     },
 

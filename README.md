@@ -114,7 +114,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the ten files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the eleven files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
@@ -125,6 +125,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
    - `20261231020000_team_members.sql`: lets the team owner list the members, set their access and remove them
    - `20261231030000_team_requests.sql`: requests for edit access, more than one owner, and news about who joined
    - `20261231040000_join_as_viewer.sql`: people who join with the team code start as viewers
+   - `20261231050000_leave_team.sql`: lets editors and viewers leave a team, and owners delete one
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -221,6 +222,8 @@ In browser-only mode there is no test account, and every account starts empty.
   - **Remove:** the person loses access; their account and the records they entered stay. The app then asks for a new team code, because they know the current one and could join again with it.
   - The database checks every one of these steps, so only owners can do them. A person who has the app open notices within a minute (a removed person is signed out), and the database refuses their saves right away.
 
+- **Leave a team:** editors and viewers, under **Account > Team**. Their account and the records they entered stay. At the next log-in they can join or create a team. An owner who wants to leave first asks another owner to change their access.
+- **Delete a team:** an owner, under **Account > Team**, by typing the team name. This deletes the records, photos and resume files for everyone and cannot be undone, so download a backup first. Everyone keeps their account.
 - **Stop new accounts:** after your colleagues have joined, turn off **Authentication > Sign In / Providers > Allow new users to sign up**. (Without your code, a stranger can only create an empty team of their own and never sees yours.)
 
 ---

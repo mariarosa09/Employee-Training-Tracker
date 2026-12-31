@@ -18,8 +18,9 @@
   const row = (label, value, actions = '') => `<div class="acct-row"><dt>${label}</dt><dd>${value}</dd>${actions ? `<dd class="acct-row-actions">${actions}</dd>` : ''}</div>`;
   const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
 
-  /** Supabase only: the team, its code and (for the owner) changing the code. */
-  function team() {
+  /** Supabase only: the team, its code, and leaving it (editor, viewer) or managing and deleting it (owner).
+   *  fixed: the shared test account, which stays in its team. */
+  function team(fixed = false) {
     const t = App.models.backend.team();
     if (!t) return '';
     const owner = t.role === 'owner';
@@ -31,8 +32,11 @@
     const access = t.role !== 'viewer' ? '' : t.requested
       ? row('Access', '<span class="muted">You asked for edit access. An owner has not answered yet.</span>')
       : row('Access', '<span class="muted">You can only read the records</span>', '<button type="button" class="btn btn-secondary btn-sm" data-a="request-edit">Request Edit Access</button>');
+    const end = owner
+      ? row('Delete team', '<span class="muted">Deletes its records for everyone</span>', ico('delete-team', 'Delete team', 'trash', ' danger'))
+      : fixed ? '' : row('Leave team', '<span class="muted">Your account and the team\'s records stay</span>', ico('leave-team', 'Leave team', 'logout', ' danger'));
     return `<section class="acct-section"><h3 class="acct-h">Team</h3><dl class="acct-list">
-      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`, owner ? `${news ? `<span class="tag">${news} new</span>` : ''}${ico('members', 'Manage members', 'users')}` : '')}${access}${code}</dl></section>`;
+      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`, owner ? `${news ? `<span class="tag">${news} new</span>` : ''}${ico('members', 'Manage members', 'users')}` : '')}${access}${code}${end}</dl></section>`;
   }
 
   function body(a) {
@@ -44,7 +48,7 @@
     const hero = `<div class="acct-hero">${face(a, 'acct-face-lg')}<div class="acct-who">
         <strong>${esc(a ? a.name : 'No name yet')}</strong><span>${esc(a ? a.email : 'Add your name and email to sign in with them.')}</span></div>${photo}</div>`;
     if (!a) return `${hero}<div class="data-actions">${act('profile', 'Add details', 'edit')}</div>`;
-    if (fixed) return `${hero}<p class="acct-note">Shared test account with sample records. Its details cannot be changed.</p>${B.cloud ? team() : ''}`;
+    if (fixed) return `${hero}<p class="acct-note">Shared test account with sample records. Its details cannot be changed.</p>${B.cloud ? team(true) : ''}`;
     return `${hero}
       <section class="acct-section"><h3 class="acct-h">Profile</h3><dl class="acct-list">
         ${row('Name', esc(a.name), ico('name', 'Edit name', 'edit'))}

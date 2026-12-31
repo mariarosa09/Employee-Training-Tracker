@@ -281,6 +281,24 @@ function install(url: string, key: string) {
     return team;
   }
 
+  const NO_LEAVE = 'Leaving and deleting teams is not set up yet. Run supabase/migrations/20261231050000_leave_team.sql in the Supabase SQL Editor.';
+  /** Delete every photo and resume file of the team, also those no record uses any more. */
+  async function removeTeamFiles(id: string) {
+    const failed = () => userError('The team\'s photos and files could not all be deleted, so the team was not deleted. Check the internet connection and try again.');
+    for (const kind of ['photos', 'files']) {
+      for (;;) {
+        const { data, error } = await sb.storage.from(BUCKET).list(`${id}/${kind}`, { limit: 500 });
+        if (error) {
+          if (/not found/i.test(error.message)) return; // Storage is not set up: the files are inside the records
+          throw failed();
+        }
+        if (!data || !data.length) break;
+        const gone = await sb.storage.from(BUCKET).remove(data.map(f => `${id}/${kind}/${f.name}`));
+        if (gone.error || !gone.data || !gone.data.length) throw failed();
+      }
+    }
+  }
+
   /** This person's place in the open team right now; null if they were removed, undefined if it cannot be read. */
   async function readMembership(): Promise<{ role: Role; requested: boolean } | null | undefined> {
     if (!team || !user) return undefined;
@@ -289,9 +307,9 @@ function install(url: string, key: string) {
   }
   const VIEW_ONLY = 'You can view these records but not change them. Open Account to ask for edit access.';
   /** Errors of the Team Members functions. */
-  function memberProblem(e: { message?: string }): Error {
+  function memberProblem(e: { message?: string }, missing = 'Managing members is not set up yet. Run supabase/migrations/20261231020000_team_members.sql, then 20261231030000_team_requests.sql, in the Supabase SQL Editor.'): Error {
     const m = e.message || '';
-    if (/schema cache|does not exist/i.test(m)) return userError('Managing members is not set up yet. Run supabase/migrations/20261231020000_team_members.sql, then 20261231030000_team_requests.sql, in the Supabase SQL Editor.');
+    if (/schema cache|does not exist/i.test(m)) return userError(missing);
     if (/fetch|network/i.test(m)) return offline();
     return userError(m || 'Something went wrong. Try again.');
   }
@@ -544,6 +562,22 @@ function install(url: string, key: string) {
     async removeMember(id: string) {
       const { error } = await sb.rpc('remove_member', { p_user: id });
       if (error) throw memberProblem(error);
+    },
+    /** Editor or viewer: give up the place in the team. The account stays. */
+    async leaveTeam() {
+      const { error } = await sb.rpc('leave_team');
+      if (error) throw memberProblem(error, NO_LEAVE);
+      team = null;
+    },
+    /** Owner only: delete the team with its records and files, for everyone. name: typed by the owner to confirm. */
+    async deleteTeam(name: string) {
+      if (!team) throw userError('Log in first.');
+      const check = await sb.rpc('delete_team', { p_name: name, p_check: true }); // may it be deleted? Nothing is deleted yet
+      if (check.error) throw memberProblem(check.error, NO_LEAVE);
+      await removeTeamFiles(team.id); // first, because only members of the team can delete them
+      const { error } = await sb.rpc('delete_team', { p_name: name });
+      if (error) throw memberProblem(error, NO_LEAVE);
+      team = null;
     },
     /** 'removed', the new role if an owner changed it, 'declined' if an owner turned down the request for edit access,
      *  or '' when nothing changed (or it cannot be checked now). */
