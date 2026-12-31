@@ -77,7 +77,7 @@ With Supabase, people:
 
 New accounts and new teams start empty. Sample records exist only in the [test account](#test-account); if a real team still has some from an older version, they are removed the next time an owner or editor opens it.
 
-Whoever creates a team is its owner. The team code is under **Account**; members can copy it, and the owner can change it.
+Whoever creates a team is its owner. The team code is under **Account**; members can copy it, and the owner can change it. The owner also manages the people there ([Managing a Team](#managing-a-team)).
 
 ### Built With
 
@@ -114,7 +114,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the seven files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the eight files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
@@ -122,6 +122,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
    - `20261229040000_account_deletion.sql`: delete account, with 30 days to change your mind. It also schedules a nightly clean-up with pg_cron; if it shows a notice that pg_cron is missing, turn on **Integrations > Cron** and run the file again.
    - `20261231000000_indexes.sql`: extra indexes, so logging in, access checks and the nightly clean-up read less
    - `20261231010000_team_files.sql`: a private Storage bucket for employee photos and resume files, with one folder per team. Team members can open their team's files; owners and editors can add and remove them. Until it has run, files stay inside the records as before; after it has run, they move to Storage the next time an owner or editor opens the team
+   - `20261231020000_team_members.sql`: lets the team owner list the members, set their access and remove them
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -211,14 +212,10 @@ In browser-only mode there is no test account, and every account starts empty.
 
 - **Change the team code:** the owner, under **Account** (pencil next to the team code). People who already joined stay in the team.
 - **Wrong codes:** after 5 wrong codes in 15 minutes an account must wait, so codes cannot be guessed by trying many. Use **Suggest a hard-to-guess code** and share it only with colleagues.
-- **Remove someone, or make them read-only** (SQL Editor):
-
-  ```sql
-  -- remove a person from their team
-  delete from public.workspace_members where user_id = (select id from auth.users where email = 'person@example.com');
-  -- make a person read-only
-  update public.workspace_members set role = 'viewer' where user_id = (select id from auth.users where email = 'person@example.com');
-  ```
+- **See and manage the people:** the owner, under **Account > Team** (people button next to the team name). It lists everyone with their email and join date.
+  - **Access:** *Editor* (can change records) or *Viewer* (can only read them). People who join with the code start as editors.
+  - **Remove:** the person loses access; their account and the records they entered stay. **Change the team code too** is ticked by default, because they know the current code and could join again with it.
+  - The database checks every one of these steps, so only the owner can do them. A person who has the app open notices within a minute (a removed person is signed out), and the database refuses their saves right away.
 
 - **Stop new accounts:** after your colleagues have joined, turn off **Authentication > Sign In / Providers > Allow new users to sign up**. (Without your code, a stranger can only create an empty team of their own and never sees yours.)
 

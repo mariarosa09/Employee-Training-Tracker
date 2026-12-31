@@ -17,5 +17,8 @@
   /** A sheet of paper, for resumes and PDF files. */
   const sheet = () => wrap('sk-sheet', `<div class="sk-paper">${bone('sk-title')}${bone('sk-line', 'width:40%')}${times(3, `<div class="sk-para">${bone('sk-line', 'width:30%')}${bone('sk-line')}${bone('sk-line', 'width:94%')}${bone('sk-line', 'width:76%')}</div>`)}</div>`);
 
-  App.views.skeleton = { page, nav, sheet };
+  /** A short list of people, in a dialog. */
+  const people = n => wrap('sk-people', times(n, `<div class="sk-row">${bone('sk-dot')}<div>${bone('sk-line', 'width:46%')}${bone('sk-line sk-thin', 'width:62%')}</div></div>`));
+
+  App.views.skeleton = { page, nav, sheet, people };
 })(window.App);

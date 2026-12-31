@@ -24,7 +24,7 @@ import { createClient, type RealtimeChannel, type User } from '@supabase/supabas
 const URL_ = import.meta.env.VITE_SUPABASE_URL?.trim();
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-type Message = 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
+type Message = 'access' | 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
 type Role = 'owner' | 'editor' | 'viewer';
 interface Team { id: string; name: string; code: string; role: Role; version: number }
 interface TeamRow { id: string; name: string; join_code: string | null; data: unknown; version: number }
@@ -281,6 +281,20 @@ function install(url: string, key: string) {
     return team;
   }
 
+  /** This person's role in the open team right now; null if they were removed, undefined if it cannot be read. */
+  async function readRole(): Promise<Role | null | undefined> {
+    if (!team || !user) return undefined;
+    const { data, error } = await sb.from('workspace_members').select('role').eq('workspace_id', team.id).eq('user_id', user.id).maybeSingle();
+    return error ? undefined : data ? data.role as Role : null;
+  }
+  /** Errors of the Team Members functions. */
+  function memberProblem(e: { message?: string }): Error {
+    const m = e.message || '';
+    if (/schema cache|does not exist/i.test(m)) return userError('Managing members is not set up yet. Run supabase/migrations/20261231020000_team_members.sql in the Supabase SQL Editor.');
+    if (/fetch|network/i.test(m)) return offline();
+    return userError(m || 'Something went wrong. Try again.');
+  }
+
   const SupabaseBackend = {
     AuthError,
     cloud: true,
@@ -497,6 +511,32 @@ function install(url: string, key: string) {
       if (team) team.code = code.trim();
     },
 
+    /** Owner only: everyone in the team. */
+    async members() {
+      const { data, error } = await sb.rpc('team_members');
+      if (error) throw memberProblem(error);
+      return (data as { user_id: string; name: string; email: string; role: Role; added_at: string }[])
+        .map(m => ({ id: m.user_id, name: m.name, email: m.email, role: m.role, joined: m.added_at.slice(0, 10), you: m.user_id === user?.id }));
+    },
+    /** Owner only: 'editor' (can change records) or 'viewer' (can only read them). */
+    async setMemberRole(id: string, role: Role) {
+      const { error } = await sb.rpc('set_member_role', { p_user: id, p_role: role });
+      if (error) throw memberProblem(error);
+    },
+    /** Owner only: remove a person; with a new code, the team code changes in the same step. */
+    async removeMember(id: string, newCode: string) {
+      const { error } = await sb.rpc('remove_member', { p_user: id, p_new_code: newCode || null });
+      if (error) throw memberProblem(error);
+      if (newCode && team) team.code = newCode;
+    },
+    /** 'removed', the new role if the owner changed it, or '' when nothing changed (or it cannot be checked now). */
+    async accessChange(): Promise<'removed' | Role | ''> {
+      const role = await readRole();
+      if (role === undefined || !team || role === team.role) return '';
+      if (role) team.role = role;
+      return role || 'removed';
+    },
+
     /* ---------- Records ---------- */
     async load(): Promise<string> {
       if (!team || records === null) await readTeam();
@@ -531,6 +571,12 @@ function install(url: string, key: string) {
           .eq('id', team.id).eq('version', team.version).select('version').maybeSingle();
         if (error) throw offline();
         if (!data) {
+          // Nothing was saved: this person's access changed, or someone else saved first.
+          const role = await readRole();
+          if (role !== undefined && role !== team.role) {
+            setTimeout(() => onMessage && onMessage('access'), 0);
+            throw userError(role ? 'You can view these records but not change them. Ask the team owner for edit access.' : 'You are no longer in this team, so the change was not saved.');
+          }
           setTimeout(() => onMessage && onMessage('saved'), 0); // take over the newer version
           throw userError('Someone else saved changes at the same moment. Their version is shown now; make your change again.');
         }

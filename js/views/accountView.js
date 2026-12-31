@@ -27,7 +27,7 @@
       ? row('Team code', `<output class="team-code" aria-label="Team code">${esc(t.code)}</output>`, `${ico('copy-code', 'Copy team code', 'copy')}${owner ? ico('team-code', 'Change team code', 'edit') : ''}`)
       : owner ? row('Team code', '<span class="muted">Not set</span>', ico('team-code', 'Set team code', 'edit')) : '';
     return `<section class="acct-section"><h3 class="acct-h">Team</h3><dl class="acct-list">
-      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`)}${code}</dl></section>`;
+      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`, owner ? ico('members', 'Manage members', 'users') : '')}${code}</dl></section>`;
   }
 
   function body(a) {

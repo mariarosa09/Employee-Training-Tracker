@@ -52,6 +52,7 @@
         if (a === 'password') AccountController.changePassword();
         if (a === 'recovery') AccountController.newRecoveryKey();
         if (a === 'team-code') AccountController.changeTeamCode();
+        if (a === 'members') App.controllers.team.open();
         if (a === 'delete-account') AccountController.deleteAccount();
       });
     },

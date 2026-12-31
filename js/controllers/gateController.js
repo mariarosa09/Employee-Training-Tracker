@@ -2,6 +2,7 @@
 (function (App) {
   'use strict';
   const { $, $$, esc } = App.core.utils;
+  const ACCESS_CHECK_MS = 60000; // how soon an open tab notices that the team owner changed this person's access
   const IDLE_MINUTES = 15, NOTE_KEY = 'etrt.note';
   /** Loading placeholders appear only when the records take longer than this to load. */
   const SLOW_MS = 200;
@@ -369,7 +370,17 @@
       else if (minutes >= IDLE_MINUTES - 1 && !warned) { warned = true; toast('You will be signed out in one minute. Move the mouse or press a key to stay.', 'warn', 8000); }
     };
     setInterval(check, 10000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); checkAccess(); } });
+    setInterval(() => { if (!document.hidden) checkAccess(); }, ACCESS_CHECK_MS);
+  }
+
+  /** The team owner may have removed this person or changed their access while the app is open. */
+  async function checkAccess() {
+    if (leaving || !Backend.cloud || !Backend.isSignedIn() || !Store.db) return;
+    const now = await Backend.accessChange();
+    if (!now || leaving) return;
+    if (now === 'removed') return GateController.signOut('You are no longer in this team. To join a team, log in and enter its code.');
+    toast({ viewer: 'Your access is now Viewer: you can read the records but not change them.', editor: 'Your access is now Editor: you can change records.', owner: 'You are now the owner of this team.' }[now], 'info', 8000);
   }
 
   const takeOver = () => C.state.keepDrafts(() => Store.reload());
@@ -378,6 +389,7 @@
     if (message === 'erased' || (message === 'created' && !Backend.isSignedIn())) return reload();
     if (!Backend.isSignedIn() || !Store.db) return;
     if (message === 'active') { lastActive = Date.now(); warned = false; }
+    if (message === 'access') return checkAccess();
     if (message === 'signed-out') return GateController.signOut('', true);
     if (message === 'account') { await Backend.refreshAccount(); C.account.refresh(); }
     if (message !== 'saved') return;
@@ -391,6 +403,7 @@
     /** True while the page reloads on purpose, so it does not ask about unsaved changes. */
     isLeaving: () => leaving,
     tellSaved: () => Backend.tell('saved'),
+    suggestCode,
 
     /** Show the right screen; `started` runs once, when the records are open. */
     async start(started) {

@@ -2407,3 +2407,26 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
   .train-layout.side-hidden, .hist-layout.side-hidden { grid-template: "table" auto / minmax(0, 1fr); }
   .side-hidden > :is(.stat-grid, .train-cal, .train-side, .att-stats) { display: none; }
 }
+
+/* Team Members: one row per person, with their access and a remove button for the owner */
+.team-intro { margin: 0 0 14px; color: var(--ink-2); }
+.team-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.team-row { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 12px 12px 16px; }
+.team-row + .team-row { border-top: 1px solid var(--line); }
+.team-face { width: 42px; height: 42px; font-size: .9rem; background: var(--accent-soft); color: var(--accent-strong); }
+.team-who { flex: 1; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.team-who > span { font-size: .9rem; color: var(--ink-2); }
+.team-who > .small { font-size: .82rem; color: var(--muted); }
+.team-access { flex: none; display: flex; align-items: center; gap: 8px; }
+.team-access .cselect { width: 116px; }
+.team-access .icon-btn.outline { width: 44px; height: 44px; }
+.team-failed { display: grid; justify-items: start; gap: 12px; }
+.team-failed p { margin: 0; }
+.sk-people { display: grid; gap: 22px; padding: 8px 0; }
+@media (max-width: 560px) {
+  .team-row { flex-wrap: wrap; }
+  .team-who { flex-basis: calc(100% - 56px); }
+  .team-access { flex: 1; padding-left: 56px; }
+  .team-access .cselect { flex: 1; width: auto; }
+  .team-row > .tag { margin-left: 56px; }
+}
