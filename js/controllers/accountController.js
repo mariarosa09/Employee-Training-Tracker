@@ -17,7 +17,15 @@
       });
     },
 
+    /** Account, with the keyboard focus on Request Edit Access (from the message shown after joining a team). */
+    openRequest() {
+      AccountController.open();
+      const b = $('.modal [data-a="request-edit"]');
+      if (b) b.setAttribute('autofocus', ''); // the dialog focuses this one when it opens
+    },
+
     open() {
+      $$('.toast-action').forEach(t => t.remove()); // Account offers the same actions as these messages
       const m = V.modal.open({ title: 'Account', size: 'md', body: V.account.body(Backend.account()), footer: V.account.foot });
       const redraw = () => { $('.modal-body', m.el).innerHTML = V.account.body(Backend.account()); };
       /** Save or remove the profile picture, then show it here and on the account buttons. */
