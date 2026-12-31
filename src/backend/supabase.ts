@@ -496,7 +496,7 @@ function install(url: string, key: string) {
       if (error) throw teamProblem(error);
       if (!await readTeam()) throw offline();
     },
-    /** Join the team that uses this code, as an editor. */
+    /** Join the team that uses this code. New people start as viewers and can ask for edit access. */
     async joinTeam(code: string) {
       const { data, error } = await sb.rpc('join_workspace', { p_code: code.trim() });
       if (error) throw teamProblem(error);

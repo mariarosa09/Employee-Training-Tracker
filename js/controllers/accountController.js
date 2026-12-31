@@ -163,7 +163,7 @@
         title: removed ? 'Create a New Team Code' : 'Change Team Code', size: 'sm', submitLabel: 'Save Code',
         values: removed ? { code: suggest() } : {},
         intro: removed ? `${App.core.utils.esc(V.team.called(removed))} still knows the current code and could join again with it. Save this new code, or type your own. People already in the team stay in it.` : 'New colleagues join with the new code. People already in the team stay in it.',
-        fields: [{ key: 'code', label: 'New team code', autocomplete: 'off', required: true, full: true, help: `At least ${min} characters. Anyone with the code can join and change records, so make it hard to guess. <button type="button" class="link-btn" data-suggest-code>Suggest a code</button>`,
+        fields: [{ key: 'code', label: 'New team code', autocomplete: 'off', required: true, full: true, help: `At least ${min} characters. Anyone with the code can join and read the records, so make it hard to guess. <button type="button" class="link-btn" data-suggest-code>Suggest a code</button>`,
           validate: v => (v.trim().length < min ? `The team code needs at least ${min} characters.` : '') }],
         onReady(form) {
           $('[data-suggest-code]', form).addEventListener('click', () => { form.elements.code.value = suggest(); form.elements.code.select(); });

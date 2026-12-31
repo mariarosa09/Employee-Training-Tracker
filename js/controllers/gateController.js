@@ -288,7 +288,8 @@
   actions.joinTeam = async form => {
     await Backend.joinTeam(required(form, 'code', 'Enter the team code you were given.'));
     await openRecords();
-    toast(`You joined ${Backend.team().name}.`, 'success');
+    const team = Backend.team(), viewer = team.role === 'viewer';
+    toast(`You joined ${team.name}.${viewer ? ' You can read the records. To change them, open Account and choose Request Edit Access.' : ''}`, 'success', viewer ? 9000 : 3400);
   };
   actions.createTeam = async form => {
     const name = required(form, 'team', 'Enter the team name.').trim(), code = teamCode(form);

@@ -5,7 +5,7 @@
 -- - An owner can make other people owners too. Owners can change or remove each other, but never themselves,
 --   so a team always keeps at least one owner.
 -- - Owners see who joined since they last opened Team Members.
--- People who join with the team code still start as editors.
+-- What people start as when they join is set in 20261231040000_join_as_viewer.sql.
 
 alter table public.workspace_members add column if not exists edit_requested_at timestamptz;
 -- Up to when this owner has seen who joined. People already in the team when this file is run do not count as new.
