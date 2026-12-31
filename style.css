@@ -2162,8 +2162,7 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
    pasting and autofill; the boxes only show it. */
 .otp { position: relative; }
 .otp input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; cursor: text; }
-.otp-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 4px repeat(3, minmax(0, 1fr)); gap: 8px; }
-.otp-cells span:nth-child(4) { grid-column: 5; } /* 123 456: a narrow gap splits the code in halves; every box is the same width */
+.otp-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .otp-cells span { display: grid; place-items: center; height: 58px; border: 1px solid var(--field-border); border-radius: 14px;
   background: var(--field-bg); color: var(--ink); font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums;
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease), transform .15s var(--ease); }
@@ -2175,7 +2174,7 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .otp input[aria-invalid="true"] + .otp-cells span, .field.invalid .otp-cells span { border: 2px solid var(--danger); }
 .otp input[aria-invalid="true"] + .otp-cells span.is-active, .field.invalid .otp-cells span.is-active { box-shadow: 0 0 0 3px var(--danger-ring); }
 @media (prefers-reduced-motion: reduce) { .otp-cells span.is-active:empty::after { animation: none; } }
-@media (max-width: 380px) { .otp-cells { gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)) 2px repeat(3, minmax(0, 1fr)); } .otp-cells span { height: 50px; font-size: 1.35rem; } }
+@media (max-width: 380px) { .otp-cells { gap: 5px; } .otp-cells span { height: 50px; font-size: 1.35rem; } }
 @media (forced-colors: active) { .otp-cells span.is-active { outline: 2px solid Highlight; } }
 .gate-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; }
 .gate-check input { width: 20px; height: 20px; accent-color: #1c3a72; }
@@ -2364,10 +2363,10 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .noscript { max-width: 640px; margin: 60px auto; padding: 0 22px; }
 .noscript a { margin-right: 18px; }
 
-/* Log-in and Create account cards: one fixed size, so moving between the screens does not make the page jump.
+/* Every onboarding card is as tall as its content, up to one shared limit.
    A longer form scrolls inside the card; the soft shadow at the top or bottom edge shows there is more. */
 .gate-card {
-  display: flex; flex-direction: column; height: min(640px, calc(100dvh - 144px)); min-height: 440px;
+  display: flex; flex-direction: column; max-height: min(720px, calc(100dvh - 144px));
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   background:
     linear-gradient(var(--surface) 30%, transparent) top / 100% 36px no-repeat local,
@@ -2379,8 +2378,8 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-card > * { flex-shrink: 0; }
 .gate-card > .gate-alt { margin-top: auto; } /* "Already have an account?" stays at the bottom of the card */
 .gate-card:has(> .gate-alt) .gate-submit { margin-bottom: 22px; }
-@media (min-width: 901px) and (max-height: 800px) { .gate-card { height: calc(100dvh - 98px); } }
-@media (max-width: 900px) { .gate-card { height: min(640px, calc(100dvh - 32px)); } }
+@media (min-width: 901px) and (max-height: 800px) { .gate-card { max-height: calc(100dvh - 98px); } }
+@media (max-width: 900px) { .gate-card { max-height: min(720px, calc(100dvh - 32px)); } }
 
 /* Continue with Google: Google's light button (white, grey outline, the four-colour G), dark in the dark theme */
 .gate-google { margin-top: 14px; }
@@ -2395,12 +2394,6 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; color: var(--muted); font-size: .86rem; }
 .gate-or::before, .gate-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 @media (min-width: 901px) and (max-height: 800px) { .gate-google { margin-top: 8px; } .gate-google-btn { height: 46px; } .gate-or { margin-top: 10px; } }
-/* Log in, Join a Team and Create a Team are short: their cards are only as tall as their content
-   (up to the same cap, then they scroll). */
-.gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { height: auto; min-height: 0; max-height: min(720px, calc(100dvh - 144px)); }
-@media (min-width: 901px) and (max-height: 800px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: calc(100dvh - 98px); } }
-@media (max-width: 900px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: min(720px, calc(100dvh - 32px)); } }
-
 /* Training Records and Attendance History: the button beside Filters hides the cards on the right, and the table
    takes the full width. Below 1200px the cards are above or under the table, so there is nothing to hide. */
 .side-toggle { display: none; }
