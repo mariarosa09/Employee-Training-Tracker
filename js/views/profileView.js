@@ -126,7 +126,10 @@
         <button type="button" class="btn btn-primary" data-photo-save disabled>Save picture</button>`
     };
   }
-  const photoStage = (emp, photo) => (photo ? `<img src="${esc(photo)}" alt="Profile picture of ${esc(emp.name)}">` : avatar({ ...emp, photo: '' }, 'xxl'));
+  const photoStage = (emp, photo) => {
+    const src = App.core.utils.photoSrc(photo);
+    return src ? `<img src="${esc(src)}" alt="Profile picture of ${esc(emp.name)}">` : avatar({ ...emp, photo: '' }, 'xxl');
+  };
 
   /* ---------- Overview ---------- */
   const SECTION_CARDS = [

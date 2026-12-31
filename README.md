@@ -114,12 +114,14 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the five files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the seven files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
    - `20261229030000_account_photos.sql`: profile pictures
    - `20261229040000_account_deletion.sql`: delete account, with 30 days to change your mind. It also schedules a nightly clean-up with pg_cron; if it shows a notice that pg_cron is missing, turn on **Integrations > Cron** and run the file again.
+   - `20261231000000_indexes.sql`: extra indexes, so logging in, access checks and the nightly clean-up read less
+   - `20261231010000_team_files.sql`: a private Storage bucket for employee photos and resume files, with one folder per team. Team members can open their team's files; owners and editors can add and remove them. Until it has run, files stay inside the records as before; after it has run, they move to Storage the next time an owner or editor opens the team
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -238,6 +240,7 @@ After changing an environment variable, redeploy so the website picks it up.
 - **Supabase mode:** every table has row level security, so the database itself only shows a team's records to its members, whatever the browser sends. Saves name the version they started from, so two people saving at once cannot overwrite each other unnoticed.
 - **Both modes:** the session ends after 15 minutes without activity and on every page reload. Backups are encrypted with the password. Excel, CSV and PDF exports are not encrypted, so keep them private.
 - **The page:** a strict Content-Security-Policy (no outside scripts, fonts or frames), and headers against framing and content sniffing on Vercel.
+- **Files:** with Supabase, employee photos and resume files are kept in Supabase Storage, and each record holds only a short reference, so the records stay small and every save sends less. Photos are shown through links that stop working after 12 hours; a resume file downloads when someone opens it; a file no record uses any more is deleted. Backups still contain the files themselves, so a backup works on its own ([src/backend/supabase.ts](src/backend/supabase.ts)).
 - **Speed:** the log-in page downloads about 330 KB (about 285 KB on phones). The sample records and their photos load only for the test account, and the PDF and Excel writers download in the background after login ([src/exports.ts](src/exports.ts)). Images are sized for how large they are shown. The log-in form appears without waiting for the network, and the login reads the team and the profile picture at the same time.
 - **Third-party code:** the website runs only the Supabase client (MIT licence) and its helper `tslib` (0BSD). `npm audit` reports no known vulnerabilities. The Outfit font (SIL Open Font License), the Unsplash photos and the icons are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the website also publishes at `/third-party-notices.html`.
 - The sample people are fictional; their photos are from Unsplash.

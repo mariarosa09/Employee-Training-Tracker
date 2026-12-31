@@ -93,7 +93,7 @@
     const otherGroups = App.views.profile.filledOthers(e);
     const P = pdf(), C = P.COLORS, r = e.resume;
     const doc = P.create({ title: `Resume: ${e.name}` });
-    const img = await P.loadImage(e.photo || initialsImage(e));
+    const img = await P.loadImage(App.core.utils.photoSrc(e.photo) || initialsImage(e));
     const M = doc.M, top = doc.y, size = 78, x = M + size + 18, w = doc.W - M - x;
 
     doc.image(img, M, top, size, true);

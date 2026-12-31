@@ -40,7 +40,7 @@
     <li><strong>Your team:</strong> everyone who joined your team with its team code sees and, unless they are viewers, can change its records. Nobody else does: the database enforces this itself.</li>
     <li><strong>Service providers</strong> that run the tracker for Plant Construction and may only use the data to do so:
       <ul>
-        <li>Supabase (database, log-in and live updates). Data is stored in the region chosen for the Supabase project.</li>
+        <li>Supabase (database, file storage for employee photos and resume files, log-in and live updates). Data is stored in the region chosen for the Supabase project. Files are private: they open only for members of the team, through links that stop working after 12 hours.</li>
         <li>Vercel (hosting the website).</li>
         <li>The email service connected to Supabase to send the 6-digit codes.</li>
         <li>Google, if you choose to log in with Google. Its own <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a> covers that step.</li>

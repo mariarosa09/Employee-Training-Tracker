@@ -12,6 +12,11 @@
  *   the save is refused and the page takes over their version, so nobody silently overwrites someone else.
  * - Live updates: a change saved by someone else arrives through Supabase Realtime and is taken over like a
  *   change from another tab.
+ * - Files: employee photos and resume files are kept in Supabase Storage (bucket team-files, one folder per team),
+ *   and the records keep only a reference ("sb:<path>"), so the records stay small. The app still hands over new
+ *   files as data inside the records; save() uploads them and swaps in the reference. Photos are shown through
+ *   signed links, resume files are downloaded when opened, and a file no record uses any more is deleted.
+ *   Until supabase/migrations/20261231010000_team_files.sql has been run, files simply stay inside the records.
  * The session is asked for again on every page load (like the local vault), so the password stays available
  * in memory for encrypting backup files and is never stored. */
 import { createClient, type RealtimeChannel, type User } from '@supabase/supabase-js';
@@ -37,6 +42,136 @@ function install(url: string, key: string) {
   const Local = App.models.backend;
   const Vault = App.models.vault;
   const AuthError = Local.AuthError;
+
+  /* ---------- Files in Supabase Storage ---------- */
+  const BUCKET = 'team-files';
+  const SIGNED_FOR = 12 * 3600; // seconds a photo link works; a session ends long before (15 minutes without activity)
+  const FILE_TYPES: Record<string, string> = {
+    pdf: 'application/pdf', doc: 'application/msword', rtf: 'application/rtf', txt: 'text/plain',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  };
+  const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+  type StoredFile = { name?: string; type?: string; data?: string; ref?: string } | null;
+  type Person = { id?: string; photo?: string; resume?: { file?: StoredFile } };
+  type Doc = { employees?: Person[] };
+  /** ref -> what an <img> shows: a signed link, or the photo itself when it was uploaded in this session. */
+  const fileUrls = new Map<string, string>();
+  let storageOff = false; // the bucket is missing (SQL not run): files stay inside the records this session
+  let savedRefs = new Set<string>(); // the files the saved records use, to delete those that drop out
+  const isRef = (v: unknown): v is string => typeof v === 'string' && App.core.utils.FILE_REF.test(v);
+  const pathOf = (ref: string) => ref.slice(3);
+  const people = (doc: Doc | null): Person[] => (doc && Array.isArray(doc.employees) ? doc.employees : []);
+  function refsOf(doc: Doc | null): Set<string> {
+    const out = new Set<string>();
+    for (const e of people(doc)) {
+      if (isRef(e.photo)) out.add(e.photo);
+      const f = e.resume && e.resume.file;
+      if (f && isRef(f.ref)) out.add(f.ref);
+    }
+    return out;
+  }
+  const hasInline = (doc: Doc | null) => people(doc).some(e => (e.photo || '').startsWith('data:') || !!(e.resume && e.resume.file && e.resume.file.data));
+  function dataToBlob(data: string): Blob {
+    const [head, body] = data.split(',', 2);
+    const type = /^data:([^;,]+)/.exec(head)?.[1] || 'application/octet-stream';
+    const bytes = Uint8Array.from(atob(body || ''), ch => ch.charCodeAt(0));
+    return new Blob([bytes], { type });
+  }
+  const blobToData = (blob: Blob) => new Promise<string>((resolve, reject) => {
+    const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(r.error); r.readAsDataURL(blob);
+  });
+  /** Upload one file into the team's folder; returns its reference, or '' when Storage is not available. */
+  async function uploadFile(data: string, kind: 'photos' | 'files', ext: string, type: string): Promise<string> {
+    if (!team || storageOff) return '';
+    const path = `${team.id}/${kind}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, dataToBlob(data), { contentType: type, upsert: false });
+    if (error) {
+      if (/bucket not found|not found/i.test(error.message)) storageOff = true; // the Storage SQL has not been run yet
+      return '';
+    }
+    return 'sb:' + path;
+  }
+  /** Move the photos and resume files still inside `doc` into Storage (doc is changed in place). The records
+   *  open in the app (Store) get the same references, so the next save does not upload them again. */
+  async function moveFilesOut(doc: Doc): Promise<boolean> {
+    if (storageOff || !team || team.role === 'viewer' || !hasInline(doc)) return false;
+    const open = new Map<string, Person>(people(App.models.store.db as Doc).map(e => [String(e.id), e]));
+    let moved = false;
+    for (const e of people(doc)) {
+      const mine = open.get(String(e.id));
+      if (e.photo && e.photo.startsWith('data:')) {
+        const type = /^data:([^;,]+)/.exec(e.photo)?.[1] || '';
+        const ext = PHOTO_EXT[type];
+        const ref = ext ? await uploadFile(e.photo, 'photos', ext, type) : '';
+        if (ref) {
+          fileUrls.set(ref, e.photo);
+          if (mine && mine.photo === e.photo) mine.photo = ref;
+          e.photo = ref; moved = true;
+        }
+      }
+      const f = e.resume && e.resume.file;
+      if (f && f.data) {
+        const ext = (/\.([a-z]+)$/i.exec(f.name || '') || [])[1]?.toLowerCase() || '';
+        const type = FILE_TYPES[ext];
+        const ref = type ? await uploadFile(f.data, 'files', ext, type) : '';
+        if (ref) {
+          const mf = mine && mine.resume && mine.resume.file;
+          if (mf && mf.data === f.data) { delete mf.data; mf.ref = ref; }
+          delete f.data; f.ref = ref; moved = true;
+        }
+      }
+      if (storageOff) break;
+    }
+    return moved;
+  }
+  /** Signed links for the photos in `doc` that have none yet, asked for in one request. */
+  async function signPhotos(doc: Doc | null) {
+    const want = people(doc).map(e => e.photo).filter((v): v is string => isRef(v) && !fileUrls.has(v));
+    if (!want.length) return;
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(want.map(pathOf), SIGNED_FOR);
+    for (const row of data || []) if (row.signedUrl && row.path) fileUrls.set('sb:' + row.path, row.signedUrl);
+  }
+  /** Delete the files the previous records used and the new ones do not (a photo replaced, an employee deleted). */
+  function dropUnused(next: Set<string>) {
+    const gone = [...savedRefs].filter(r => !next.has(r));
+    savedRefs = next;
+    if (gone.length) sb.storage.from(BUCKET).remove(gone.map(pathOf)).then(() => gone.forEach(r => fileUrls.delete(r)), () => undefined);
+  }
+  /** The records with every stored file put back inside, for a backup that is complete on its own. */
+  async function withFilesInside(doc: Doc): Promise<Doc> {
+    const get = async (ref: string) => {
+      const known = fileUrls.get(ref);
+      if (known && known.startsWith('data:')) return known;
+      const { data, error } = await sb.storage.from(BUCKET).download(pathOf(ref));
+      if (error || !data) throw userError('A stored photo or resume file could not be downloaded for the backup. Check the internet connection and try again.');
+      return blobToData(data);
+    };
+    for (const e of people(doc)) {
+      if (isRef(e.photo)) e.photo = await get(e.photo);
+      const f = e.resume && e.resume.file;
+      if (f && isRef(f.ref)) {
+        const type = FILE_TYPES[(/\.([a-z]+)$/i.exec(f.name || '') || [])[1]?.toLowerCase() || ''] || 'application/octet-stream';
+        f.data = (await get(f.ref)).replace(/^data:[^,]*,/, `data:${type};base64,`);
+        delete f.ref;
+      }
+    }
+    return doc;
+  }
+
+  /** Records just read: move files still inside them to Storage (older records, once, by an owner or editor),
+   *  then get the photo links, so the pages show the photos straight away. A problem with Storage never stops
+   *  the records from opening: the photos then show as initials. */
+  async function openFiles(doc: Doc | null) {
+    if (!doc) return;
+    try {
+      if (await moveFilesOut(doc)) {
+        const { data } = await sb.from('workspaces').update({ data: doc }).eq('id', team!.id).eq('version', team!.version).select('version').maybeSingle();
+        if (data) team!.version = data.version;
+      }
+    } catch (e) { /* tried again at the next save */ }
+    savedRefs = refsOf(doc);
+    try { await signPhotos(doc); } catch (e) { /* initials until the next load */ }
+  }
 
   /** Signing out a session left from an earlier visit (started by status(); log-ins wait for it). */
   let leftover: Promise<void> = Promise.resolve();
@@ -366,7 +501,7 @@ function install(url: string, key: string) {
     async load(): Promise<string> {
       if (!team || records === null) await readTeam();
       if (!team) throw userError('Join or create a team first.');
-      const data = records as { seedSamples?: boolean } | null; records = null; // the next load reads fresh records
+      const data = records as ({ seedSamples?: boolean } & Doc) | null; records = null; // the next load reads fresh records
       listenLive(team.id);
       if (data && data.seedSamples) {
         await App.loadSamples();
@@ -376,11 +511,13 @@ function install(url: string, key: string) {
         try { await SupabaseBackend.save(text); } catch (e) {
           // Someone else opened it at the same moment and saved the samples first: use theirs.
           if (!await readTeam()) throw e;
-          const fresh = records; records = null;
+          const fresh = records as Doc | null; records = null;
+          await openFiles(fresh);
           return JSON.stringify(fresh);
         }
-        return text;
+        return JSON.stringify(App.models.store.db); // with the sample photos now in Storage
       }
+      await openFiles(data);
       return JSON.stringify(data);
     },
     async save(text: string) {
@@ -388,7 +525,9 @@ function install(url: string, key: string) {
       if (team.role === 'viewer') throw userError('You can view these records but not change them. Ask the team owner for edit access.');
       saving++;
       try {
-        const { data, error } = await sb.from('workspaces').update({ data: JSON.parse(text) })
+        const doc = JSON.parse(text) as Doc;
+        await moveFilesOut(doc); // new photos and resume files go to Storage; the records keep a reference
+        const { data, error } = await sb.from('workspaces').update({ data: doc })
           .eq('id', team.id).eq('version', team.version).select('version').maybeSingle();
         if (error) throw offline();
         if (!data) {
@@ -396,12 +535,26 @@ function install(url: string, key: string) {
           throw userError('Someone else saved changes at the same moment. Their version is shown now; make your change again.');
         }
         team.version = data.version;
+        dropUnused(refsOf(doc));
       } finally { saving--; }
+    },
+    /** The signed link of a stored photo ('' until known; see utils.photoSrc). */
+    fileUrl: (ref: string) => fileUrls.get(ref) || '',
+    /** A stored resume file, downloaded when someone opens it. */
+    async fileBlob(ref: string, type: string): Promise<Blob> {
+      const known = fileUrls.get(ref);
+      if (known && known.startsWith('data:')) return dataToBlob(known);
+      const { data, error } = await sb.storage.from(BUCKET).download(pathOf(ref));
+      if (error || !data) throw userError('The file could not be downloaded. Check the internet connection and try again.');
+      return type && data.type !== type ? new Blob([data], { type }) : data;
     },
 
     /* ---------- Backup files: encrypted with the account password, like the local version ---------- */
     /** pw: a password chosen for this file, when none is known for the session (Google log-in). */
-    makeBackup: (text: string, pw?: string) => Vault.backupWithPassword(text, pw || password),
+    async makeBackup(text: string, pw?: string) {
+      const doc = await withFilesInside(JSON.parse(text) as Doc);
+      return Vault.backupWithPassword(JSON.stringify(doc), pw || password);
+    },
     isBackup: (file: unknown) => Local.isBackup(file),
     openBackup: (file: unknown, secret: string) => Local.openBackup(file, secret),
 

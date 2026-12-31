@@ -46,8 +46,9 @@
    */
   function profileCard({ emp, summary }, i = 0) {
     const bio = emp.resume.summary;
-    const media = emp.photo
-      ? `<img class="pcard-photo" src="${esc(emp.photo)}" alt="" loading="lazy">`
+    const src = App.core.utils.photoSrc(emp.photo);
+    const media = src
+      ? `<img class="pcard-photo" src="${esc(src)}" alt="" loading="lazy">`
       : `<div class="pcard-initials" style="--pc:${colorFor(emp.id)}" aria-hidden="true">${esc(initials(emp.name))}</div>`;
     return `<article class="pcard" style="--i:${Math.min(i, 14)}">
       <div class="pcard-media">${media}</div>

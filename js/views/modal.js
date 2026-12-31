@@ -81,7 +81,7 @@
    * type 'year' is a four-digit year with a year picker.
    * type 'category' is a text input that suggests `options` (the category list); a new name can be typed.
    */
-  const photoPreview = val => val ? `<img class="avatar avatar-xl" src="${esc(val)}" alt="Profile picture preview">` : `<span class="avatar avatar-xl avatar-empty">${icon('user')}</span>`;
+  const photoPreview = val => App.core.utils.photoSrc(val) ? `<img class="avatar avatar-xl" src="${esc(App.core.utils.photoSrc(val))}" alt="Profile picture preview">` : `<span class="avatar avatar-xl avatar-empty">${icon('user')}</span>`;
   function fieldHTML(f, value) {
     const id = 'f_' + f.key;
     const val = value == null || value === '' ? (f.default ?? '') : value;

@@ -172,9 +172,15 @@
     contractual: 'purple', 'part-time': 'purple', cancelled: 'gray', resigned: 'gray', inactive: 'gray', 'not-marked': 'gray'
   };
   const toneOf = v => STATUS_TONE[String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')];
+  /* With Supabase, employee photos and resume files live in Supabase Storage and the records keep only a reference:
+     "sb:" + the file's path, "<team id>/photos|files/<random id>.<ext>" (see src/backend/supabase.ts). */
+  const FILE_REF = /^sb:[0-9a-f-]{36}\/(photos|files)\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/;
+  /** What an <img> shows for a stored photo: the photo itself (data URL), or the signed address of a stored file
+   *  ('' until it is known, and the initials are shown meanwhile). */
+  const photoSrc = v => (!v ? '' : FILE_REF.test(v) ? ((App.models.backend && App.models.backend.fileUrl && App.models.backend.fileUrl(v)) || '') : v);
 
   App.core.utils = {
-    projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn, toneOf,
+    projectPeriod, educationLines, jobYears, jobPeriod, newestEducation, isPillColumn, toneOf, FILE_REF, photoSrc,
     sortRows, splitSort, LIST_PAGE_SIZE, paginate, pageFor, listLines, resumeFileError,
     $, $$, uid, str, norm, esc, pct, plural, uniqSorted, slug, todayISO, yearOf, dateKey,
     validDateOrYear, fmtDate, fmtTime, timeRange, fmtBytes, debounce, byDateDesc, byText, byName,

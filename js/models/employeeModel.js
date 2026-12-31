@@ -50,8 +50,10 @@
     if (!f || typeof f !== 'object') return null;
     const type = FILE_TYPES[(/\.([a-z]+)$/i.exec(str(f.name)) || [])[1]?.toLowerCase()];
     const data = /^data:[^,]*;base64,([A-Za-z0-9+/=]+)$/.exec(str(f.data));
-    if (!type || !data) return null;
-    return { name: str(f.name), size: Number(f.size) || 0, type, data: `data:${type};base64,${data[1]}`, uploadedAt: Number(f.uploadedAt) || 0 };
+    const ref = App.core.utils.FILE_REF.test(str(f.ref)) && str(f.ref).includes('/files/') ? str(f.ref) : ''; // kept in Supabase Storage
+    if (!type || (!data && !ref)) return null;
+    const keep = data ? { data: `data:${type};base64,${data[1]}` } : { ref };
+    return { name: str(f.name), size: Number(f.size) || 0, type, ...keep, uploadedAt: Number(f.uploadedAt) || 0 };
   }
 
   const Employee = {
@@ -65,7 +67,7 @@
         status: str(e.status) || 'Regular', dateHired: str(e.dateHired),
         email: str(e.email), phone: str(e.phone), address: str(e.address),
         emergency: str(e.emergency), notes: str(e.notes),
-        photo: PHOTO_DATA.test(str(e.photo)) ? e.photo : '',
+        photo: PHOTO_DATA.test(str(e.photo)) || (App.core.utils.FILE_REF.test(str(e.photo)) && str(e.photo).includes('/photos/')) ? e.photo : '',
         isSample: !!e.isSample, createdAt: Number(e.createdAt) || Date.now(),
         resume: {
           summary: str(r.summary), objective: str(r.objective), background: str(r.background),

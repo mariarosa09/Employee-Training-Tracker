@@ -58,7 +58,8 @@
     `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
   function avatar(emp, size = 'md') {
-    if (emp.photo) return `<img class="avatar avatar-${size}" src="${esc(emp.photo)}" alt="">`;
+    const src = App.core.utils.photoSrc(emp.photo);
+    if (src) return `<img class="avatar avatar-${size}" src="${esc(src)}" alt="">`;
     return `<span class="avatar avatar-${size} avatar-initials" style="background:${colorFor(emp.id)}" aria-hidden="true">${esc(initials(emp.name))}</span>`;
   }
   const badge = (text, kind = 'neutral') => `<span class="badge badge-${kind}">${esc(text)}</span>`;

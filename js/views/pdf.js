@@ -73,6 +73,7 @@
     return new Promise(resolve => {
       if (!src) return resolve(null);
       const img = new Image();
+      if (/^https:/.test(src)) img.crossOrigin = 'anonymous'; // a photo in Supabase Storage: drawn on a canvas, so it must be fetched with CORS
       img.onload = () => {
         try {
           const cv = document.createElement('canvas');

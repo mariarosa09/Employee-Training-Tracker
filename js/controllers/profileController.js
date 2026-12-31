@@ -270,7 +270,7 @@
           if (a === 'add-skill') return editSubRecord(sub('skill'));
           if (a === 'dlfile' || a === 'viewfile') {
             try {
-              const blob = fileBlob(r.file);
+              const blob = await fileBlob(r.file);
               if (a === 'dlfile') return V().print.download(r.file.name, blob);
               return previewUploaded(emp);
             } catch (e) { toast('The stored file could not be opened.', 'error'); }
@@ -471,8 +471,9 @@
 
   /* ---------- Resume and downloads ---------- */
   const isPdf = f => !!f && /\.pdf$/i.test(f.name);
-  /** The stored file as a Blob, decoded here because the page is not allowed to make requests. */
-  function fileBlob(f) {
+  /** The stored file as a Blob: downloaded from Supabase Storage (f.ref), or decoded from the record (f.data). */
+  async function fileBlob(f) {
+    if (f.ref) return App.models.backend.fileBlob(f.ref, f.type);
     const bytes = Uint8Array.from(atob(f.data.slice(f.data.indexOf(',') + 1)), ch => ch.charCodeAt(0));
     return new Blob([bytes], { type: f.type });
   }
@@ -488,7 +489,7 @@
     if (!f) return;
     const title = `Resume: ${emp.name}`;
     try {
-      const blob = fileBlob(f);
+      const blob = await fileBlob(f);
       const dl = { label: 'Download file', icon: 'download', primary: true, run: () => V().pdfDocs.save(blob, f.name) };
       if (isPdf(f)) {
         if (D.canShowPdf()) return V().pdfDocs.view(blob, { title, filename: f.name });
@@ -579,7 +580,7 @@
     const training = (label, sub, ic, kind) => ({ label, sub: none ? 'No training records yet' : sub, icon: ic, disabled: none, run: () => exportTraining(emp, kind) });
     return [
       { heading: 'Resume' },
-      ...(f ? [{ label: shortFile(f.name), sub: 'Uploaded resume file', icon: 'resume', run: () => { try { V().pdfDocs.save(fileBlob(f), f.name); } catch (e) { toast('The stored file could not be read.', 'error'); } } }] : []),
+      ...(f ? [{ label: shortFile(f.name), sub: 'Uploaded resume file', icon: 'resume', run: () => fileBlob(f).then(b => V().pdfDocs.save(b, f.name), () => toast('The stored file could not be read.', 'error')) }] : []),
       { label: 'Resume summary (PDF)', sub: 'Generated from this profile', icon: 'file', run: () => summaryPdf(emp).then(b => V().pdfDocs.save(b, summaryName(emp))) },
       { heading: 'Training record' },
       training('Training record (Excel)', 'Formatted .xlsx with colours and filters', 'sheet', 'xlsx'),

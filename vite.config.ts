@@ -9,6 +9,8 @@ function contentSecurity(connect: string[], supabase: string): Plugin {
   return {
     name: 'content-security-policy',
     transformIndexHtml: html => html.replace('%CONNECT_SRC%', connect.join(' '))
+      // Employee photos are shown from Supabase Storage (signed links).
+      .replace("img-src 'self' data: blob:", `img-src 'self' data: blob:${supabase ? ' ' + supabase : ''}`)
       // Open the connection to Supabase while the page loads, so logging in does not wait for it.
       .replace('<!--%PRECONNECT%-->', supabase ? `<link rel="preconnect" href="${supabase}" crossorigin>` : '')
   };
