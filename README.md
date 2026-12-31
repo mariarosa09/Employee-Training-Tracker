@@ -248,7 +248,7 @@ After changing an environment variable, redeploy so the website picks it up.
 ### Privacy Policy, Terms and Cookies
 
 - [public/privacy.html](public/privacy.html) and [public/terms.html](public/terms.html) are linked from the log-in page, the Create account form and the Account dialog. Both name Plant Construction as responsible and send questions to its HR department or Data Protection Officer. Add a real contact email there when you have one, and have them checked by a lawyer before relying on them.
-- **No cookie banner or cookie policy:** the tracker sets no cookies and has no analytics, ads or tracking. It keeps only what it needs to work in the browser (the login session, the theme), which needs no consent. If you ever add analytics or tracking, you will need both.
+- **No cookie banner or cookie policy:** the tracker sets no cookies and has no analytics, ads or tracking. It keeps only what it needs to work in the browser (the login session, the theme, whether side panels are shown), which needs no consent. If you ever add analytics or tracking, you will need both.
 - **Age:** Create account asks people to confirm they are 18 or older. No birth date is asked for or kept.
 - **Delete account:** the account is signed out and kept for 30 days, then removed with its profile picture and team memberships. A team it owned passes to its longest-standing member, or is deleted if nobody else is in it. The test account cannot be deleted.
 

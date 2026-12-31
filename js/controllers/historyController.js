@@ -40,6 +40,7 @@
       });
       const focusEl = $('[data-region="focus"]', root), sumEl = $('[data-region="summary"]', root), rowsEl = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
+      V().components.wireSideToggle(root, $('.hist-layout', root));
       const current = () => Att.sort(Att.filter(all, s), s);
       const draw = () => {
         filters.refresh();

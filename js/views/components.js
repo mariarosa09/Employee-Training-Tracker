@@ -50,6 +50,7 @@
     resume: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="10" cy="12" r="2"/><path d="M7 17.5a3 3 0 0 1 6 0"/><path d="M15 13h2M15 16h2"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    panelRight: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
@@ -181,6 +182,30 @@
   /** Key figure with an icon. extra: HTML below the label. */
   const kpi = (ic, label, value, extra = '') => `<div class="stat-card kpi"><span class="kpi-ico">${icon(ic)}</span><span class="stat-label">${label}</span><span class="stat-value">${value}</span>${extra}</div>`;
 
+  /* The cards on the right of Training Records and Attendance History can be hidden to give the table the full width.
+     The choice is kept on this device, for each page (key). On narrower screens the cards are not at the side, so
+     they stay visible and the button is hidden (see .side-toggle in the CSS). */
+  const sideKey = key => 'etrt.side.' + key;
+  function sideHidden(key) {
+    try { return localStorage.getItem(sideKey(key)) === 'hidden'; } catch (e) { return false; }
+  }
+  const sideLabel = hidden => (hidden ? 'Show side panel' : 'Hide side panel');
+  /** controls: ids of the cards it shows and hides. */
+  const sideToggle = (key, controls) => {
+    const hidden = sideHidden(key);
+    return `<button type="button" class="icon-btn outline tip side-toggle" data-side-toggle="${key}" aria-controls="${controls}" aria-expanded="${!hidden}" aria-label="Side panel" data-tip="${sideLabel(hidden)}">${icon('panelRight')}</button>`;
+  };
+  /** layout: the grid that holds the table and the cards. */
+  function wireSideToggle(root, layout) {
+    const btn = root.querySelector('[data-side-toggle]');
+    btn.addEventListener('click', () => {
+      const hidden = layout.classList.toggle('side-hidden');
+      btn.setAttribute('aria-expanded', String(!hidden));
+      btn.dataset.tip = sideLabel(hidden);
+      try { localStorage.setItem(sideKey(btn.dataset.sideToggle), hidden ? 'hidden' : 'shown'); } catch (e) { /* storage blocked */ }
+    });
+  }
+
   /** "Filters" toggle button; the count badge shows how many filters are active. */
   function filterButton(panelId, open, count) {
     return `<button type="button" class="btn btn-secondary filter-btn${open ? ' on' : ''}" data-filter-toggle aria-expanded="${open}" aria-controls="${panelId}">
@@ -235,6 +260,7 @@
   }));
 
   App.views.components = {
+    sideToggle, sideHidden, wireSideToggle,
     otpBoxes, paintOtp,
     icon, avatar, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader,
     backLink, rowActions, rowActionButtons, rowMenu, barList, moreButton, pager, pagerIfMany, onPagerClick, arrowTarget, toast, filterButton, filterPanel, sortButton, sortTh, onSortClick, iconButton, kpi

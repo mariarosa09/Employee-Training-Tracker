@@ -100,6 +100,7 @@
         filtersOpen: !!s.filtersOpen, activeFilters: activeCount(s)
       });
       drawOverview(root, s);
+      V().components.wireSideToggle(root, $('.train-layout', root));
       const rows = $('[data-region="rows"]', root);
       const filters = C().filterPanel.wire(root, s, () => activeCount(s));
       const draw = () => {

@@ -3,15 +3,15 @@
   'use strict';
   const { COURSE_STATUSES } = App.core.constants;
   const { esc, plural, slug, fmtDate, timeRange } = App.core.utils;
-  const { icon, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowMenu, filterButton, filterPanel, pager, kpi, iconButton, sortTh } = App.views.components;
+  const { icon, badge, statusBadge, sampleTag, optionList, searchBox, emptyState, pageHeader, rowMenu, filterButton, filterPanel, pager, kpi, iconButton, sortTh, sideToggle, sideHidden } = App.views.components;
 
   /** vm: { s, total, upcoming, completed, totals:{attended,registered}, rate, cats, years } */
   function page(vm) {
     const s = vm.s;
     return pageHeader('Training Records', 'Manage training courses, registrations, and attendance. Attendance automatically updates each employee’s training history.',
       iconButton('categories', 'tag', 'Categories') + iconButton('print', 'print', 'Print') + iconButton('export', 'download', 'Export')) +
-      `<div class="train-layout">
-      <div class="stat-grid stat-grid-4">
+      `<div class="train-layout${sideHidden('training') ? ' side-hidden' : ''}">
+      <div class="stat-grid stat-grid-4" id="trainStats">
         ${kpi('book', 'Training courses', vm.total)}
         ${kpi('calendar', 'Upcoming', vm.upcoming)}
         ${kpi('check', 'Completed', vm.completed)}
@@ -21,6 +21,7 @@
         <div class="toolbar">
           ${searchBox('data-filter="q"', 'Search courses, providers, venues', s.q)}
           ${filterButton('courseFilters', vm.filtersOpen, vm.activeFilters)}
+          ${sideToggle('training', 'trainStats trainCal trainSide')}
         </div>
         ${filterPanel('courseFilters', vm.filtersOpen, `
           <label class="pf-field"><span>Category</span><select data-filter="cat">${optionList(vm.cats, s.cat, 'All categories')}</select></label>
@@ -31,8 +32,8 @@
           <div class="pf-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear">Clear filters</button></div>`)}
         <div data-region="rows"></div>
       </section>
-      <section class="card train-cal" data-region="calendar" aria-label="Training calendar"></section>
-      <div class="train-side">
+      <section class="card train-cal" id="trainCal" data-region="calendar" aria-label="Training calendar"></section>
+      <div class="train-side" id="trainSide">
         <section class="card" data-region="upcoming"></section>
         <section class="card" data-region="unmarked"></section>
       </div>

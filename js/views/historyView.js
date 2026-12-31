@@ -3,7 +3,7 @@
   'use strict';
   const { ATT_STATUSES } = App.core.constants;
   const { esc, pct, slug, fmtDate, uniqSorted } = App.core.utils;
-  const { icon, avatar, statusBadge, optionList, searchBox, emptyState, pageHeader, filterButton, filterPanel, pager, iconButton, sortTh } = App.views.components;
+  const { icon, avatar, statusBadge, optionList, searchBox, emptyState, pageHeader, filterButton, filterPanel, pager, iconButton, sortTh, sideToggle, sideHidden } = App.views.components;
 
   const DATE_MODES = [{ value: 'date', label: 'Full date' }, { value: 'month', label: 'Month and year only' }, { value: 'year', label: 'Year only' }];
   /** The control for the chosen kind of date. dates: ISO dates that have records; months and years are listed from them, newest first. */
@@ -20,11 +20,12 @@
     const s = vm.s;
     return pageHeader('Attendance History', '',
       iconButton('print', 'print', 'Print') + iconButton('export', 'download', 'Export')) +
-      `<div class="hist-layout"><div class="att-stats" data-region="summary" role="group" aria-label="Filter by attendance status"></div>
+      `<div class="hist-layout${sideHidden('history') ? ' side-hidden' : ''}"><div class="att-stats" id="histStats" data-region="summary" role="group" aria-label="Filter by attendance status"></div>
       <section class="card table-card">
         <div class="toolbar">
           ${searchBox('data-f="q"', 'Search employee name', s.q)}
           ${filterButton('historyFilters', vm.filtersOpen, vm.activeFilters)}
+          ${sideToggle('history', 'histStats')}
         </div>
         ${filterPanel('historyFilters', vm.filtersOpen, `
           <label class="pf-field pf-wide"><span>Training course</span><select data-f="courseId">${optionList(vm.courses, s.courseId, 'All training courses')}</select></label>

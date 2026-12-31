@@ -2400,3 +2400,17 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { height: auto; min-height: 0; max-height: min(720px, calc(100dvh - 144px)); }
 @media (min-width: 901px) and (max-height: 800px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: calc(100dvh - 98px); } }
 @media (max-width: 900px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: min(720px, calc(100dvh - 32px)); } }
+
+/* Training Records and Attendance History: the button beside Filters hides the cards on the right, and the table
+   takes the full width. Below 1200px the cards are above or under the table, so there is nothing to hide. */
+.side-toggle { display: none; }
+@media (min-width: 1200px) {
+  .toolbar .side-toggle { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-color: var(--accent-line); }
+  .side-toggle[aria-expanded="true"] .ico rect + path { stroke-width: 5; }
+  .side-toggle[aria-expanded="true"]::after { display: block; }
+  /* The button sits at the card's edge, so its tooltip lines up with its right side. */
+  .side-toggle.tip::after { left: auto; right: 0; transform: translate(0, 4px); }
+  .side-toggle.tip:is(:hover, :focus-visible)::after { transform: none; }
+  .train-layout.side-hidden, .hist-layout.side-hidden { grid-template: "table" auto / minmax(0, 1fr); }
+  .side-hidden > :is(.stat-grid, .train-cal, .train-side, .att-stats) { display: none; }
+}
