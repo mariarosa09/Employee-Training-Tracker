@@ -2395,7 +2395,8 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .gate-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; color: var(--muted); font-size: .86rem; }
 .gate-or::before, .gate-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 @media (min-width: 901px) and (max-height: 800px) { .gate-google { margin-top: 8px; } .gate-google-btn { height: 46px; } .gate-or { margin-top: 10px; } }
-/* Log in is short: its card is only as tall as its content (up to the same cap, then it scrolls). */
-.gate-card[data-gate="signIn"] { height: auto; min-height: 0; max-height: min(720px, calc(100dvh - 144px)); }
-@media (min-width: 901px) and (max-height: 800px) { .gate-card[data-gate="signIn"] { max-height: calc(100dvh - 98px); } }
-@media (max-width: 900px) { .gate-card[data-gate="signIn"] { max-height: min(720px, calc(100dvh - 32px)); } }
+/* Log in, Join a Team and Create a Team are short: their cards are only as tall as their content
+   (up to the same cap, then they scroll). */
+.gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { height: auto; min-height: 0; max-height: min(720px, calc(100dvh - 144px)); }
+@media (min-width: 901px) and (max-height: 800px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: calc(100dvh - 98px); } }
+@media (max-width: 900px) { .gate-card:is([data-gate="signIn"], [data-gate="joinTeam"], [data-gate="createTeam"]) { max-height: min(720px, calc(100dvh - 32px)); } }
