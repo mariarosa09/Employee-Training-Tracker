@@ -7,6 +7,7 @@
   const toast = (...a) => V.components.toast(...a);
   const problem = e => e.userMessage || e.message || 'Something went wrong. Try again.';
   const told = new Set(); // news already shown as a message in this session
+  let reload = null; // reads the list again while Team Members is open
   let waiting = 0; // people who joined or asked, and whom the owner has not looked at yet
 
   /** Names in a sentence: "Ana", "Ana and Ben", "Ana, Ben and 3 others". */
@@ -34,12 +35,15 @@
       TeamController.count(members);
       const fresh = (list, kind) => list.filter(m => { const k = `${kind}:${m.id}:${kind === 'ask' ? m.requested : m.joinedAt}`; return !told.has(k) && told.add(k); });
       const joined = fresh(members.filter(m => m.isNew), 'join'), asks = fresh(members.filter(m => m.requested), 'ask');
-      if (joined.length) toast(`${names(joined)} joined your team. To set their access, open Account and Manage members.`, 'info', 9000);
-      if (asks.length) toast(`${names(asks)} ${asks.length > 1 ? 'ask' : 'asks'} for edit access. To answer, open Account and Manage members.`, 'info', 9000);
+      const manage = { label: 'Manage Members', run: TeamController.open };
+      if (joined.length) toast(`${names(joined)} joined your team.`, 'info', 12000, manage);
+      if (asks.length) toast(`${names(asks)} ${asks.length > 1 ? 'ask' : 'asks'} for edit access.`, 'info', 12000, manage);
     },
 
     open() {
-      const m = V.modal.open({ title: 'Team Members', size: 'md', body: V.team.loading(), footer: '<button type="button" class="btn btn-primary" data-close>Done</button>' });
+      document.querySelectorAll('.toast-action').forEach(t => t.remove()); // the list shows the same news
+      if (reload) return reload(); // already open: show the newest list
+      const m = V.modal.open({ title: 'Team Members', size: 'md', body: V.team.loading(), footer: '<button type="button" class="btn btn-primary" data-close>Done</button>', onClose() { reload = null; } });
       const body = $('.modal-body', m.el);
       let members = [];
       const byId = id => members.find(x => x.id === id);
@@ -102,6 +106,7 @@
         if (d.teamDecline) decline(byId(d.teamDecline));
         if ('teamRetry' in d) { body.innerHTML = V.team.loading(); load(); }
       });
+      reload = load;
       load();
     }
   };

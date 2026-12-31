@@ -2439,3 +2439,10 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
 .acct-badge { position: absolute; top: 4px; left: 32px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #dc2626; color: #fff; font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #14284f; }
 .topbar .acct-badge { top: 0; left: auto; right: 0; }
 .acct-row-actions { align-items: center; }
+/* A message that leads somewhere: the whole of it can be clicked, and its button takes the keyboard focus */
+.toast-action { display: flex; align-items: center; gap: 14px; padding-right: 8px; cursor: pointer; }
+.toast-action > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-btn { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #fbbf24; font: inherit; font-weight: 700; cursor: pointer; }
+.toast-action:hover .toast-btn { background: rgba(255, 255, 255, .12); }
+.toast-btn:active { background: rgba(255, 255, 255, .2); }
+.toast-btn:focus-visible { outline: 2px solid #fbbf24; outline-offset: -2px; }

@@ -217,7 +217,7 @@ In browser-only mode there is no test account, and every account starts empty.
 - **See and manage the people:** the owner, under **Account > Team** (people button next to the team name). It lists everyone with their email and join date.
   - **Access:** *Owner* (also manages the team), *Editor* (can change records) or *Viewer* (can only read them). People who join with the code start as viewers. Owners can change and remove each other, but not themselves, so a team always has an owner.
   - **Requests:** a viewer can choose **Request Edit Access** under **Account**. Owners allow or decline it in the list, and the viewer gets a message.
-  - **News:** owners get a message in the app, and a number on their Account button, when someone joins or asks for edit access. No email is sent.
+  - **News:** owners get a message in the app, and a number on their Account button, when someone joins or asks for edit access. Selecting the message opens the list. No email is sent.
   - **Remove:** the person loses access; their account and the records they entered stay. The app then asks for a new team code, because they know the current one and could join again with it.
   - The database checks every one of these steps, so only owners can do them. A person who has the app open notices within a minute (a removed person is signed out), and the database refuses their saves right away.
 

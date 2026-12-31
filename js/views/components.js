@@ -219,14 +219,23 @@
   }
 
   /** Brief status message in the corner. */
-  function toast(msg, type = 'success', ms = 3400) {
+  /** action: { label, run } adds a button; a click anywhere on the message presses it. */
+  function toast(msg, type = 'success', ms = 3400, action = null) {
     const t = document.createElement('div');
     t.className = 'toast toast-' + type;
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    t.innerHTML = esc(msg);
+    t.innerHTML = action ? `<span>${esc(msg)}</span><button type="button" class="toast-btn">${esc(action.label)}</button>` : esc(msg);
     $('#toastRoot').appendChild(t);
-    setTimeout(() => t.classList.add('out'), ms);
-    setTimeout(() => t.remove(), ms + 400);
+    const leave = () => {
+      // It stays while the pointer or the keyboard focus is on its button.
+      if (action && t.matches(':hover, :focus-within')) return setTimeout(leave, 1000);
+      t.classList.add('out');
+      setTimeout(() => t.remove(), 400);
+    };
+    setTimeout(leave, ms);
+    if (!action) return;
+    t.classList.add('toast-action');
+    t.addEventListener('click', () => { t.remove(); action.run(); });
   }
 
   /* ---------- 6-digit code ----------
