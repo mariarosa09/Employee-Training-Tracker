@@ -392,6 +392,7 @@
   const takeOver = () => C.state.keepDrafts(() => Store.reload());
   Backend.listen(async message => {
     if (leaving) return;
+    if (message === 'ended') return reload('Your login has ended. Log in again.');
     if (message === 'erased' || (message === 'created' && !Backend.isSignedIn())) return reload();
     if (!Backend.isSignedIn() || !Store.db) return;
     if (message === 'active') { lastActive = Date.now(); warned = false; }

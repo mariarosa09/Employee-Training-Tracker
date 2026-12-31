@@ -24,7 +24,7 @@ import { createClient, type RealtimeChannel, type User } from '@supabase/supabas
 const URL_ = import.meta.env.VITE_SUPABASE_URL?.trim();
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-type Message = 'access' | 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
+type Message = 'ended' | 'access' | 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
 type Role = 'owner' | 'editor' | 'viewer';
 interface Team { id: string; name: string; code: string; role: Role; version: number; requested: boolean }
 interface TeamRow { id: string; name: string; join_code: string | null; data: unknown; version: number }
@@ -173,10 +173,21 @@ function install(url: string, key: string) {
     try { await signPhotos(doc); } catch (e) { /* initials until the next load */ }
   }
 
-  /** Signing out a session left from an earlier visit (started by status(); log-ins wait for it). */
-  let leftover: Promise<void> = Promise.resolve();
+  /* Each tab has its own login. The session is kept in this page's memory only, so opening or reloading another tab
+   * never ends or replaces it, and a page load always starts logged out. Only the one-time code verifier (PKCE) goes
+   * to localStorage: it has to survive the trip to Google, or an email link that opens in a new tab. */
+  const VERIFIER = 'etrt.auth-code-verifier';
+  const memory = new Map<string, string>();
+  const isVerifier = (k: string) => k.endsWith('-code-verifier');
+  const storage = {
+    getItem: (k: string) => (isVerifier(k) ? localStorage.getItem(VERIFIER) : memory.get(k) ?? null),
+    setItem(k: string, v: string) { if (isVerifier(k)) localStorage.setItem(VERIFIER, v); else memory.set(k, v); },
+    removeItem(k: string) { if (isVerifier(k)) localStorage.removeItem(VERIFIER); else memory.delete(k); }
+  };
+  try { localStorage.removeItem('etrt.auth'); } catch (e) { /* storage blocked; the session older versions kept here */ }
   const sb = createClient(url, key, {
-    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'etrt.auth' }
+    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage,
+      storageKey: 'etrt.auth.' + crypto.randomUUID() } // a name of its own, or Supabase passes logins on between tabs
   });
   const home = () => location.origin + location.pathname;
 
@@ -187,6 +198,14 @@ function install(url: string, key: string) {
   let saving = 0;
   let onMessage: ((m: Message) => void) | null = null;
   let live: RealtimeChannel | null = null;
+  /** Between tabs with the same account: signed out, name changed, records saved, still active. */
+  const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('etrt.cloud') : null;
+  // The session ended by itself (signing out clears `user` first): the account was deleted, or it could not be renewed.
+  sb.auth.onAuthStateChange(event => {
+    if (event !== 'SIGNED_OUT' || !user) return;
+    user = null;
+    setTimeout(() => onMessage && onMessage('ended'), 0);
+  });
   let photo = ''; // the signed-in person's profile picture (data URL), or ''
 
   /** test: the shared test account (supabase/migrations/..._test_account.sql), whose details stay fixed. */
@@ -228,12 +247,17 @@ function install(url: string, key: string) {
     if (m.includes('fetch') || m.includes('network')) return offline();
     return new AuthError(e?.message || 'That code did not work. Try again.', 'code');
   }
+  /** The database refused because nobody is logged in any more, or the account itself is gone; else null. */
+  function loginProblem(m: string): Error | null {
+    if (/foreign key/i.test(m)) return userError('This account was deleted. Create a new account to use the tracker again.');
+    return !user || /jwt|log in first|sign in first/i.test(m) ? userError('Your login has ended. Log in again.') : null;
+  }
   /** Messages raised by the team functions in the database, shown at the code field. */
   function teamProblem(e: { message?: string } | null, field = 'code'): Error {
     const m = e?.message || '';
     if (/already taken|at least 8|only the team owner|already belongs/i.test(m)) return new AuthError(m, field);
     if (/fetch|network/i.test(m)) return offline();
-    return new AuthError(m || 'Something went wrong. Try again.', field);
+    return loginProblem(m) || new AuthError(m || 'Something went wrong. Try again.', field);
   }
   /** After every log-in: a deleted account logged into within 30 days comes back ({ restored: true }); after that it is gone.
    *  Without the account-deletion SQL file there is nothing to check. */
@@ -311,7 +335,7 @@ function install(url: string, key: string) {
     const m = e.message || '';
     if (/schema cache|does not exist/i.test(m)) return userError(missing);
     if (/fetch|network/i.test(m)) return offline();
-    return userError(m || 'Something went wrong. Try again.');
+    return loginProblem(m) || userError(m || 'Something went wrong. Try again.');
   }
 
   const SupabaseBackend = {
@@ -322,7 +346,6 @@ function install(url: string, key: string) {
     unavailable: () => (window.crypto && crypto.subtle ? '' : 'insecure'),
     /** Always the log-in screen, except right after a password reset link (recovering) or email confirmation. */
     async status() {
-      await leftover;
       const q = new URLSearchParams(location.search);
       const code = q.get('code');
       if (q.get('google')) {
@@ -349,10 +372,6 @@ function install(url: string, key: string) {
         await sb.auth.signOut({ scope: 'local' });
         return { exists: true, needsEmail: true, note: error ? 'That link has expired or was already used. Log in, or ask for a new link.' : 'Your email is confirmed. Log in to continue.' };
       }
-      // Every visit starts signed out, like the local vault. A session left from an earlier visit is revoked on the
-      // server, which can take a network round trip or two, so the log-in form does not wait for it: the next
-      // log-in does (see fresh), and by then it has nearly always finished.
-      leftover = sb.auth.signOut({ scope: 'local' }).then(() => undefined, () => undefined);
       return { exists: true, needsEmail: true };
     },
     isSignedIn: () => !!user,
@@ -373,7 +392,6 @@ function install(url: string, key: string) {
     /** Leave for Google's sign-in page; it comes back to status() with ?google=1. A new Google account is created
      *  by Supabase the first time. */
     async signInWithGoogle() {
-      await leftover;
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: home() + '?google=1', queryParams: { prompt: 'select_account' } } });
       if (error) throw authProblem(error, 'google');
     },
@@ -387,14 +405,12 @@ function install(url: string, key: string) {
     /** Returns null: Supabase resets passwords by email, so there is no recovery key to show.
      *  When the project asks for email confirmation, the person is not signed in until they confirm. */
     async signUp({ name, email, password: pw }: { name: string; email: string; password: string }) {
-      await leftover;
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name }, emailRedirectTo: home() + '?confirmed=1' } });
       if (error) throw authProblem(error, 'email');
       if (data.session) { user = data.user; password = pw; }
       return null;
     },
     async signIn({ email, password: pw }: { email: string; password: string }) {
-      await leftover;
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) throw authProblem(error);
       user = data.user; password = pw;
@@ -402,7 +418,6 @@ function install(url: string, key: string) {
     },
     /** Confirm a new account with the 6-digit code from the sign-up email. */
     async verifySignup(email: string, token: string, pw: string) {
-      await leftover;
       let res = await sb.auth.verifyOtp({ email, token, type: 'email' });
       if (res.error) { const again = await sb.auth.verifyOtp({ email, token, type: 'signup' }); if (!again.error) res = again; }
       if (res.error || !res.data.user) throw codeProblem(res.error);
@@ -410,7 +425,6 @@ function install(url: string, key: string) {
     },
     /** Forgotten password: check the 6-digit code from the reset email, then set the new password. */
     async resetWithCode(email: string, token: string, pw: string) {
-      await leftover;
       const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'recovery' });
       if (error || !data.user) throw codeProblem(error);
       const res = await sb.auth.updateUser({ password: pw });
@@ -658,8 +672,12 @@ function install(url: string, key: string) {
     openBackup: (file: unknown, secret: string) => Local.openBackup(file, secret),
 
     /* ---------- Other tabs (BroadcastChannel) and other people (Realtime) ---------- */
-    tell: (m: Message) => Local.tell(m),
-    listen(callback: (m: Message) => void) { onMessage = callback; Local.listen(callback); }
+    tell(m: Message) { if (tabs && user) tabs.postMessage({ m, account: user.id }); },
+    listen(callback: (m: Message) => void) {
+      onMessage = callback;
+      // Another tab can be logged in to another account; its messages are not for this one.
+      if (tabs) tabs.onmessage = e => { if (user && e.data && e.data.account === user.id) callback(e.data.m); };
+    }
   };
 
   App.models.backend = SupabaseBackend;
