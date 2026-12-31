@@ -2430,3 +2430,12 @@ img.acct-face.acct-face-lg { background: none; box-shadow: 0 0 0 1px var(--line)
   .team-access .cselect { flex: 1; width: auto; }
   .team-row > .tag { margin-left: 56px; }
 }
+/* A request for edit access takes its own line under the person */
+.team-row:has(.team-request) { flex-wrap: wrap; }
+.team-request { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--st-amber-bg); color: var(--st-amber); font-size: .9rem; font-weight: 600; }
+.team-request > span { flex: 1; }
+/* How many people joined or asked, on the account button */
+.app .acct-btn { position: relative; }
+.acct-badge { position: absolute; top: 4px; left: 32px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #dc2626; color: #fff; font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #14284f; }
+.topbar .acct-badge { top: 0; left: auto; right: 0; }
+.acct-row-actions { align-items: center; }

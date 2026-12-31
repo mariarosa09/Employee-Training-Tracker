@@ -78,6 +78,7 @@
     root.hidden = true; root.innerHTML = ''; appEl.hidden = false;
     watchIdle();
     onOpen();
+    if (Backend.cloud) C.team.checkNews();
   }
   function showPlaceholder() {
     const page = location.hash.replace(/^#\/?/, '').split('/')[0];
@@ -378,9 +379,11 @@
   async function checkAccess() {
     if (leaving || !Backend.cloud || !Backend.isSignedIn() || !Store.db) return;
     const now = await Backend.accessChange();
-    if (!now || leaving) return;
+    if (leaving) return;
     if (now === 'removed') return GateController.signOut('You are no longer in this team. To join a team, log in and enter its code.');
-    toast({ viewer: 'Your access is now Viewer: you can read the records but not change them.', editor: 'Your access is now Editor: you can change records.', owner: 'You are now the owner of this team.' }[now], 'info', 8000);
+    C.team.checkNews();
+    if (!now) return;
+    toast({ declined: 'Your request for edit access was declined. You can still read the records.', viewer: 'Your access is now Viewer: you can read the records but not change them.', editor: 'Your access is now Editor: you can change records.', owner: 'You are now an owner of this team. To manage it, open Account.' }[now], 'info', 8000);
   }
 
   const takeOver = () => C.state.keepDrafts(() => Store.reload());

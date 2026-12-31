@@ -10,10 +10,10 @@
   const AccountController = {
     /** Show the signed-in person on the account buttons. */
     refresh() {
-      const a = Backend.account();
+      const a = Backend.account(), news = App.controllers.team ? App.controllers.team.waiting() : 0;
       $$('.app [data-action="account"]').forEach(b => {
-        b.innerHTML = V.account.button(a);
-        b.setAttribute('aria-label', a ? `Account: ${a.name}` : 'Account');
+        b.innerHTML = V.account.button(a, news);
+        b.setAttribute('aria-label', (a ? `Account: ${a.name}` : 'Account') + (news ? `, ${news} new in your team` : ''));
       });
     },
 
@@ -45,6 +45,11 @@
         if (a === 'copy-code') {
           return navigator.clipboard.writeText(Backend.team().code).then(() => toast('Team code copied.'), () => toast('The code could not be copied. Select it and copy it yourself.', 'warn'));
         }
+        if (a === 'request-edit') {
+          b.disabled = true;
+          return Backend.requestEdit().then(() => { redraw(); $('.modal', m.el).focus(); toast('Request sent. You get a message here once an owner answers.', 'success', 6000); },
+            e => { b.disabled = false; toast(e.userMessage || e.message, 'error', 8000); });
+        }
         m.close();
         if (a === 'profile') AccountController.editProfile();
         if (a === 'name') AccountController.editName();
@@ -63,7 +68,7 @@
       V.modal.form({
         title: 'Delete Account', size: 'sm', submitLabel: 'Delete Account', danger: true,
         intro: `<p>You are signed out now, and your account is deleted for good after <strong>30 days</strong>: your login${Backend.cloud ? ', profile picture and team membership' : ' and every record in this browser'}. To keep it, just log in again before then.</p>
-          ${team && team.role === 'owner' ? '<p>You own your team. When your account is deleted, the team passes to its longest-standing member, or is deleted with its records if nobody else is in it.</p>' : ''}
+          ${team && team.role === 'owner' ? '<p>If you are the only owner of your team, it passes to its longest-standing member when your account is deleted, or is deleted with its records if nobody else is in it.</p>' : ''}
           ${team ? '<p>The team\'s records stay with the team.</p>' : '<p>Download a backup first if you want to keep the records.</p>'}`,
         // A Google account without a password confirms by typing DELETE.
         fields: [Backend.account().hasPassword === false
@@ -151,17 +156,21 @@
       });
     },
 
-    /** Team owner (Supabase): choose a new team code. */
-    changeTeamCode() {
-      const min = Backend.minTeamCode;
+    /** Team owner (Supabase): choose a new team code. removed: the person just removed, who still knows the current code. */
+    changeTeamCode(removed) {
+      const min = Backend.minTeamCode, suggest = App.controllers.gate.suggestCode;
       V.modal.form({
-        title: 'Change Team Code', size: 'sm', submitLabel: 'Save Code',
-        intro: 'New colleagues join with the new code. People already in the team stay in it.',
-        fields: [{ key: 'code', label: 'New team code', autocomplete: 'off', required: true, full: true, help: `At least ${min} characters. Anyone with the code can join and change records, so make it hard to guess.`,
+        title: removed ? 'Create a New Team Code' : 'Change Team Code', size: 'sm', submitLabel: 'Save Code',
+        values: removed ? { code: suggest() } : {},
+        intro: removed ? `${App.core.utils.esc(V.team.called(removed))} still knows the current code and could join again with it. Save this new code, or type your own. People already in the team stay in it.` : 'New colleagues join with the new code. People already in the team stay in it.',
+        fields: [{ key: 'code', label: 'New team code', autocomplete: 'off', required: true, full: true, help: `At least ${min} characters. Anyone with the code can join and change records, so make it hard to guess. <button type="button" class="link-btn" data-suggest-code>Suggest a code</button>`,
           validate: v => (v.trim().length < min ? `The team code needs at least ${min} characters.` : '') }],
+        onReady(form) {
+          $('[data-suggest-code]', form).addEventListener('click', () => { form.elements.code.value = suggest(); form.elements.code.select(); });
+        },
         async onSubmit(d) {
           try { await Backend.setTeamCode(d.code); } catch (e) { return atField(e); }
-          toast(`Team code changed to ${d.code.trim()}.`, 'success', 6000);
+          toast(`The team code is now ${d.code.trim()}. You can copy it under Account.`, 'success', 8000);
         }
       });
     },

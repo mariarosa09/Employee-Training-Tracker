@@ -8,8 +8,8 @@
     ? `<img class="acct-face ${cls}" src="${esc(a.photo)}" alt="" width="52" height="52">`
     : `<span class="acct-face ${cls}" aria-hidden="true">${a && a.name ? esc(initials(a.name)) : icon('user')}</span>`);
 
-  /** Content of the account button; a: { name, email, photo? } or null. */
-  const button = a => `${face(a)}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
+  /** Content of the account button; a: { name, email, photo? } or null; news: people waiting for the team owner. */
+  const button = (a, news = 0) => `${face(a)}${news ? `<span class="acct-badge" aria-hidden="true">${news > 9 ? '9+' : news}</span>` : ''}<span class="side-label acct-text"><strong>${esc(a ? a.name : 'Your account')}</strong><span>${esc(a ? a.email : 'Add your name and email')}</span></span>`;
 
   const act = (a, label, ic = '', cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${a}">${ic ? icon(ic) : ''}<span>${label}</span></button>`;
   /** Icon-only button; its name shows beside it on hover and keyboard focus. */
@@ -26,8 +26,13 @@
     const code = t.code
       ? row('Team code', `<output class="team-code" aria-label="Team code">${esc(t.code)}</output>`, `${ico('copy-code', 'Copy team code', 'copy')}${owner ? ico('team-code', 'Change team code', 'edit') : ''}`)
       : owner ? row('Team code', '<span class="muted">Not set</span>', ico('team-code', 'Set team code', 'edit')) : '';
+    const news = owner ? App.controllers.team.waiting() : 0;
+    // A viewer asks for edit access here; an owner answers under Manage members.
+    const access = t.role !== 'viewer' ? '' : t.requested
+      ? row('Access', '<span class="muted">You asked for edit access. An owner has not answered yet.</span>')
+      : row('Access', '<span class="muted">You can only read the records</span>', '<button type="button" class="btn btn-secondary btn-sm" data-a="request-edit">Request Edit Access</button>');
     return `<section class="acct-section"><h3 class="acct-h">Team</h3><dl class="acct-list">
-      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`, owner ? ico('members', 'Manage members', 'users') : '')}${code}</dl></section>`;
+      ${row('Team', `${esc(t.name)} <span class="tag">${ROLES[t.role] || esc(t.role)}</span>`, owner ? `${news ? `<span class="tag">${news} new</span>` : ''}${ico('members', 'Manage members', 'users')}` : '')}${access}${code}</dl></section>`;
   }
 
   function body(a) {

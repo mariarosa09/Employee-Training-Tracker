@@ -26,7 +26,7 @@ const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
 type Message = 'access' | 'saved' | 'account' | 'active' | 'signed-out' | 'created' | 'erased';
 type Role = 'owner' | 'editor' | 'viewer';
-interface Team { id: string; name: string; code: string; role: Role; version: number }
+interface Team { id: string; name: string; code: string; role: Role; version: number; requested: boolean }
 interface TeamRow { id: string; name: string; join_code: string | null; data: unknown; version: number }
 
 /** Shortest team code accepted (the database checks the same). */
@@ -270,27 +270,28 @@ function install(url: string, key: string) {
     if (!user) throw userError('Log in first.');
     // The picture and the team are read at the same time, so the picture adds no waiting to logging in.
     const [{ data, error }] = await Promise.all([
-      sb.from('workspace_members').select('role, workspaces(id, name, join_code, data, version)').eq('user_id', user.id).limit(1).maybeSingle(),
+      sb.from('workspace_members').select('*, workspaces(id, name, join_code, data, version)').eq('user_id', user.id).limit(1).maybeSingle(),
       readPhoto().catch(() => { photo = ''; })
     ]);
     if (error) throw offline();
     const row = data && (data.workspaces as unknown as TeamRow | null);
     if (!data || !row) { team = null; return null; }
-    team = { id: row.id, name: row.name, code: row.join_code || '', role: data.role as Role, version: row.version };
+    team = { id: row.id, name: row.name, code: row.join_code || '', role: data.role as Role, version: row.version, requested: !!data.edit_requested_at };
     records = row.data;
     return team;
   }
 
-  /** This person's role in the open team right now; null if they were removed, undefined if it cannot be read. */
-  async function readRole(): Promise<Role | null | undefined> {
+  /** This person's place in the open team right now; null if they were removed, undefined if it cannot be read. */
+  async function readMembership(): Promise<{ role: Role; requested: boolean } | null | undefined> {
     if (!team || !user) return undefined;
-    const { data, error } = await sb.from('workspace_members').select('role').eq('workspace_id', team.id).eq('user_id', user.id).maybeSingle();
-    return error ? undefined : data ? data.role as Role : null;
+    const { data, error } = await sb.from('workspace_members').select('*').eq('workspace_id', team.id).eq('user_id', user.id).maybeSingle();
+    return error ? undefined : data ? { role: data.role as Role, requested: !!data.edit_requested_at } : null;
   }
+  const VIEW_ONLY = 'You can view these records but not change them. Open Account to ask for edit access.';
   /** Errors of the Team Members functions. */
   function memberProblem(e: { message?: string }): Error {
     const m = e.message || '';
-    if (/schema cache|does not exist/i.test(m)) return userError('Managing members is not set up yet. Run supabase/migrations/20261231020000_team_members.sql in the Supabase SQL Editor.');
+    if (/schema cache|does not exist/i.test(m)) return userError('Managing members is not set up yet. Run supabase/migrations/20261231020000_team_members.sql, then 20261231030000_team_requests.sql, in the Supabase SQL Editor.');
     if (/fetch|network/i.test(m)) return offline();
     return userError(m || 'Something went wrong. Try again.');
   }
@@ -484,8 +485,8 @@ function install(url: string, key: string) {
     /* ---------- Team ---------- */
     /** The team of the signed-in person, read again from the database; null if they have not joined one. */
     findTeam: () => readTeam(),
-    /** The team as last read: { name, code, role }, or null. */
-    team: () => (team ? { name: team.name, code: team.code, role: team.role } : null),
+    /** The team as last read: { name, code, role, requested (a viewer asked for edit access) }, or null. */
+    team: () => (team ? { name: team.name, code: team.code, role: team.role, requested: team.requested } : null),
     /** Start a new team with its first records; the signed-in person becomes its owner. */
     async createTeam({ name, code, samples }: { name: string; code: string; samples: boolean }) {
       checkCode(code);
@@ -515,26 +516,44 @@ function install(url: string, key: string) {
     async members() {
       const { data, error } = await sb.rpc('team_members');
       if (error) throw memberProblem(error);
-      return (data as { user_id: string; name: string; email: string; role: Role; added_at: string }[])
-        .map(m => ({ id: m.user_id, name: m.name, email: m.email, role: m.role, joined: m.added_at.slice(0, 10), you: m.user_id === user?.id }));
+      return (data as { user_id: string; name: string; email: string; role: Role; added_at: string; edit_requested_at?: string | null; is_new?: boolean }[])
+        .map(m => ({ id: m.user_id, name: m.name, email: m.email, role: m.role, joined: m.added_at.slice(0, 10), joinedAt: m.added_at, requested: m.edit_requested_at || '', isNew: !!m.is_new, you: m.user_id === user?.id }));
     },
-    /** Owner only: 'editor' (can change records) or 'viewer' (can only read them). */
+    /** Owner only: these people have been looked at, so they no longer count as new. */
+    async membersSeen(list: { joinedAt: string }[]) {
+      const newest = list.reduce((a, m) => (Date.parse(m.joinedAt) >= Date.parse(a) ? m.joinedAt : a), list[0].joinedAt);
+      await sb.rpc('team_seen', { p_until: newest });
+    },
+    /** Viewer: ask the owners for edit access. */
+    async requestEdit() {
+      const { error } = await sb.rpc('request_edit_access');
+      if (error) throw memberProblem(error);
+      if (team) team.requested = true;
+    },
+    /** Owner only: turn down a request for edit access. */
+    async declineEdit(id: string) {
+      const { error } = await sb.rpc('decline_edit_access', { p_user: id });
+      if (error) throw memberProblem(error);
+    },
+    /** Owner only: 'owner', 'editor' (can change records) or 'viewer' (can only read them). */
     async setMemberRole(id: string, role: Role) {
       const { error } = await sb.rpc('set_member_role', { p_user: id, p_role: role });
       if (error) throw memberProblem(error);
     },
-    /** Owner only: remove a person; with a new code, the team code changes in the same step. */
-    async removeMember(id: string, newCode: string) {
-      const { error } = await sb.rpc('remove_member', { p_user: id, p_new_code: newCode || null });
+    /** Owner only: remove a person. The app then asks for a new team code. */
+    async removeMember(id: string) {
+      const { error } = await sb.rpc('remove_member', { p_user: id });
       if (error) throw memberProblem(error);
-      if (newCode && team) team.code = newCode;
     },
-    /** 'removed', the new role if the owner changed it, or '' when nothing changed (or it cannot be checked now). */
-    async accessChange(): Promise<'removed' | Role | ''> {
-      const role = await readRole();
-      if (role === undefined || !team || role === team.role) return '';
-      if (role) team.role = role;
-      return role || 'removed';
+    /** 'removed', the new role if an owner changed it, 'declined' if an owner turned down the request for edit access,
+     *  or '' when nothing changed (or it cannot be checked now). */
+    async accessChange(): Promise<'removed' | 'declined' | Role | ''> {
+      const now = await readMembership();
+      if (now === undefined || !team) return '';
+      if (!now) return 'removed';
+      const { role, requested } = team;
+      team.role = now.role; team.requested = now.requested;
+      return now.role !== role ? now.role : requested && !now.requested ? 'declined' : '';
     },
 
     /* ---------- Records ---------- */
@@ -562,7 +581,7 @@ function install(url: string, key: string) {
     },
     async save(text: string) {
       if (!team) throw userError('Log in first.');
-      if (team.role === 'viewer') throw userError('You can view these records but not change them. Ask the team owner for edit access.');
+      if (team.role === 'viewer') throw userError(VIEW_ONLY);
       saving++;
       try {
         const doc = JSON.parse(text) as Doc;
@@ -572,10 +591,10 @@ function install(url: string, key: string) {
         if (error) throw offline();
         if (!data) {
           // Nothing was saved: this person's access changed, or someone else saved first.
-          const role = await readRole();
-          if (role !== undefined && role !== team.role) {
+          const now = await readMembership(), role = now && now.role;
+          if (now !== undefined && role !== team.role) {
             setTimeout(() => onMessage && onMessage('access'), 0);
-            throw userError(role ? 'You can view these records but not change them. Ask the team owner for edit access.' : 'You are no longer in this team, so the change was not saved.');
+            throw userError(role ? VIEW_ONLY : 'You are no longer in this team, so the change was not saved.');
           }
           setTimeout(() => onMessage && onMessage('saved'), 0); // take over the newer version
           throw userError('Someone else saved changes at the same moment. Their version is shown now; make your change again.');

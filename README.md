@@ -114,7 +114,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
 ## Connect Supabase
 
 1. Create a project at supabase.com.
-2. **SQL Editor**: run the eight files in [supabase/migrations](supabase/migrations) once each, in order:
+2. **SQL Editor**: run the nine files in [supabase/migrations](supabase/migrations) once each, in order:
    - `20261229000000_init.sql`: tables and access rules
    - `20261229010000_team_codes.sql`: teams and team codes
    - `20261229020000_test_account.sql`: the [test account](#test-account)
@@ -123,6 +123,7 @@ Changes to `.env` are read only when the dev server starts: restart it after edi
    - `20261231000000_indexes.sql`: extra indexes, so logging in, access checks and the nightly clean-up read less
    - `20261231010000_team_files.sql`: a private Storage bucket for employee photos and resume files, with one folder per team. Team members can open their team's files; owners and editors can add and remove them. Until it has run, files stay inside the records as before; after it has run, they move to Storage the next time an owner or editor opens the team
    - `20261231020000_team_members.sql`: lets the team owner list the members, set their access and remove them
+   - `20261231030000_team_requests.sql`: requests for edit access, more than one owner, and news about who joined
 3. **Authentication > URL Configuration**: set the Site URL to your website address (the Vercel address once it is published), and add it plus `http://127.0.0.1:5173/**` under Redirect URLs.
 4. Set up the 6-digit email codes ([next section](#email-codes-6-digits)).
 5. In `.env`, fill in the Project URL and the **publishable** key (starts with `sb_publishable_`) from **Project Settings > API Keys**:
@@ -213,9 +214,11 @@ In browser-only mode there is no test account, and every account starts empty.
 - **Change the team code:** the owner, under **Account** (pencil next to the team code). People who already joined stay in the team.
 - **Wrong codes:** after 5 wrong codes in 15 minutes an account must wait, so codes cannot be guessed by trying many. Use **Suggest a hard-to-guess code** and share it only with colleagues.
 - **See and manage the people:** the owner, under **Account > Team** (people button next to the team name). It lists everyone with their email and join date.
-  - **Access:** *Editor* (can change records) or *Viewer* (can only read them). People who join with the code start as editors.
-  - **Remove:** the person loses access; their account and the records they entered stay. **Change the team code too** is ticked by default, because they know the current code and could join again with it.
-  - The database checks every one of these steps, so only the owner can do them. A person who has the app open notices within a minute (a removed person is signed out), and the database refuses their saves right away.
+  - **Access:** *Owner* (also manages the team), *Editor* (can change records) or *Viewer* (can only read them). People who join with the code start as editors. Owners can change and remove each other, but not themselves, so a team always has an owner.
+  - **Requests:** a viewer can choose **Request Edit Access** under **Account**. Owners allow or decline it in the list, and the viewer gets a message.
+  - **News:** owners get a message in the app, and a number on their Account button, when someone joins or asks for edit access. No email is sent.
+  - **Remove:** the person loses access; their account and the records they entered stay. The app then asks for a new team code, because they know the current one and could join again with it.
+  - The database checks every one of these steps, so only owners can do them. A person who has the app open notices within a minute (a removed person is signed out), and the database refuses their saves right away.
 
 - **Stop new accounts:** after your colleagues have joined, turn off **Authentication > Sign In / Providers > Allow new users to sign up**. (Without your code, a stranger can only create an empty team of their own and never sees yours.)
 
@@ -247,7 +250,7 @@ After changing an environment variable, redeploy so the website picks it up.
 - [public/privacy.html](public/privacy.html) and [public/terms.html](public/terms.html) are linked from the log-in page, the Create account form and the Account dialog. Both name Plant Construction as responsible and send questions to its HR department or Data Protection Officer. Add a real contact email there when you have one, and have them checked by a lawyer before relying on them.
 - **No cookie banner or cookie policy:** the tracker sets no cookies and has no analytics, ads or tracking. It keeps only what it needs to work in the browser (the login session, the theme, whether side panels are shown), which needs no consent. If you ever add analytics or tracking, you will need both.
 - **Age:** Create account asks people to confirm they are 18 or older. No birth date is asked for or kept.
-- **Delete account:** the account is signed out and kept for 30 days, then removed with its profile picture and team memberships. A team it owned passes to its longest-standing member, or is deleted if nobody else is in it. The test account cannot be deleted.
+- **Delete account:** the account is signed out and kept for 30 days, then removed with its profile picture and team memberships. A team it was the only owner of passes to its longest-standing member, or is deleted if nobody else is in it. The test account cannot be deleted.
 
 ### Search Engines and AI Answers
 
